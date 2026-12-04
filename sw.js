@@ -1,7 +1,7 @@
 // Game of STEEZ offline cache. When you publish a new version, change VERSION so phones fetch the new files.
-const VERSION = "steez-v1";
+const VERSION = "steez-v2";
 const CORE = ["./", "index.html", "manifest.webmanifest", "music.mp3", "music2.mp3", "music3.mp3",
-  "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/favicon-32.png"];
+  "icon-192.png", "icon-512.png", "apple-touch-icon.png", "favicon-32.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {
