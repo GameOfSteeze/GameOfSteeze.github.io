@@ -1,5 +1,5 @@
 // Game of STEEZ offline cache. When you publish a new version, change VERSION so phones fetch the new files.
-const VERSION = "steez-v2";
+const VERSION = "steez-20261204-1906";
 const CORE = ["./", "index.html", "manifest.webmanifest", "music.mp3", "music2.mp3", "music3.mp3",
   "icon-192.png", "icon-512.png", "apple-touch-icon.png", "favicon-32.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
@@ -12,6 +12,8 @@ self.addEventListener("fetch", e => {
     e.respondWith(caches.open(VERSION).then(c => c.match(req).then(hit => hit || fetch(req).then(r => { c.put(req, r.clone()); return r; }))));
     return; }
   if (url.origin !== location.origin) return;
+  // trick videos: stream from the network, never cached (too big, and range requests)
+  if (url.pathname.includes("/videos/")) return;
   // music: cache first (range requests fall back to network)
   if (url.pathname.endsWith(".mp3")) { e.respondWith(caches.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req))); return; }
   // the game itself: network first so updates arrive, cache when offline
