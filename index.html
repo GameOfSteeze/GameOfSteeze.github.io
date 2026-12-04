@@ -44,12 +44,14 @@ button:disabled{opacity:.35;cursor:not-allowed}
 .cflake.t4,.cflake.t5,.cflake.t6,.cflake.t7{filter:drop-shadow(0 0 4px rgba(120,200,255,.65))}
 .cflake.t8,.cflake.t9,.cflake.t10{filter:drop-shadow(0 0 6px rgba(90,180,255,.8))}
 .cflake.t11,.cflake.t12{filter:drop-shadow(0 0 8px rgba(90,180,255,.9)) drop-shadow(0 0 2px #fff)}
+.cflake.smooth.t13{animation:none}
 .cflake.t13{filter:drop-shadow(0 0 10px rgba(150,140,255,.9)) drop-shadow(0 0 3px #fff);animation:fglow 2.6s ease-in-out infinite}
+.cflake .hl{transform-origin:50px 50px;animation:fspin 40s linear infinite reverse}
 .cflake .spin{transform-origin:50px 50px;animation:fspin 24s linear infinite}
 .cflake .sp{transform-box:fill-box;transform-origin:center;animation:ftw 1.8s ease-in-out infinite}
 @keyframes fspin{to{transform:rotate(360deg)}}@keyframes ftw{0%,100%{opacity:.25;transform:scale(.6)}50%{opacity:1;transform:scale(1)}}
 @keyframes fglow{50%{filter:drop-shadow(0 0 16px rgba(150,140,255,1)) drop-shadow(0 0 4px #fff)}}
-@media (prefers-reduced-motion:reduce){.cflake,.cflake .spin,.cflake .sp{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.cflake,.cflake .spin,.cflake .sp,.cflake .hl{animation:none!important}}
 .tvid{margin:12px 0 4px;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:16/9}.tvid.tall{aspect-ratio:9/16;max-height:52vh;width:auto;margin-left:auto;margin-right:auto}
 .tvid video,.tvid iframe{display:block;width:100%;height:100%;border:0;object-fit:contain}
 .plet{display:flex;justify-content:center;margin-top:22px}.plet .lt{gap:8px}.plet .lt span{width:clamp(48px,14vw,60px);height:clamp(56px,16vw,70px);font-size:clamp(32px,9vw,42px);border-radius:12px;border-width:2px}
@@ -58,6 +60,18 @@ button:disabled{opacity:.35;cursor:not-allowed}
 .pscore .pl2{font-family:"Barlow Condensed";font-weight:800;letter-spacing:2px;font-size:16px;color:#9fe6bf}
 .pscore .pn{font-family:"Barlow Condensed",Impact,sans-serif;font-weight:800;font-size:clamp(64px,20vw,88px);line-height:.95;color:#fff;text-shadow:0 0 18px rgba(47,191,113,.7)}
 .pscore .pn.up{animation:pop .4s}.pscore .pb{color:var(--soft);font-size:15px;margin-top:2px}
+.logobtn{all:unset;cursor:pointer;display:inline-block;line-height:0;border-radius:20px}.logobtn:focus-visible{outline:2px solid var(--ice);outline-offset:4px}
+.langpick{text-align:center;display:grid;gap:12px;max-width:360px;margin:8px auto 0}.langpick h2{font-size:30px;margin:0 0 6px}.langpick h2 span{display:block;font-size:20px;color:var(--soft);margin-top:4px}.langpick button{min-height:60px;font-size:20px}
+/* logo snowflake motion: gentle float + sway; breathing and livelier motion come with more snowflakes */
+.hero .hlogo{overflow:visible}
+.hlogo .lf,.hlogo .lb{transform-box:fill-box;transform-origin:center}
+.hlogo .lf{animation:lfloat 6s ease-in-out infinite}.hlogo .lf2{animation-duration:5s}.hlogo .lf3{animation:lfloat3 4.5s ease-in-out infinite}
+.hlogo .lb{animation:lbreath 3.4s ease-in-out infinite}
+@keyframes lfloat{0%,100%{transform:translateY(0) rotate(-2.5deg)}50%{transform:translateY(-5px) rotate(2.5deg)}}
+@keyframes lfloat3{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-8px) rotate(4deg)}}
+@keyframes lbreath{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+@media (prefers-reduced-motion:reduce){.hlogo .lf,.hlogo .lb{animation:none}}
+.punlist{margin:6px 0 0;padding:0;list-style:none}.punlist li{padding:9px 2px;border-bottom:1px solid var(--line);color:var(--soft);font-size:15px}.punlist li:last-child{border:0}
 </style>
 </head>
 <body>
@@ -218,7 +232,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">"
 const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 // ================= LANGUAGE: English is the source text, Finnish translations below =================
-let LANG = load("gos5-lang", "en"); // first launch is always English; the menu switch is remembered
+let LANG = load("gos5-lang", "en"); // chosen on the first-launch screen; the menu switch is remembered
 const FI = {
   // home + navigation
   "Roll a trick. Land it or take a letter. Spell STEEZ and you're out.": "Arvo temppu ja yritä. Epäonnistumisesta tulee kirjain. Kun STEEZ on täynnä, putoat.",
@@ -235,7 +249,7 @@ const FI = {
   "You've done every trick!": "Kaikki temput käyty läpi!",
   "You've been through every trick at {lvl}. Time to move up to {next}.": "Kaikki tason {lvl} temput on tehty. Kokeile seuraavaa tasoa: {next}.",
   "You've been through every trick at {lvl}. That's the hardest level in the game.": "Kaikki tason {lvl} temput on tehty. Vaikeampaa tasoa ei ole.",
-  "Move up to {next}": "Siirry tasolle {next}", "Edit name": "Muokkaa nimeä", "Trick video": "Temppuvideo", "Next: {n}": "Seuraavana: {n}", "POINTS": "PISTEET", "Leave game": "Poistu pelistä", "Keep playing": "Jatka peliä", "Leave this game? The score is not saved.": "Poistutaanko pelistä? Tilannetta ei tallenneta.", "Leave this run? The score is not saved.": "Poistutaanko harjoittelusta? Pisteitä ei tallenneta.", "{n} snowflakes collected": "{n} lumihiutaletta kerätty", "Design {t}/{all}": "Päivitys {t}/{all}", "New snowflake unlocked!": "Lumihiutale päivittyi!", "{n} snowflakes": "{n} lumihiutaletta", "You get one snowflake for every finished game or practice run.": "Jokaisesta loppuun pelatusta pelistä tai harjoituskierroksesta saat yhden lumihiutaleen.", "Next design at {x} snowflakes.": "Seuraava päivitys, kun lumihiutaleita on {x}.", "You have unlocked every design.": "Kaikki päivitykset on avattu.", "One snowflake for every finished game or practice run.": "Yksi lumihiutale jokaisesta loppuun pelatusta pelistä tai harjoituskierroksesta.", "Go again on this level": "Uudestaan samalla tasolla",
+  "Move up to {next}": "Siirry tasolle {next}", "Edit name": "Muokkaa nimeä", "Trick video": "Temppuvideo", "Next: {n}": "Seuraavana: {n}", "POINTS": "PISTEET", "BUILT-IN PUNISHMENTS": "VALMIIT RANGAISTUKSET", "Leave game": "Poistu pelistä", "Keep playing": "Jatka peliä", "Leave this game? The score is not saved.": "Poistutaanko pelistä? Tilannetta ei tallenneta.", "Leave this run? The score is not saved.": "Poistutaanko harjoittelusta? Pisteitä ei tallenneta.", "{n} snowflakes collected": "{n} lumihiutaletta kerätty", "Design {t}/{all}": "Päivitys {t}/{all}", "New snowflake unlocked!": "Lumihiutale päivittyi!", "{n} snowflakes": "{n} lumihiutaletta", "You get one snowflake for every finished game or practice run.": "Jokaisesta loppuun pelatusta pelistä tai harjoituskierroksesta saat yhden lumihiutaleen.", "Next design at {x} snowflakes.": "Seuraava päivitys, kun lumihiutaleita on {x}.", "You have unlocked every design.": "Kaikki päivitykset on avattu.", "One snowflake for every finished game or practice run.": "Yksi lumihiutale jokaisesta loppuun pelatusta pelistä tai harjoituskierroksesta.", "Go again on this level": "Uudestaan samalla tasolla",
    "Box": "Boksi", "Rail": "Reili",
   "Beginner": "Aloittelija", "Park Rat": "Parkkirotta", "Shredder": "Kokenut", "Sender": "Sendailija", "Pro": "Pro", "Trickflation": "Trickflation",
   // game
@@ -340,14 +354,16 @@ function bump(stat, n) { const C = period(), was = (C.d[todays()[0]] || 0) >= to
 const FLAKE_STEPS = [1, 2, 3, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50];
 const flakeTier = n => FLAKE_STEPS.filter(s => n >= s).length; // 0 = no flakes yet
 const nextStep = n => FLAKE_STEPS.find(s => s > n);
-function flakeSVG(t, id) {
+// c (0..1, optional) = smooth growth: every game makes the flake a little bigger, bluer and brighter
+const mix = (a, b, x) => "#" + [0, 2, 4].map(i => Math.round(parseInt(a.substr(i + 1, 2), 16) * (1 - x) + parseInt(b.substr(i + 1, 2), 16) * x).toString(16).padStart(2, "0")).join("");
+function flakeSVG(t, id, c) {
   if (t < 1) return "";
-  const T = FLAKE_STEPS.length, k = (t - 1) / (T - 1), L = 30 + 14 * k, top = 50 - L, sw = t < 5 ? 4.2 : 3.6;
+  const T = FLAKE_STEPS.length, smooth = c !== undefined, k = smooth ? c : (t - 1) / (T - 1), L = 30 + 14 * k, top = 50 - L, sw = t < 5 ? 4.2 : 3.6;
   let d = `M50 50V${top.toFixed(1)}`;
   const br = []; if (t >= 3) br.push([.56, .3]); if (t >= 4) br.push([.8, .2]); if (t >= 6) br.push([.33, .24]);
   for (const [p, l] of br) { const y = (50 - L * p).toFixed(1), w = (L * l * .7).toFixed(1); d += `M50 ${y}l-${w} -${w}M50 ${y}l${w} -${w}`; }
   if (t >= 6) { const w = (L * .1).toFixed(1); d += `M50 ${top.toFixed(1)}l-${w} -${w}M50 ${top.toFixed(1)}l${w} -${w}`; }
-  const g = t >= 8, col = g ? `url(#fg${id})` : t >= 4 ? "#cdeeff" : "#f2f9ff";
+  const g = t >= 8 || smooth, col = g ? `url(#fg${id})` : t >= 4 ? "#cdeeff" : "#f2f9ff";
   const hex = (cx, cy, r) => Array.from({ length: 6 }, (_, i) => { const a = Math.PI / 3 * i + Math.PI / 6; return `${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`; }).join(" ");
   let arm = `<path d="${d}"/>`;
   if (t >= 2) arm += `<circle cx="50" cy="${(top - (t >= 6 ? 1 : 0)).toFixed(1)}" r="${t >= 6 ? 2.2 : 3.6}" fill="${col}" stroke="none"/>`;
@@ -358,22 +374,25 @@ function flakeSVG(t, id) {
   let spark = "";
   if (t >= 9) { const n = Math.min(6, (t - 8) * 2); for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + .5, r = 47, x = (50 + r * Math.cos(a)).toFixed(1), y = (50 + r * Math.sin(a)).toFixed(1), s = 2.6;
       spark += `<path class="sp" style="animation-delay:${(i * .37).toFixed(2)}s" d="M${x} ${(y - s * 1.6).toFixed(1)}L${(+x + s * .45).toFixed(1)} ${(y - s * .45).toFixed(1)}L${(+x + s * 1.6).toFixed(1)} ${y}L${(+x + s * .45).toFixed(1)} ${(+y + s * .45).toFixed(1)}L${x} ${(+y + s * 1.6).toFixed(1)}L${(x - s * .45).toFixed(1)} ${(+y + s * .45).toFixed(1)}L${(x - s * 1.6).toFixed(1)} ${y}L${(x - s * .45).toFixed(1)} ${(y - s * .45).toFixed(1)}Z" fill="#e9f7ff"/>`; } }
-  const halo = t >= 12 ? `<circle cx="50" cy="50" r="${t >= 13 ? 49 : 47.5}" fill="none" stroke="${col}" stroke-width="1.2" opacity=".45" stroke-dasharray="${t >= 13 ? "2 3" : "none"}"/>` : "";
+  const halo = t >= 12 ? `<circle cx="50" cy="50" r="${t >= 13 ? 49 : 47.5}" fill="none" stroke="${col}" stroke-width="1.2" opacity=".45" stroke-dasharray="${t >= 13 ? "2 3" : "3 4"}" class="hl"/>` : "";
   const center = t >= 5 ? `<polygon points="${hex(50, 50, t >= 10 ? 7 : 5.5)}" fill="${col}" stroke="none"/>` : `<circle cx="50" cy="50" r="3" fill="${col}" stroke="none"/>`;
-  const grad = g ? `<defs><linearGradient id="fg${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#8fdcff"/><stop offset="1" stop-color="${t >= 13 ? "#a99bff" : "#4aa8ff"}"/></linearGradient></defs>` : "";
-  return `<svg class="cflake t${t}" viewBox="-6 -6 112 112" aria-hidden="true">${grad}${halo}<g class="${t >= 11 ? "spin" : ""}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${rot(arm)}${rot(inner, 30)}${center}</g>${spark}</svg>`;
+  const grad = g ? `<defs><linearGradient id="fg${id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="100" y2="100">${smooth && t >= 10 ? `<animateTransform attributeName="gradientTransform" type="translate" values="-40 -40;40 40;-40 -40" dur="${t >= 13 ? 3 : 5}s" repeatCount="indefinite"/>` : ""}<stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="${smooth ? mix("#ffffff", "#8fdcff", Math.min(1, k * 1.6)) : "#8fdcff"}"/><stop offset="1" stop-color="${smooth ? (k < .6 ? mix("#ffffff", "#4aa8ff", k / .6) : mix("#4aa8ff", "#a99bff", (k - .6) / .4)) : t >= 13 ? "#a99bff" : "#4aa8ff"}"/></linearGradient></defs>` : "";
+  const glow = smooth ? ` style="filter:drop-shadow(0 0 ${(1 + 13 * k).toFixed(1)}px rgba(${Math.round(120 + 40 * k)},${Math.round(200 - 50 * k)},255,${(.35 + .6 * k).toFixed(2)}))"` : "";
+  return `<svg class="cflake t${t}${smooth ? " smooth" : ""}" viewBox="-6 -6 112 112" aria-hidden="true"${glow}>${grad}${halo}<g class="${t >= 11 ? "spin" : ""}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${rot(arm)}${rot(inner, 30)}${center}</g>${spark}</svg>`;
 }
 const FLAKE_CSS = `.cflake{display:block;overflow:visible}
 .cflake.t1,.cflake.t2,.cflake.t3{filter:drop-shadow(0 0 2px rgba(200,235,255,.5))}
 .cflake.t4,.cflake.t5,.cflake.t6,.cflake.t7{filter:drop-shadow(0 0 4px rgba(120,200,255,.65))}
 .cflake.t8,.cflake.t9,.cflake.t10{filter:drop-shadow(0 0 6px rgba(90,180,255,.8))}
 .cflake.t11,.cflake.t12{filter:drop-shadow(0 0 8px rgba(90,180,255,.9)) drop-shadow(0 0 2px #fff)}
+.cflake.smooth.t13{animation:none}
 .cflake.t13{filter:drop-shadow(0 0 10px rgba(150,140,255,.9)) drop-shadow(0 0 3px #fff);animation:fglow 2.6s ease-in-out infinite}
+.cflake .hl{transform-origin:50px 50px;animation:fspin 40s linear infinite reverse}
 .cflake .spin{transform-origin:50px 50px;animation:fspin 24s linear infinite}
 .cflake .sp{transform-box:fill-box;transform-origin:center;animation:ftw 1.8s ease-in-out infinite}
 @keyframes fspin{to{transform:rotate(360deg)}}@keyframes ftw{0%,100%{opacity:.25;transform:scale(.6)}50%{opacity:1;transform:scale(1)}}
 @keyframes fglow{50%{filter:drop-shadow(0 0 16px rgba(150,140,255,1)) drop-shadow(0 0 4px #fff)}}
-@media (prefers-reduced-motion:reduce){.cflake,.cflake .spin,.cflake .sp{animation:none!important}}`;
+@media (prefers-reduced-motion:reduce){.cflake,.cflake .spin,.cflake .sp,.cflake .hl{animation:none!important}}`;
 
 function addFlake() { save("gos5-flakes", load("gos5-flakes", 0) + 1); }
 const flakeSize = t => Math.round(26 + 14 * (t - 1) / (FLAKE_STEPS.length - 1));
@@ -383,7 +402,7 @@ function fireBadge() { const n = load("gos5-flakes", 0), t = flakeTier(n); if (!
   return `<button class="fire${pop ? " pop" : ""}" data-flakes aria-label="${tr("{n} snowflakes collected", { n })}"><span class="fw" style="width:${flakeSize(t)}px;height:${flakeSize(t)}px">${flakeSVG(t, "b")}</span>${n}</button>`; }
 function flakeSheet(isNew) { const n = load("gos5-flakes", 0), t = Math.max(1, flakeTier(n)), nx = nextStep(n);
   openSheet(`<div class="muted">${tr("Design {t}/{all}", { t, all: FLAKE_STEPS.length })}</div><h2>${isNew ? tr("New snowflake unlocked!") : tr("{n} snowflakes", { n })}</h2>
-  <div class="flakebig"><div style="width:150px;height:150px">${flakeSVG(t, "s")}</div></div>
+  <div class="flakebig"><div style="width:150px;height:150px">${flakeSVG(logoTier(n), "s", flakeC(n))}</div></div>
   <p class="explain">${tr("You get one snowflake for every finished game or practice run.")} ${nx ? tr("Next design at {x} snowflakes.", { x: nx }) : tr("You have unlocked every design.")}</p>
   <button class="main-btn" data-close style="width:100%;margin-top:16px">${tr("Got it")}</button>`); }
 
@@ -397,8 +416,14 @@ function piste(k, big) { const n = +k;
 // Logo: a simple six-armed snowflake, "GAME OF / STEEZ" stacked underneath
 const FLAKE = `<g fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(0)"><path d="M0 -10V-64M0 -36L-16 -50M0 -36L16 -50M0 -56L-9 -64M0 -56L9 -64"/></g><g transform="rotate(60)"><path d="M0 -10V-64M0 -36L-16 -50M0 -36L16 -50M0 -56L-9 -64M0 -56L9 -64"/></g><g transform="rotate(120)"><path d="M0 -10V-64M0 -36L-16 -50M0 -36L16 -50M0 -56L-9 -64M0 -56L9 -64"/></g><g transform="rotate(180)"><path d="M0 -10V-64M0 -36L-16 -50M0 -36L16 -50M0 -56L-9 -64M0 -56L9 -64"/></g><g transform="rotate(240)"><path d="M0 -10V-64M0 -36L-16 -50M0 -36L16 -50M0 -56L-9 -64M0 -56L9 -64"/></g><g transform="rotate(300)"><path d="M0 -10V-64M0 -36L-16 -50M0 -36L16 -50M0 -56L-9 -64M0 -56L9 -64"/></g><path d="M0 -12L10.4 -6L10.4 6L0 12L-10.4 6L-10.4 -6Z" stroke-width="6"/></g>`;
 const riderMark = (cls) => `<svg class="${cls}" viewBox="-72 -72 144 144" aria-hidden="true">${FLAKE}</svg>`;
-function logoSvg(cls) { return `<svg class="${cls}" viewBox="0 0 300 370" role="img" aria-label="Game of STEEZ">
-  <g transform="translate(150 112) scale(1.35)">${FLAKE}</g>
+// the home logo's snowflake grows a little with every finished game (n = snowflakes collected)
+const flakeC = n => Math.min(n, 50) / 50;
+// the logo starts from a branched flake like the plain logo, then gains the later details
+const logoTier = n => 6 + Math.round((Math.max(1, flakeTier(n)) - 1) * 7 / 12);
+function logoSvg(cls, n) { return `<svg class="${cls}" viewBox="0 0 300 370" role="img" aria-label="Game of STEEZ">
+  ${n ? (() => { const r = 82 + 22 * flakeC(n), L = 30 + 14 * flakeC(n), w = 112 * r / (L * 1.12); // outer radius grows from the plain logo's size
+    const lt = logoTier(n);
+    return `<g class="lf${lt >= 13 ? " lf3" : lt >= 10 ? " lf2" : ""}"><g class="${lt >= 8 ? "lb" : ""}">` + flakeSVG(lt, "lg", flakeC(n)).replace("<svg ", `<svg x="${(150 - w / 2).toFixed(1)}" y="${(112 - w / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${w.toFixed(1)}" `) + `</g></g>`; })() : `<g class="lf"><g transform="translate(150 112) scale(1.35)">${FLAKE}</g></g>`}
   <g font-family="'Barlow Condensed',Impact,sans-serif" font-weight="800" fill="#fff" text-anchor="middle">
   <text x="150" y="282" font-size="58" textLength="196" lengthAdjust="spacingAndGlyphs">GAME OF</text>
   <text x="150" y="352" font-size="80" textLength="236" lengthAdjust="spacingAndGlyphs">STEEZ</text></g></svg>`; }
@@ -437,8 +462,10 @@ const chRow = (kind, def, prog) => { const [, tgt, txt] = def, v = Math.min(prog
   return `<div class="ch"><div class="top"><span class="k">${tr(kind)}</span>${v >= tgt ? `<span class="done">${tr("✓ Done")}</span>` : `<span class="muted">${v} / ${tgt}</span>`}</div><div style="font-weight:700;margin-top:2px">${esc(tr(txt))}</div><div class="bar2"><i style="width:${v / tgt * 100}%"></i></div></div>`; };
 
 const V = {
+  lang: () => `<div class="hero">${logoSvg("hlogo", 0)}</div><div class="panel langpick"><h2>Choose language<span>Valitse kieli</span></h2>
+    <button class="main-btn" data-lang="en" data-first>English</button><button data-lang="fi" data-first>Suomi</button></div>`,
   home: () => { const C = period();
-    return `<div class="hero"><h1>${logoSvg("hlogo")}</h1><p>${tr("Roll a trick. Land it or take a letter. Spell STEEZ and you're out.")}</p></div>
+    return `<div class="hero"><h1>${load("gos5-flakes", 0) ? `<button class="logobtn" data-flakes aria-label="${tr("{n} snowflakes collected", { n: load("gos5-flakes", 0) })}">${logoSvg("hlogo", load("gos5-flakes", 0))}</button>` : logoSvg("hlogo", 0)}</h1><p>${tr("Roll a trick. Land it or take a letter. Spell STEEZ and you're out.")}</p></div>
     <div class="stack"><button class="main-btn" data-go="setup">${tr("Multiplayer")}</button><button data-go="pstart">${tr("Practice")}</button></div>
     <div class="panel">${chRow("TODAY", todays(), C.d[todays()[0]] || 0)}<div class="sub" style="margin:6px 0 0"><button data-go="challenges">${tr("All challenges")}</button></div></div>`; },
   setup: () => `<h2 style="font-size:44px;margin:10px 0 4px">${tr("Riders")}</h2><p class="muted" style="margin:0 0 12px">${tr("Step 1 of 2 · Who's riding?")}</p><div class="panel">
@@ -470,7 +497,7 @@ const V = {
     ${S.msg ? `<div class="note" style="margin-bottom:16px">${esc(S.msg)}</div>` : ""}<div class="row"><button data-go="home">${tr("Home")}</button><button class="main-btn" data-practice>${tr("Again")}</button></div>`,
   challenges: () => { const C = period(), hs = load("gos5-hs", {});
     return `<h2 style="font-size:44px;margin:10px 0 12px">${tr("Challenges")}</h2>
-    ${load("gos5-flakes", 0) ? `<button class="panel streak" data-flakes style="width:100%;text-align:left"><div style="width:64px;height:64px">${flakeSVG(flakeTier(load("gos5-flakes", 0)), "c")}</div><div><b>${tr("{n} snowflakes", { n: load("gos5-flakes", 0) })}</b><div class="muted">${tr("One snowflake for every finished game or practice run.")}</div></div></button>` : ""}
+    ${load("gos5-flakes", 0) ? `<button class="panel streak" data-flakes style="width:100%;text-align:left"><div style="width:64px;height:64px">${flakeSVG(logoTier(load("gos5-flakes", 0)), "c", flakeC(load("gos5-flakes", 0)))}</div><div><b>${tr("{n} snowflakes", { n: load("gos5-flakes", 0) })}</b><div class="muted">${tr("One snowflake for every finished game or practice run.")}</div></div></button>` : ""}
     <div class="panel">${chRow("TODAY", todays(), C.d[todays()[0]] || 0)}${chRow("THIS WEEK", weeks(), C.w[weeks()[0]] || 0)}</div>
     <div class="panel"><label style="margin-top:0">${tr("BEST PRACTICE RUNS")}</label>${LEVELS.map(([k, n]) => `<div class="best"><span>${piste(k)} ${tr(n)}</span><b>${hs[k] || 0}</b></div>`).join("")}</div>
     <button data-go="home" style="width:100%">${tr("Back")}</button>`; }
@@ -479,7 +506,7 @@ function rankRows(fin) { const cur = S.order[S.turn];
   return S.players.map((p, i) => { const fl = S.flash && S.flash.name === p.name, r = S.flash ? S.flash.res[p.name] : S.res[p.name];
     return `<div class="rk ${p.k >= OUT ? "out" : ""} ${!fin && p.name === cur ? "now" : ""}"><span class="r ${r === 1 ? "ok" : r === 0 ? "no" : ""}${fl ? " flash" : ""}">${r === 1 ? "✓" : r === 0 ? "✗" : ""}</span><span class="n">${esc(p.name)}</span>${letters(p.k, p.name === S.hit)}</div>`; }).join(""); }
 
-function show(v) { if (v) { S.view = v; window.scrollTo(0, 0); } document.getElementById("logo").style.display = S.view === "home" ? "none" : ""; document.getElementById("fire").innerHTML = S.view === "home" ? fireBadge() : ""; app.innerHTML = V[S.view](); S.roll = false; S.pmiss = null; if (S.view === "win") S.winShown = true; const i = document.getElementById("nm"); if (i && v === undefined && S.focusName) { i.focus(); S.focusName = false; } }
+function show(v) { if (v) { S.view = v; window.scrollTo(0, 0); } document.getElementById("logo").style.display = S.view === "home" || S.view === "lang" ? "none" : ""; document.querySelector(".bar").style.visibility = S.view === "lang" ? "hidden" : ""; document.getElementById("fire").innerHTML = ""; app.innerHTML = V[S.view](); S.roll = false; S.pmiss = null; if (S.view === "win") S.winShown = true; const i = document.getElementById("nm"); if (i && v === undefined && S.focusName) { i.focus(); S.focusName = false; } }
 function startRound() { S.order = S.players.filter(p => p.k < OUT).map(p => p.name); S.turn = 0; S.res = {}; draw(); }
 function startGame() { S.players = S.names.map(n => ({ name: n, k: 0 })); S.outs = []; S.punish = null; S.rolling = false; S.round = 1; S.bag = null; S.msg = ""; startRound(); show("game"); }
 function record(v) {
@@ -564,6 +591,7 @@ const punSheet = () => `<h2 id="sh-t">${tr("Punishments")}</h2><p class="muted" 
   <form id="padd"><div class="row"><input id="pn" type="text" maxlength="80" placeholder="${esc(tr("e.g. Carry the winner's skis"))}" autocomplete="off" aria-label="${tr("New punishment")}"><button type="submit" style="flex:0 0 auto">${tr("Add")}</button></div></form>
   <div style="margin-top:8px">${S.pun.length ? S.pun.map((t, i) => `<div class="pl"><span style="font-weight:600">${esc(t)}</span><button data-pdel="${i}" aria-label="${tr("Remove punishment")}">${tr("Remove")}</button></div>`).join("") : `<p class="muted">${tr("No own punishments yet. The built-in list is used.")}</p>`}</div>
   <label class="chk"><input type="checkbox" id="pb" ${S.punB || !S.pun.length ? "checked" : ""} ${S.pun.length ? "" : "disabled"}> ${tr("Also use the built-in punishments")}</label>
+  ${S.punB || !S.pun.length ? `<label style="margin-top:14px">${tr("BUILT-IN PUNISHMENTS")}</label><ul class="punlist">${punList().map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
   <button class="main-btn" data-close data-punclose style="width:100%;margin-top:16px">${tr("Done")}</button>`;
 const PWA = !!document.querySelector('link[rel="manifest"]');
 const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
@@ -577,7 +605,8 @@ const installSheet = () => `<h2 id="sh-t">${tr("Install app")}</h2>
   <p class="muted">${tr("The game then opens from your home screen like an app and also works without internet.")}</p>
   <button class="main-btn" data-close style="width:100%;margin-top:14px">${tr("Got it")}</button>`;
 function menuSheet() { if (S.view === "game" || S.view === "practice") return openSheet(`<h2 id="sh-t">${tr("Menu")}</h2><p class="muted" style="margin:0 0 14px">${tr(S.view === "game" ? "Leave this game? The score is not saved." : "Leave this run? The score is not saved.")}</p>
-  <button class="main-btn" data-close data-go="home" style="width:100%">${tr("Leave game")}</button><button data-close style="width:100%;margin-top:10px">${tr("Keep playing")}</button>`);
+  <button class="main-btn" data-close data-go="home" style="width:100%">${tr("Leave game")}</button><button data-close style="width:100%;margin-top:10px">${tr("Keep playing")}</button>
+  <div class="row lang" role="group" aria-label="Language / Kieli" style="margin-top:16px"><button data-lang="en" aria-pressed="${LANG === "en"}">English</button><button data-lang="fi" aria-pressed="${LANG === "fi"}">Suomi</button></div>`);
   openSheet(`<h2 id="sh-t">${tr("Menu")}</h2><div class="mlist"><button data-close data-go="home">${tr("Home")}</button>${S.view === "game" ? `<button data-close data-start>${tr("Restart game")}</button>` : ""}<button data-close data-go="challenges">${tr("Challenges")}</button><button data-rules>${tr("How to play")}</button><button data-info>${tr("App info")}</button>${PWA && !standalone() ? `<button data-install>${tr("Install app")}</button>` : ""}
   <div class="row"><button data-music aria-pressed="${AU.music}">${tr(AU.music ? "Music: On" : "Music: Off")}</button><button data-sfx aria-pressed="${AU.sfx}">${tr(AU.sfx ? "Sounds: On" : "Sounds: Off")}</button></div>
   <div class="row lang" role="group" aria-label="Language / Kieli"><button data-lang="en" aria-pressed="${LANG === "en"}">English</button><button data-lang="fi" aria-pressed="${LANG === "fi"}">Suomi</button></div>
@@ -624,7 +653,7 @@ document.body.addEventListener("click", e => {
   if (!d.r && !d.p) sfx("click");
   if ("music" in d) { setMusic(!AU.music); return menuSheet(); }
   if ("sfx" in d) { AU.sfx = !AU.sfx; save("gos5-sfx", AU.sfx); return menuSheet(); }
-  if (d.lang) { LANG = d.lang; save("gos5-lang", LANG); document.documentElement.lang = LANG; muteIcon(); document.querySelector("footer").textContent = tr("Ride within your ability and wear a helmet."); show(); return menuSheet(); }
+  if (d.lang) { LANG = d.lang; save("gos5-lang", LANG); document.documentElement.lang = LANG; muteIcon(); document.querySelector("footer").textContent = tr("Ride within your ability and wear a helmet."); if ("first" in d) return show("home"); show(); return menuSheet(); }
   if ("install" in d) { if (installEvt) { installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; }); closeSheet(); return; } return openSheet(installSheet()); }
   if ("flakes" in d) return flakeSheet(false);
   if ("info" in d) return openSheet(infoSheet());
@@ -659,7 +688,7 @@ document.body.addEventListener("click", e => {
   if (d.p) { sfx(d.p === "1" ? "success" : "fail"); S.msg = ""; if (d.p === "1") { S.pts++; const t = S.trick; bump("landed", 1); bump(t.cat === "box" ? "rail" : t.cat, 1); if (+t.lvl >= 3) bump("hard", 1); } else S.letters++; S.pmiss = d.p === "0" ? true : false;
     if (S.letters >= OUT) return endPractice(); draw(); return show(); }
 });
-sheetIn.addEventListener("change", e => { if (e.target.id === "pb") { S.punB = e.target.checked; save("gos5-punb", S.punB); } });
+sheetIn.addEventListener("change", e => { if (e.target.id === "pb") { S.punB = e.target.checked; save("gos5-punb", S.punB); const y = sheetIn.scrollTop; sheetIn.innerHTML = punSheet(); sheetIn.scrollTop = y; } });
 sheetIn.addEventListener("submit", e => { e.preventDefault(); if (e.target.id !== "padd") return; const t = document.getElementById("pn").value.trim();
   if (t && !S.pun.includes(t)) { S.pun.push(t); save("gos5-pun", S.pun); } sheetIn.innerHTML = punSheet(); document.getElementById("pn").focus({ preventScroll: true }); });
 app.addEventListener("submit", e => { e.preventDefault();
@@ -694,7 +723,8 @@ document.addEventListener("change", e => { const el = e.target; if (!el.classLis
   if (v && !S.names.some((x, k) => k !== i && x.toLowerCase() === v.toLowerCase())) { S.names[i] = v; save("gos5-names", S.names); }
   el.value = S.names[i]; });
 document.getElementById("logo").innerHTML = riderMark("") + "GAME OF STEEZ"; muteIcon(); document.documentElement.lang = LANG; document.querySelector("footer").textContent = tr("Ride within your ability and wear a helmet.");
-show("home");
+let langChosen = true; try { langChosen = localStorage.getItem("gos5-lang") !== null; } catch (e) {}
+show(langChosen ? "home" : "lang");
 }
 </script>
 </body>
