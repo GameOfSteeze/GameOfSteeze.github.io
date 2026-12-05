@@ -104,9 +104,10 @@ label{display:block;font-weight:700;margin:18px 0 8px;color:var(--soft);font-siz
 .round .who{font-family:"Barlow Condensed",Impact,sans-serif;font-weight:800;font-size:clamp(40px,12vw,56px);line-height:1.05;color:#fff;margin-top:2px;overflow-wrap:anywhere}
 .round .nx{color:var(--soft);font-size:15px;min-height:22px;margin-top:2px}
 .trick{text-align:center;margin:26px 0 22px;cursor:pointer;border-radius:18px;padding:8px 4px}
-.trick .big{font-size:clamp(44px,13vw,68px);line-height:.98;text-shadow:0 2px 6px rgba(8,12,18,.7),0 4px 30px rgba(8,12,18,.8)}
+.trick .big{font-size:clamp(54px,16vw,84px);line-height:.98;overflow-wrap:anywhere;height:calc(2.94 * clamp(54px,16vw,84px));display:flex;align-items:center;justify-content:center;overflow:hidden;text-shadow:0 2px 6px rgba(8,12,18,.7),0 4px 30px rgba(8,12,18,.8)}
 .trick .meta{display:inline-flex;align-items:center;gap:8px;margin-top:14px;color:var(--soft);font-weight:700;font-size:14px}
 .trick .meta{background:rgba(14,19,26,.55);border-radius:99px;padding:4px 6px 4px 12px}.trick .meta i{font-style:normal;border:1.5px solid var(--line);border-radius:99px;padding:2px 10px}
+.meta,.meta i{white-space:nowrap}@media(max-width:400px){.meta{gap:5px;padding-left:10px}.meta i{padding:2px 7px}}.meta,.meta i{line-height:20px}.meta.wrap{flex-wrap:wrap;justify-content:center;row-gap:6px;height:66px;align-content:center;border-radius:20px}
 .trick.roll .big{animation:in .4s ease-out}
 @keyframes in{from{opacity:0;transform:translateY(10px) scale(.98)}}
 .pis{display:inline-flex;gap:2px;align-items:center;flex:none;vertical-align:-3px;color:#fff}.pis .sf{width:15px;height:15px}.pis.lg .sf{width:20px;height:20px}.pis .sf.m{width:18px;height:18px;filter:drop-shadow(0 0 2px #1d4fd8) drop-shadow(0 0 5px rgba(29,79,216,.85))}.pis.lg .sf.m{width:24px;height:24px}.lv button[aria-pressed=true] .pis{color:#071528}.lv button[aria-pressed=true] .sf.m circle{fill:#071528}.lv button[aria-pressed=true] .sf.m g{stroke:#fff}
@@ -159,7 +160,7 @@ input[type=text]{width:100%;min-height:50px;border-radius:14px;border:1.5px soli
 .streak{display:flex;align-items:center;gap:12px}.streak .big{font-size:48px;color:var(--ice)}
 .best{display:flex;justify-content:space-between;padding:6px 0}
 .pun{text-align:center}.pun h3{font-family:"Barlow Condensed";font-weight:800;font-size:22px;margin:0 0 4px;letter-spacing:1px;color:var(--ice)}
-.pun .pt{font-family:"Barlow Condensed",Impact,sans-serif;font-weight:800;font-size:clamp(26px,7.5vw,34px);line-height:1.08;margin-top:14px;text-wrap:balance}.pun .pt.roll{animation:in .4s ease-out}
+.pun .pt{font-family:"Barlow Condensed",Impact,sans-serif;font-weight:800;font-size:clamp(26px,7.5vw,34px);line-height:1.08;height:calc(3.24 * clamp(26px,7.5vw,34px));display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;margin-top:14px;text-wrap:balance}.pun .pt.roll{animation:in .4s ease-out}
 .win{text-align:center;padding:40px 0 10px}.win .big{font-size:clamp(56px,16vw,84px);color:var(--ice);animation:pop .6s}.win .big.still{animation:none}
 .sheet{position:fixed;inset:0;background:rgba(3,10,20,.6);display:none;align-items:flex-end;justify-content:center;z-index:9}
 .sheet.open{display:flex}
@@ -244,13 +245,13 @@ const FI = {
   "Add at least two riders.": "Lisää vähintään kaksi laskijaa.", "Change punishments": "Muokkaa rangaistuksia", " ({n} own)": " ({n} omaa)",
   "Session": "Sessio", "Step 2 of 2 · {n} riders": "Vaihe 2/2 · {n} laskijaa", "LEVEL": "TASO", "IN THE PARK TODAY": "PARKISSA TÄNÄÄN",
   "{n} tricks at this level.": "{n} temppua tällä tasolla.", "No tricks for these features at this level.": "Näille esteille ei ole temppuja tällä tasolla.", "Drop in": "Aloita",
-  "Jumps": "Hypyt", "Rails": "Reilit", "Boxes": "Boksit",
-  "Jump": "Hyppy", "Halfpipe": "Halfpipe", "Rail or box": "Reili tai boksi", "Jump or halfpipe": "Hyppy tai halfpipe",
+  "Jumps": "Hypyt", "Rails": "Reilit", "Boxes": "Pressit",
+  "Jump": "Hyppy", "Halfpipe": "Halfpipe", "Rail or box": "Reili tai pressi", "Jump or halfpipe": "Hyppy tai halfpipe",
   "You've done every trick!": "Kaikki temput käyty läpi!",
   "You've been through every trick at {lvl}. Time to move up to {next}.": "Kaikki tason {lvl} temput on tehty. Kokeile seuraavaa tasoa: {next}.",
   "You've been through every trick at {lvl}. That's the hardest level in the game.": "Kaikki tason {lvl} temput on tehty. Vaikeampaa tasoa ei ole.",
   "Move up to {next}": "Siirry tasolle {next}", "Edit name": "Muokkaa nimeä", "Trick video": "Temppuvideo", "Next: {n}": "Seuraavana: {n}", "POINTS": "PISTEET", "BUILT-IN PUNISHMENTS": "VALMIIT RANGAISTUKSET", "Leave game": "Poistu pelistä", "Keep playing": "Jatka peliä", "Leave this game? The score is not saved.": "Poistutaanko pelistä? Tilannetta ei tallenneta.", "Leave this run? The score is not saved.": "Poistutaanko harjoittelusta? Pisteitä ei tallenneta.", "{n} snowflakes collected": "{n} lumihiutaletta kerätty", "Design {t}/{all}": "Päivitys {t}/{all}", "New snowflake unlocked!": "Lumihiutale päivittyi!", "{n} snowflakes": "{n} lumihiutaletta", "You get one snowflake for every finished game or practice run.": "Jokaisesta loppuun pelatusta pelistä tai harjoituskierroksesta saat yhden lumihiutaleen.", "Next design at {x} snowflakes.": "Seuraava päivitys, kun lumihiutaleita on {x}.", "You have unlocked every design.": "Kaikki päivitykset on avattu.", "One snowflake for every finished game or practice run.": "Yksi lumihiutale jokaisesta loppuun pelatusta pelistä tai harjoituskierroksesta.", "Go again on this level": "Uudestaan samalla tasolla",
-   "Box": "Boksi", "Rail": "Reili",
+   "Box": "Pressi", "Rail": "Reili",
   "Beginner": "Aloittelija", "Park Rat": "Parkkirotta", "Shredder": "Kokenut", "Sender": "Sendailija", "Pro": "Pro", "Trickflation": "Trickflation",
   // game
   "Round {n}": "Kierros {n}", "SUCCESS": "ONNISTUI", "FAIL": "EPÄONNISTUI", "New trick": "Uusi temppu", "Undo": "Kumoa", "RANKING": "TILANNE", "Tap to explain": "Näytä selitys",
@@ -264,11 +265,11 @@ const FI = {
   // challenges
   "Challenges": "Haasteet", "day streak": "päivän putki", "Complete the daily challenge to keep it going.": "Tee päivän haaste joka päivä, niin putki jatkuu.", "BEST PRACTICE RUNS": "PARHAAT HARJOITUSKIERROKSET",
   "Land 8 tricks in practice": "Onnistu 8 tempussa harjoittelussa", "Land 5 tricks at Shredder level or harder": "Onnistu 5 tempussa Kokenut-tasolla tai vaikeammalla",
-  "Land 3 halfpipe tricks": "Onnistu 3 halfpipe-tempussa", "Land 4 rail or box tricks": "Onnistu 4 reili- tai boksitempussa", "Land 4 jump tricks": "Onnistu 4 hyppytempussa",
+  "Land 3 halfpipe tricks": "Onnistu 3 halfpipe-tempussa", "Land 4 rail or box tricks": "Onnistu 4 reili- tai pressitempussa", "Land 4 jump tricks": "Onnistu 4 hyppytempussa",
   "Score 6+ in one practice run": "Tee 6 pistettä yhdellä harjoituskierroksella", "Play a multiplayer game": "Pelaa yksi moninpeli",
   "Land 50 tricks in practice": "Onnistu 50 tempussa harjoittelussa", "Land 25 tricks at Shredder level or harder": "Onnistu 25 tempussa Kokenut-tasolla tai vaikeammalla",
   "Score 15+ in one practice run": "Tee 15 pistettä yhdellä harjoituskierroksella", "Land 15 halfpipe tricks": "Onnistu 15 halfpipe-tempussa",
-  "Land 15 rail or box tricks": "Onnistu 15 reili- tai boksitempussa", "Land 15 jump tricks": "Onnistu 15 hyppytempussa", "Play 3 multiplayer games": "Pelaa 3 moninpeliä",
+  "Land 15 rail or box tricks": "Onnistu 15 reili- tai pressitempussa", "Land 15 jump tricks": "Onnistu 15 hyppytempussa", "Play 3 multiplayer games": "Pelaa 3 moninpeliä",
   // menu + sheets
   "Menu": "Valikko", "Restart game": "Aloita peli alusta", "How to play": "Peliohjeet", "App info": "Tietoa sovelluksesta",
   "Music: On": "Musiikki: päällä", "Music: Off": "Musiikki: pois", "Sounds: On": "Äänet: päällä", "Sounds: Off": "Äänet: pois", "Mute sound": "Mykistä äänet", "Turn sound on": "Äänet päälle",
@@ -437,15 +438,28 @@ const pool = () => { const seen = new Map(); for (const t of ALL[S.lvl]) { if (!
 // Tricks never repeat within a game or practice run. Max 2 in a row from the same family (e.g. "360" with different grabs).
 const GRABWORDS = /\b(safety|mute|japan|critical|blunt|truck driver|iron cross|spread eagle|daffy|tuck|grab|(?:tail|nose)(?! (?:butter|press|tap)))\b/g;
 const fam = t => t.name.toLowerCase().replace(GRABWORDS, "").replace(/\s+/g, " ").trim();
+// Easier versions tend to come first: plain before grabs, smaller spins before bigger ones. Still random, just tilted.
+const hasGrab = t => fam(t) !== t.name.toLowerCase();
+const baseName = t => fam(t);
+const diff = t => { const k = t.name.toLowerCase(); let d = 0;
+  for (const x of k.match(/\d{2,4}/g) || []) d += +x;
+  if (hasGrab(t)) d += 100; if (/\bswitch\b/.test(k)) d += 120; if (/alley-oop|unnatural|pretzel|swap|\bto\b/.test(k)) d += 90;
+  if (/cork|misty|rodeo|flatspin|flair|flip/.test(k)) d += 180; if (/double/.test(k)) d += 360; if (/triple|quad/.test(k)) d += 720; return d; };
+const TILT = 0.75; // 0 = strictly easiest first, bigger = more random
+function newBag() { const b = pool(), n = b.length, rank = new Map(b.slice().sort((a, c) => diff(a) - diff(c)).map((t, i) => [t, n > 1 ? i / (n - 1) : 0]));
+  const key = new Map(b.map(t => [t, rank.get(t) + Math.random() * TILT]));
+  return b.sort((a, c) => key.get(c) - key.get(a)); } // drawn from the end, so the easiest sit last
+// a grab version waits while its plain version is still in the bag (e.g. 360 before 360 Safety)
+const blocked = (t, bag) => hasGrab(t) && baseName(t) && bag.some(o => o !== t && o.name.toLowerCase() === baseName(t));
 function draw() {
-  if (!S.bag) { S.bag = pool().slice(); S.hist = []; S.done = false; for (let i = S.bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [S.bag[i], S.bag[j]] = [S.bag[j], S.bag[i]]; } }
+  if (!S.bag) { S.bag = newBag(); S.hist = []; S.done = false; }
   if (!S.bag.length) { S.done = true; doneSheet(); return; }
   const last = S.hist[S.hist.length - 1]; let run = 0; for (let y = S.hist.length - 1; y >= 0 && S.hist[y] === last; y--) run++;
   // still possible to keep every family to max 2 in a row with what is left?
   const fits = (rest, lf, r) => { const c = {}; for (const t of rest) { const f = fam(t); c[f] = (c[f] || 0) + 1; }
     return Object.entries(c).every(([f, k]) => k <= 2 * (rest.length - k + 1) - (f === lf ? r : 0)); };
   let i = -1, free = -1;
-  for (let x = S.bag.length - 1; x >= 0; x--) { const f = fam(S.bag[x]); if (f === last && run >= 2) continue; if (free < 0) free = x;
+  for (let x = S.bag.length - 1; x >= 0; x--) { const f = fam(S.bag[x]); if (f === last && run >= 2) continue; if (blocked(S.bag[x], S.bag)) continue; if (free < 0) free = x;
     const rest = S.bag.filter((_, y) => y !== x); if (fits(rest, f, f === last ? run + 1 : 1)) { i = x; break; } }
   if (i < 0) i = free >= 0 ? free : S.bag.length - 1;
   S.trick = S.bag.splice(i, 1)[0]; S.hist.push(fam(S.trick)); S.roll = true; }
@@ -506,7 +520,14 @@ function rankRows(fin) { const cur = S.order[S.turn];
   return S.players.map((p, i) => { const fl = S.flash && S.flash.name === p.name, r = S.flash ? S.flash.res[p.name] : S.res[p.name];
     return `<div class="rk ${p.k >= OUT ? "out" : ""} ${!fin && p.name === cur ? "now" : ""}"><span class="r ${r === 1 ? "ok" : r === 0 ? "no" : ""}${fl ? " flash" : ""}">${r === 1 ? "✓" : r === 0 ? "✗" : ""}</span><span class="n">${esc(p.name)}</span>${letters(p.k, p.name === S.hit)}</div>`; }).join(""); }
 
-function show(v) { if (v) { S.view = v; window.scrollTo(0, 0); } document.getElementById("logo").style.display = S.view === "home" || S.view === "lang" ? "none" : ""; document.querySelector(".bar").style.visibility = S.view === "lang" ? "hidden" : ""; document.getElementById("fire").innerHTML = ""; app.innerHTML = V[S.view](); S.roll = false; S.pmiss = null; if (S.view === "win") S.winShown = true; const i = document.getElementById("nm"); if (i && v === undefined && S.focusName) { i.focus(); S.focusName = false; } }
+// every new trick spins in like the punishment draw (game and practice)
+function spinTrick() { if (!S.trick || S.trick === S.spunFor || !app.querySelector(".trick .big")) return; S.spunFor = S.trick;
+  const names = pool().map(t => t.name); if (calm() || names.length < 3) return;
+  const t = S.trick, wait = Math.max(0, 350 - (Date.now() - (AU.last || 0))); // let a success/fail sound finish first
+  const big = app.querySelector(".trick .big"), others = names.filter(n => n !== t.name); big.textContent = others[Math.floor(Math.random() * others.length)]; fit(big);
+  setTimeout(() => S.trick === t && roulette(".trick .big", names, t.name, 11, 1.3, el => { if (S.trick !== t) return; sfx("stop");
+    const b = app.querySelector(".trick"); if (b) { b.classList.remove("roll"); void b.offsetWidth; b.classList.add("roll"); } }, () => S.trick === t), wait); }
+function show(v) { if (v) { S.view = v; window.scrollTo(0, 0); } document.getElementById("logo").style.display = S.view === "home" || S.view === "lang" ? "none" : ""; document.querySelector(".bar").style.visibility = S.view === "lang" ? "hidden" : ""; document.getElementById("fire").innerHTML = ""; app.innerHTML = V[S.view](); app.querySelectorAll(FIT).forEach(fit); fitMeta(app.querySelector(".trick .meta")); spinTrick(); S.roll = false; S.pmiss = null; if (S.view === "win") S.winShown = true; const i = document.getElementById("nm"); if (i && v === undefined && S.focusName) { i.focus(); S.focusName = false; } }
 function startRound() { S.order = S.players.filter(p => p.k < OUT).map(p => p.name); S.turn = 0; S.res = {}; draw(); }
 function startGame() { S.players = S.names.map(n => ({ name: n, k: 0 })); S.outs = []; S.punish = null; S.rolling = false; S.round = 1; S.bag = null; S.msg = ""; startRound(); show("game"); }
 function record(v) {
@@ -561,6 +582,9 @@ function noise(t, dur, vol, dest, hp) { const c = AU.ctx, b = c.createBuffer(1, 
   src.connect(f); f.connect(g); g.connect(dest); src.start(t); }
 const SFX = {
   click: t => { tone(1400, t, .05, "sine", .25, AU.sg, 900); },
+  // roulette: a wooden "tick" for every name that flies past, and a soft two-note stop
+  tick: t => { tone(2100, t, .03, "triangle", .2, AU.sg, 1300); noise(t, .018, .05, AU.sg, 2500); },
+  stop: t => { tone(988, t, .28, "sine", .32, AU.sg); tone(1480, t + .06, .32, "sine", .2, AU.sg); },
   // success: bright rising "ding-ding-ding"; fail: two low "uh-oh" buzzes; out: falling three notes
   success: t => { [1047, 1319, 1568].forEach((f, i) => { tone(f, t + i * .075, .32, "sine", .5, AU.sg); tone(f * 2, t + i * .075, .18, "triangle", .12, AU.sg); }); },
   fail: t => { tone(311, t, .2, "square", .32, AU.sg, 294, 1400); tone(233, t + .22, .38, "square", .34, AU.sg, 196, 1100); },
@@ -568,7 +592,22 @@ const SFX = {
   win: t => { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, t + i * .11, .5, "triangle", .35, AU.sg)); noise(t + .44, .5, .06, AU.sg, 7000); },
   best: t => { [659, 880, 1319].forEach((f, i) => tone(f, t + i * .12, .45, "sine", .4, AU.sg)); }
 };
-function sfx(name) { if (AU.muted || !AU.sfx || !audioOn()) return; SFX[name](AU.ctx.currentTime + .01); }
+function sfx(name) { if (name === "success" || name === "fail" || name === "out") AU.last = Date.now(); if (AU.muted || !AU.sfx || !audioOn()) return; SFX[name](AU.ctx.currentTime + .01); }
+// Roulette: names fly past and slow down, then the real one stops. ticks = how many names, slow = how much it brakes.
+// trick and punishment boxes keep a fixed height (3 lines) so the buttons below never jump; a longer text shrinks to fit
+const FIT = ".trick .big, .pun .pt";
+function fitMeta(m) { if (!m) return; let f = 14; m.style.fontSize = ""; m.classList.remove("wrap");
+  if (innerWidth <= 340) { m.classList.add("wrap"); return; } // very small phones: always two rows, so the height never changes
+  while (m.scrollWidth > m.clientWidth + 1 || m.getBoundingClientRect().right > innerWidth - 4) { if (f <= 11) { m.classList.add("wrap"); break; } f -= .5; m.style.fontSize = f + "px"; } }
+function fit(el) { if (!el) return; el.style.fontSize = ""; let f = parseFloat(getComputedStyle(el).fontSize);
+  while (el.scrollHeight > el.clientHeight + 1 && f > 14) { f -= 2; el.style.fontSize = f + "px"; } }
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function roulette(sel, names, final, ticks, slow, end, live = () => true) { let i = 0, prev = "";
+  const step = () => { if (!live()) return; const el = app.querySelector(sel);
+    if (i < ticks) { let n; do n = names[Math.floor(Math.random() * names.length)]; while (names.length > 2 && (n === prev || n === final)); prev = n;
+      if (el) { el.textContent = n; fit(el); } sfx("tick"); i++; setTimeout(step, 40 + slow * i * i); }
+    else { if (el) { el.textContent = final; fit(el); } end(el); } };
+  step(); }
 function muteIcon() { const b = document.getElementById("mute"); if (!b) return; b.setAttribute("aria-label", AU.muted ? tr("Turn sound on") : tr("Mute sound")); b.setAttribute("aria-pressed", AU.muted);
   b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/>${AU.muted ? `<path d="M16 9.5l5 5M21 9.5l-5 5"/>` : `<path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>`}</svg>`; }
 function setMute(on) { AU.muted = on; save("gos5-mute", on); muteIcon();
@@ -627,7 +666,7 @@ const rules = () => `<h2 id="sh-t">How to play</h2>
   <div class="term"><b>Practice</b>Ride alone and build your best score. Every landed trick is a point, every miss is a letter, and five letters (STEEZ) ends the run. Your best run is saved for each level. Practice also counts toward the daily and weekly challenges.</div>
   <button class="main-btn" data-close style="width:100%;margin-top:14px">Got it</button>`;
 const LEVEL_INFO_FI = {
-  "1": "Ensimmäiset esteet ja pyörähdykset. 50-50:t, pressit ja slidet bokseilla, 180:t, suorat hypyt grabeilla kuten safety ja mute, alley-oop 180:t pipessä.",
+  "1": "Ensimmäiset esteet ja pyörähdykset. 50-50:t, pressit ja slidet presseillä, 180:t, suorat hypyt grabeilla kuten safety ja mute, alley-oop 180:t pipessä.",
   "2": "360:t grabeilla, switch 50-50:t ja pressit, 90 ja 180 out reileiltä, butter 360:t, alley-oop 360:t.",
   "3": "Lipslidet, swapit, backslidet out, switch 360:t, flatspin 360:t ja ensimmäiset 540:t.",
   "4": "270 on, pretzelit, 360 out, 540:t grabeilla, switch 540:t, 720:t, backflipit ja flairit.",
@@ -635,7 +674,7 @@ const LEVEL_INFO_FI = {
   "6": "450 on, 630 out, double corkit 1080:stä 1800:aan, switch doublet ja triple corkit."
 };
 const rulesFi = () => `<h2 id="sh-t">Peliohjeet</h2>
-  <div class="term"><b>Peli</b>Game of STEEZ on temppupeli rinteeseen. Pelataan yhdellä puhelimella. Peli arpoo tempun, sinä yrität ja merkitset, onnistuiko. Epäonnistumisesta saat kirjaimen. Kun S-T-E-E-Z on täynnä, putoat. Valitse ensin taso ja parkin esteet (hypyt, reilit, boksit, halfpipe), niin saat vain temppuja, joita voit oikeasti tehdä. Napauta temppua, niin näet miten se tehdään.</div>
+  <div class="term"><b>Peli</b>Game of STEEZ on temppupeli rinteeseen. Pelataan yhdellä puhelimella. Peli arpoo tempun, sinä yrität ja merkitset, onnistuiko. Epäonnistumisesta saat kirjaimen. Kun S-T-E-E-Z on täynnä, putoat. Valitse ensin taso ja parkin esteet (hypyt, reilit, pressit, halfpipe), niin saat vain temppuja, joita voit oikeasti tehdä. Napauta temppua, niin näet miten se tehdään.</div>
   <div class="term"><b>Tasot</b>Lumihiutaleet kertovat, kuinka vaikea taso on. Yksi hiutale (Aloittelija) on helpoin, viisi hiutaletta on Pro ja musta hiutale on Trickflation, vaikein taso.
   ${LEVELS.map(([k, n]) => `<div style="margin-top:12px"><span style="display:inline-flex;align-items:center;gap:8px;font-weight:700">${piste(k)} ${tr(n)}</span><div class="muted" style="margin-top:2px">${LEVEL_INFO_FI[k]}</div></div>`).join("")}</div>
   <div class="term"><b>Moninpeli</b>Lisää laskijoiden nimet ja aloita. Joka kierroksella on yksi temppu, ja kaikki yrittävät sitä vuorotellen. Ruudulla näkyy, kenen vuoro on. Paina <strong>Onnistui</strong> tai <strong>Epäonnistui</strong>. Epäonnistumisesta tulee heti kirjain, vaikka kaikki epäonnistuisivat. Vuorojärjestys pysyy samana koko pelin. Viidennellä kirjaimella (STEEZ) putoat. Viimeinen jäljellä oleva voittaa, ja kaikille muille arvotaan lopuksi rangaistus. Jos painoit väärin, paina <strong>Kumoa</strong>. Jos temppu ei sovi teidän parkkiin, paina kierroksen alussa <strong>Uusi temppu</strong>.</div>
@@ -677,11 +716,9 @@ document.body.addEventListener("click", e => {
     if (!S.punBag || !S.punBag.length || S.punSig !== sig) { S.punSig = sig; S.punBag = L.slice(); for (let i = S.punBag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [S.punBag[i], S.punBag[j]] = [S.punBag[j], S.punBag[i]]; }
       if (S.punBag.length > 1 && S.punBag[S.punBag.length - 1] === S.punish) S.punBag.unshift(S.punBag.pop()); }
     const pick = S.punBag.pop();
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches || L.length < 2) { S.punish = pick; S.roll = true; sfx("best"); return show(); }
-    S.rolling = true; let n = 0; S.punish = L[Math.floor(Math.random() * L.length)]; show();
-    const spin = setInterval(() => { const el = app.querySelector(".pun .pt"); n++;
-      if (n < 14) { if (el) el.textContent = L[Math.floor(Math.random() * L.length)]; sfx("click"); }
-      else { clearInterval(spin); S.rolling = false; S.punish = pick; S.roll = true; sfx("best"); show(); } }, 75);
+    if (calm() || L.length < 2) { S.punish = pick; S.roll = true; sfx("best"); return show(); }
+    S.rolling = true; S.punish = L[Math.floor(Math.random() * L.length)]; show();
+    roulette(".pun .pt", L, pick, 13, 0.9, () => { S.rolling = false; S.punish = pick; S.roll = true; sfx("best"); show(); });
     return; }
   if ("reroll" in d) { draw(); S.msg = ""; return show(); }
   if ("practice" in d) { S.pts = 0; S.letters = 0; S.bag = null; S.msg = ""; draw(); return show("practice"); }
