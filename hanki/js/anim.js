@@ -16,7 +16,7 @@ function ik(a, t, l1, l2, pole, mid, end) {
 export class Animator {
   constructor() { this.reset(); }
   reset() {
-    this.s = { cr: .3, lean: 0, pitch: .4, twist: 0, look: 0, stance: .15, brake: 0, bx: 0, pit: 0, grab: 0, side: 0, cross: 0, sw: 0, sk: 0, flexF: 0, flexB: 0, lead: 0, hipL: 0, air: 0, sus: 0 }; this.vs = {}; this.sy = undefined;
+    this.s = { cr: .3, lean: 0, pitch: .4, twist: 0, look: 0, stance: .15, brake: 0, bx: 0, pit: 0, grab: 0, side: 0, cross: 0, sw: 0, sk: 0, flexF: 0, flexB: 0, lead: 0, hipL: 0, air: 0, sus: 0, bt: 0, bs: 0 }; this.vs = {}; this.sy = undefined;
     this.hand = [V(-.4, 1, -.3), V(.4, 1, -.3)]; this.hv = [V(), V()]; this.pd = [V(0, -1, .4), V(0, -1, .4)]; this.t = 0; this.out = new Float32Array(FR); this.gside = 1; this.lastG = 'safety'; this.rag = null; this.pv = V();
     this.j = { pelvis: V(), pq: Q(), neck: V(), cq: Q(), head: V(), hq: Q(), el: [V(), V()], wr: [V(), V()], hd: [V(), V()], kn: [V(), V()], an: [V(), V()], sp: [V(), V()], sq: [Q(), Q()], pp: [V(), V()], pq2: [Q(), Q()], flex: [0, 0, 0, 0] };
   }
@@ -25,7 +25,8 @@ export class Animator {
   pose(r, dt, inp) {
     if (r.mode === 'crash') { if (!this.rag) this.startRag(r); this.ragStep(dt); return this.pack(); }
     this.rag = null; this.t += dt; const s = this.s, air = r.mode === 'air', rail = r.mode === 'rail', gr = r.mode === 'ground', k = (n, v, sp) => { s[n] = damp(s[n], v, sp, dt); };
-    const back1 = (gr && r.switch) || (rail && Math.cos(r.railYaw) < -.5), sdw = rail ? Math.sin(r.railYaw) : 0;   // takaperin / poikittain reilillä (etumerkki = menosuunnan puoli)
+    this.spr('bt', r.bt || 0, 13, .5, dt); this.spr('bs', r.bu && gr ? clamp(r.yawRate * .2, -1, 1) : 0, 6.5, .45, dt); const bt = s.bt, ab = Math.min(1, Math.abs(bt)), nose = Math.max(0, bt), tail = Math.max(0, -bt);
+    const back1 = (gr && r.switch && !r.bu) || (rail && Math.cos(r.railYaw) < -.5), sdw = rail ? Math.sin(r.railYaw) : 0;   // takaperin / poikittain reilillä (etumerkki = menosuunnan puoli)
     if (back1 && s.sw < .05) this.swSide = r.steer > .15 ? -1 : r.steer < -.15 ? 1 : this.swSide || 1;
     k('sw', back1 ? 1 : 0, 7); k('side', sdw, 12); const sw = s.sw * (this.swSide || 1), side = Math.abs(s.side);
     // Luisteluhiihto: ylämäkeen ja vauhtia haettaessa. Suksi potkii vuorotellen sivulle, kädet työntävät tahdissa.
@@ -34,12 +35,12 @@ export class Animator {
     const sit = r.mode === 'lift' ? r.sit : 0; const sp = r.speed, g = air && r.grab ? GRABS[r.grab] : null; if (g) { if (s.grab < .05) this.gside = r.spinR > 1 ? -1 : 1; this.lastG = r.grab; }
     const landing = air ? smooth(.42, .1, r.landIn ?? 1) : 0; k('grab', g ? 1 : 0, g ? 9 : 11);
     const idle = gr && sp < .6 ? 1 : 0;
-    const crT = (air ? lerp(.3 + .3 * r.tuck, .1, landing) + s.grab * .45 : rail ? .34 + .16 * side + .3 * r.load : .1 + .16 * s.sw + .42 * r.load + .42 * this.tk + sk * (.17 * (1 - poleT) - .08) + Math.min(sp * .006, .08) + r.brake * .14 - idle * .1) + clamp(r.comp, -.3, 1) * .62;
+    const crT = (air ? lerp(.3 + .3 * r.tuck, .1, landing) + s.grab * .45 : rail ? .34 + .16 * side + .3 * r.load : .1 + .16 * s.sw + .42 * r.load + .42 * this.tk + sk * (.17 * (1 - poleT) - .08) + Math.min(sp * .006, .08) + r.brake * .14 - idle * .1) + clamp(r.comp, -.3, 1) * .62 + ab * (.16 + .07 * Math.sin(this.t * 4.6)) + tail * .1;
     this.spr('cr', clamp(crT, .02, 1), air ? 11 : 15, .7, dt); s.cr = clamp(s.cr, 0, 1.05);
     this.spr('lean', gr ? (r.switch ? -1 : 1) * clamp(Math.atan(r.latG * .7) * .92, -.8, .8) : 0, 11, .72, dt); this.spr('hipL', s.lean, 7.5, .5, dt); k('brake', gr ? r.brake * r.brakeSide : 0, 14); k('stance', rail ? lerp(.13, .3, side) : air ? .12 : .155 + .035 * s.sw + .03 * r.brake, 9);
     const G0 = GRABS[this.lastG], spin = air ? clamp(r.spinR * .115, -.85, .85) : gr ? r.wind * .75 * (r.loading ? 1 : 0) : 0;
-    this.spr('twist', sw * .8 + (rail ? -sdw * .8 : spin + s.brake * -.5 - s.lean * .34) + (idle ? 0 : .07 * noise(this.t * .55, 4)), 8.5, .52, dt); k('look', r.mode === 'lift' ? .55 + .5 * Math.sin(this.t * .5) : sw * 1.25 + (rail ? -sdw * .72 : air ? clamp(r.spinR * .13, -.8, .8) : -r.steer * .5), 8);
-    this.spr('pitch', r.mode === 'lift' ? sit ? -.06 : .1 : air ? .16 + .34 * s.cr + s.grab * (G0.bend ?? .4) : gr ? .13 + .55 * s.cr + .55 * this.tk + sk * (.12 + .3 * (1 - poleT)) - .12 * r.brake + .1 * s.sw : .3, 9.5, .55, dt); k('lead', s.lean, 7);
+    this.spr('twist', sw * .8 + (rail ? -sdw * .8 : spin + s.brake * -.5 - s.lean * .34) + s.bs * .75 + (idle ? 0 : .07 * noise(this.t * .55, 4)), 8.5, .52, dt); k('look', r.mode === 'lift' ? .55 + .5 * Math.sin(this.t * .5) : sw * 1.25 + (rail ? -sdw * .72 : air ? clamp(r.spinR * .13, -.8, .8) : r.bu ? s.bs * .7 : -r.steer * .5), 8);
+    this.spr('pitch', r.mode === 'lift' ? sit ? -.06 : .1 : air ? .16 + .34 * s.cr + s.grab * (G0.bend ?? .4) : gr ? .13 + .55 * s.cr + .55 * this.tk + sk * (.12 + .3 * (1 - poleT)) - .12 * r.brake + .1 * s.sw + nose * .2 - tail * .42 : .3, 9.5, .55, dt); k('lead', s.lean, 7);
     const G = GRABS[this.lastG], gs = this.gside, gm = s.grab;
     // Kehon kehikko: origo jalkojen välissä
     const bq = Q().set(r.q.x, r.q.y, r.q.z, r.q.w), o = V(r.pos.x, r.pos.y, r.pos.z), j = this.j, leanQ = aa(Z, -s.lean), br = 1 - .25 * gm;
@@ -47,7 +48,9 @@ export class Animator {
     // Jalat joustavat kuoppien yli: lantio kulkee tasaisemmin kuin sukset
     k('air', air ? 1 : 0, air ? 14 : 20); if (this.sy === undefined || Math.abs(this.sy - r.pos.y) > 1.2 || !gr) { this.sy = r.pos.y; this.svy = r.vel.y; } this.svy = damp(this.svy, r.vel.y, 7, dt); this.sy = damp(this.sy + this.svy * dt, r.pos.y, 9, dt); const sus = gr ? clamp(this.sy - r.pos.y, -.24, .1) : 0; k('sus', sus, 30);
     const hip0 = sit ? .5 : lerp(.9, .44, s.cr) * (1 - .06 * Math.abs(s.brake)), rise = s.air * Math.max(0, .84 - hip0) * .9, hipH = hip0 + rise + s.sus * .85, back = (sit ? .42 : .04) + (sit ? 0 : .27) * s.cr - .1 * this.tk * (gr ? 1 : 0) + (gr ? r.brake * .12 : 0), breathe = Math.sin(this.t * 1.7) * .006 * idle;
-    const pl = V(gm * gs * -.05 - s.side * .06 + sway * .15 + (gr ? .03 * noise(this.t * .6, 7) : 0), hipH + breathe + gm * .05, back - .05 * s.sw + gm * .05).applyQuaternion(leanQ); const brYaw = s.brake * 1.2;
+    // Butterissa suksi kallistuu ja taipuu, painopiste valuu taipuneen pään päälle
+    const bp = .46 * tail - .4 * nose, bF = nose * .5 + tail * .55, bLift = nose * .131 + tail * .152, bz = -.33 * nose + .4 * tail;
+    const pl = V(gm * gs * -.05 - s.side * .06 + sway * .15 + (gr ? .03 * noise(this.t * .6, 7) : 0), hipH + breathe + gm * .05 + bLift * .7, back + bz - .04 * s.bs * s.bs - .05 * s.sw + gm * .05).applyQuaternion(leanQ); const brYaw = s.brake * 1.2;
     const pelQ = aa(Z, -s.lean * .55 - gm * gs * G.roll * .4).multiply(aa(Y, brYaw * .5 + s.twist * .28)).multiply(aa(X, -s.pitch * .5));
     const chQ = aa(Z, -s.hipL * .16 - sway * .13 - gm * gs * G.roll).multiply(aa(Y, brYaw * .3 + s.twist + gm * gs * (G.behind ? -.6 : G.same ? -.25 : .4))).multiply(aa(X, -s.pitch));
     j.pq.copy(bq).multiply(pelQ); j.cq.copy(bq).multiply(chQ); j.pelvis.copy(pl); const nl = pl.clone().add(V(0, .5, 0).applyQuaternion(Q().copy(pelQ).slerp(chQ, .62))); j.neck.copy(nl);
@@ -64,6 +67,7 @@ export class Animator {
         const fw = V(0, 0, -.62).applyQuaternion(j.sq[i]), hf = W.height(sw.x + fw.x, -(sw.z + fw.z)), hb = W.height(sw.x - fw.x, -(sw.z - fw.z)), hm = Math.max(W.height(sw.x, -sw.z), (hf + hb) / 2);
         const y0 = this['fy' + i], y1 = hm - r.pos.y, y = y0 === undefined || Math.abs(y0 - y1) > .5 ? y1 : damp(y0, y1, 22, dt); this['fy' + i] = y; sw.y = r.pos.y + clamp(Math.max(y, y1 - .02), -.35, .35) + .004 + Math.abs(Math.sin(roll)) * .035 + lift;
         const dp = clamp(Math.atan2(hf - hb, 1.24) - Math.asin(clamp(fw.y / .62, -1, 1)), -.3, .3), pk = this['fp' + i] = damp(this['fp' + i] || 0, dp, 14, dt); j.sq[i].multiply(aa(X, pk)); }
+      if (ab > .01) { j.sq[i].multiply(aa(X, bp * (1 + .06 * sd * s.bs))); if (gr) sw.y += bLift; }
       j.sp[i].copy(sw); j.an[i].copy(sw).add(V(0, .115, .012).applyQuaternion(j.sq[i]));
     }
     toW(j.pelvis); toW(j.neck); toW(j.head);
@@ -83,6 +87,7 @@ export class Animator {
       if (gr) { const L = Math.min(1, Math.abs(s.hipL) / .7); t.lerp(s.hipL * sd > 0 ? V(sd * .4, -.4, .02) : V(sd * .52, -.14, -.24), L); t.y += r.comp * .3 - r.load * .16; t.z += r.load * (r.wind ? -sd * r.wind * .3 : .34); if (this.tk > .05) t.lerp(V(sd * .13, -.18, -.44), this.tk); if (sk > .02) t.lerp(V(sd * .27, lerp(-.52, -.06, poleT), lerp(.06, -.5, poleT)), sk); if (r.brake > .05) t.lerp(V(sd * .5, -.2, -.22), r.brake * .7); }
       if (air) { const w = clamp(r.spinR / 7, -1, 1); t.set(sd * .47, -.16 + .12 * noise(this.t * 1.3, i * 9), -.2); t.lerp(V(sd * .2 - w * .3, -.2, w * sd > 0 ? .2 : -.36), Math.abs(w) * .8); t.lerp(V(sd * .54, -.08, -.18), landing * .7); if (r.cork) t.lerp(V(sd * .34 - w * .3, w * sd > 0 ? -.05 : -.42, w * sd > 0 ? .12 : -.34), .7); else if (Math.abs(r.flipR) > 1.5) t.lerp(V(sd * .3, -.38, -.34), .6); }
       if (rail) { const nz = .05 * noise(this.t * 2.4, i * 5), ld = sd * s.side > 0; t.set(sd * .42, -.24 + nz, -.24); t.lerp(ld ? V(sd * .4, -.2 + nz, -.32) : V(sd * .5, -.12 + nz, .02), side); }
+      if (ab > .02 && gr) t.lerp(V(sd * .55 - s.bs * .16, -.13 + .1 * s.bs * sd + .05 * noise(this.t * 1.5, i * 7), -.12 - .16 * tail + .12 * nose + sd * s.bs * .28), Math.min(1, ab * 1.1));
       if (s.sw > .02 && !air) t.lerp(sd * sw < 0 ? V(sd * .46, -.27 + r.comp * .2, -.02) : V(sd * .3, -.3 + r.comp * .2, -.36), s.sw * (1 - r.brake * .6));
       if (gm > .02 && sd !== gs) t.lerp(V(sd * .5, G.arm ?? .12, .1), gm);
       const tb = t.applyQuaternion(chQ).add(nl), h = this.hand[i], hv = this.hv[i];
@@ -94,6 +99,7 @@ export class Animator {
       // sauva
       const want = V(sd * .2, -1, gr ? .42 + this.tk * 3 + spd * .35 : .75).normalize(); if (idle) want.set(sd * .12, -1, -.05).normalize(); if (r.mode === 'lift') sit ? want.set(-sd * .5, -.25, -1).normalize() : want.set(sd * .1, -1, .1).normalize(); if (air && !gm) want.set(sd * .5, -.8, .7).normalize(); if (gm > .3) want.set(sd * .6, .1, .9).normalize();
       if (s.sw > .02 && !air) want.lerp(V(sd * .3, -.8, -.5 - spd * .3), s.sw).normalize();     // takaperin sauvat jäävät kärkien puolelle, menosuunnasta taakse
+      if (ab > .1 && gr) want.lerp(V(sd * .75, -.5, .55), ab).normalize();
       if (rail && side > .1) want.lerp(V(-s.side * .85 + sd * .1, -.5, sd * s.side > 0 ? -.45 : .3), side).normalize();
       if (sk > .02) want.lerp(V(sd * .1, -1, lerp(.95, .22, poleT)), sk).normalize();
       const pd = this.pd[i]; pd.lerp(want, 1 - Math.exp(-9 * dt)).normalize(); const wd = pd.clone().applyQuaternion(bq); j.pp[i].copy(j.wr[i]).addScaledVector(j.hd[i], .08);
@@ -101,7 +107,7 @@ export class Animator {
       j.pq2[i].setFromUnitVectors(V(0, -1, 0), wd);
     }
     // Suksen taipuminen: kuorma, kaarre ja isku
-    const press = gr ? clamp(Math.abs(s.lean) * .1 + Math.max(0, r.comp) * .3 + r.load * .06, 0, .32) : -.045; k('flexF', press, 20); k('flexB', gr ? press + r.load * .12 : press, 20); j.flex[0] = j.flex[2] = s.flexF; j.flex[1] = j.flex[3] = s.flexB;
+    const press = gr ? clamp(Math.abs(s.lean) * .1 + Math.max(0, r.comp) * .3 + r.load * .06, 0, .32) : -.045; k('flexF', press, 20); k('flexB', gr ? press + r.load * .12 : press, 20); const fF = s.flexF + nose * bF - tail * .07, fB = s.flexB + tail * bF - nose * .07; j.flex[0] = j.flex[2] = clamp(fF, -.2, .62); j.flex[1] = j.flex[3] = clamp(fB, -.2, .62);
     return this.pack();
   }
   pack() { const j = this.j, o = this.out; let i = 0; const v = a => { o[i++] = a.x; o[i++] = a.y; o[i++] = a.z; }, q = a => { v(a); o[i++] = a.w; }; v(j.pelvis); q(j.pq); v(j.neck); q(j.cq); v(j.head); q(j.hq); for (const n of ['el', 'wr', 'hd', 'kn', 'an']) j[n].forEach(v); for (let k = 0; k < 2; k++) { v(j.sp[k]); q(j.sq[k]); } for (let k = 0; k < 2; k++) { v(j.pp[k]); q(j.pq2[k]); } for (const f of j.flex) o[i++] = f; return o; }

@@ -26,7 +26,7 @@ export class Rider {
   constructor() { this.pos = new V3(); this.vel = new V3(); this.com = new V3(); this.n = new V3(0, 1, 0); this.q = { x: 0, y: 0, z: 0, w: 1 }; this.events = []; this.spot = { x: 0, d: 2, yaw: 0 }; this.reset(); }
   reset(s = this.spot) {
     this.pos.set(s.x, W.height(s.x, s.d), -s.d); this.vel.set(0, 0, 0); this.yaw = s.yaw || 0; this.mode = 'ground'; this.edge = 0; this.load = 0; this.loading = false; this.brake = 0; this.brakeSide = 1;
-    this.tuck = 0; this.comp = 0; this.compV = 0; this.wind = 0; this.slip = 0; this.latG = 0; this.spinR = 0; this.flipR = 0; this.airT = 0; this.coyote = 0; this.steer = 0; this.crashT = 0; this.grab = null; this.grabT = 0; this.yawRate = 0; this.carve = 0; this.rail = null; this.landT = 9; this.fallen = false; this.rush = 0; this.rushT = 9; this.tapT = 9; this.wWas = false;
+    this.tuck = 0; this.comp = 0; this.compV = 0; this.wind = 0; this.slip = 0; this.latG = 0; this.spinR = 0; this.flipR = 0; this.airT = 0; this.coyote = 0; this.steer = 0; this.crashT = 0; this.grab = null; this.grabT = 0; this.yawRate = 0; this.carve = 0; this.rail = null; this.landT = 9; this.fallen = false; this.rush = 0; this.rushT = 9; this.tapT = 9; this.wWas = false; this.bt = 0; this.btV = 0; this.bu = null; this.baseA = null;
     this.orient(); this.vel.copy(this.fwd).scale(s.v || 0); this.events.push({ t: 'reset' });
   }
   get airG() { return G * TUNE.gravity * (this.fromRail && !this.fromRail.kick ? 1.06 : AIRG); }
@@ -39,7 +39,7 @@ export class Rider {
     this.q = qBasis(f, new V3().copy(n)); this.fwd = f; this.com.copy(this.pos).add(n, COM);
   }
   step(inp, dt) {
-    this.inY = inp.y; this.landT += dt; this.time = (this.time || 0) + dt; this.taps(inp, dt);
+    this.inY = inp.y; this.landT += dt; this.time = (this.time || 0) + dt; if (!inp.butter) this.taps(inp, dt); else this.wWas = inp.y > .6; if (this.mode !== 'ground') this.press(0, dt, 5.5); if (this.mode === 'rail' || this.mode === 'crash') this.bu = null;
     const st = clamp(inp.x, -1, 1); this.steer = damp(this.steer, st, 9, dt);
     if (this.mode === 'ground') this.ground(inp, dt); else if (this.mode === 'air') this.air(inp, dt); else if (this.mode === 'rail') this.onRail(inp, dt);
     else { this.crashT += dt; }
@@ -47,9 +47,22 @@ export class Rider {
   }
   // Nopeat W-painallukset ovat luistelupotkuja: jokainen lisää vauhtia, tauko päästää sen hiipumaan
   taps(inp, dt) { const w = inp.y > .6; this.tapT += dt; this.rushT += dt; if (w && !this.wWas) { if (this.tapT < .42 && !inp.pop) { this.rush = Math.min(1, this.rush + .4); this.rushT = 0; this.events.push({ t: 'push' }); } this.tapT = 0; } this.wWas = w; this.rush = Math.max(0, this.rush - dt * .8); }
+  // Butter: paino siirtyy pehmeästi kärjille (+1) tai kannoille (-1). Jousi jää hieman jälkeen ja heilahtaa yli, siksi liike tuntuu joustavalta.
+  press(goal, dt, w) { this.btV += ((goal - this.bt) * w * w - 2 * .5 * w * this.btV) * dt; this.bt = clamp(this.bt + this.btV * dt, -1.25, 1.25); }
+  butter(inp, dt, sp) {
+    const v = this.vel, goal = inp.butter && Math.abs(inp.y) > .3 && sp > 1.5 ? Math.sign(inp.y) : 0; this.press(goal, dt, goal ? 7.5 : 9);
+    const rel = wrapPi(this.yaw - Math.atan2(-v.x, -v.z)); let b = this.bu; if (!b) { if (!goal) return false; b = this.bu = { k: goal, rel0: Math.round(rel / Math.PI) * Math.PI, rel, turn: 0, t: 0, two: false }; }
+    if (goal && goal !== b.k) { b.k = goal; b.two = true; } b.t += dt; const P = Math.PI, x = goal ? clamp(inp.x, -1, 1) : 0, yr = this.yawRate;
+    // A / D vääntää kierron käyntiin vähitellen. Ilman ohjausta suksi hakeutuu itse lähimpään suoraan asentoon.
+    if (Math.abs(x) > .15) this.yawRate += (-x * 5.4 * TUNE.rot * Math.min(1, Math.abs(this.bt)) - yr) * (1 - Math.exp(-3.4 * dt));
+    else { const to = Math.round((rel + yr * (goal ? .28 : .42)) / P) * P - rel; this.yawRate += (to * (goal ? 10 : 27) - yr * (goal ? 3.4 : 7.2)) * dt; if (!goal && b.t > .15 && Math.abs(to) < .16 && Math.abs(yr) < 1.2 && Math.abs(this.bt) < .3) { this.endButter(); return false; } }
+    this.yaw += this.yawRate * dt; b.turn += this.yawRate * dt; const a = -this.steer * .22 * dt, c = Math.cos(a), s = Math.sin(a), vx = v.x; v.x = vx * c + v.z * s; v.z = v.z * c - vx * s; return true;
+  }
+  endButter() { const b = this.bu; this.bu = null; if (b) this.events.push({ t: 'butter', ...this.butterInfo(b), rot: Math.round(Math.abs(b.turn) / Math.PI) * 180, time: b.t, left: b.turn > 0 }); }
+  butterInfo(b) { return { butter: b.two ? 'Nose to Tail' : b.k > 0 ? 'Nose' : 'Tail', sw: Math.cos(b.rel0) < -.4 }; }
   lipCap(m) { const d = this.d; let c = 99; for (const f of W.features) if (f.lip) { const a = f.lip - d; if (a > -.5 && a < m && Math.abs(this.pos.x - f.x) < f.w / 2 + 2) c = Math.min(c, RUSH.lip(f)); } return c; }
   ground(inp, dt) {
-    const v = this.vel, sp = v.len(), f = this.fwd, n = this.n;
+    const v = this.vel, sp = v.len(), f = this.fwd, n = this.n, bu = this.butter(inp, dt, sp), iy = bu || inp.butter ? 0 : inp.y;
     const vf = v.dot(f), dir = vf >= 0 ? 1 : -1;              // dir -1 = switch
     this.switch = sp > 1.5 && dir < 0;
     // Lataus ja ponnistus
@@ -57,19 +70,19 @@ export class Rider {
     const release = this.loading && !inp.pop;
     if (!inp.pop && !release) this.wind = damp(this.wind, 0, 8, dt);
     // Kanttaus: suksen sivuleikkaus määrää käännössäteen
-    const steer = this.steer * (inp.pop ? .3 : 1);
+    const steer = bu ? 0 : this.steer * (inp.pop ? .3 : 1);
     const want = steer * lerp(.45, 1.02, smooth(2, 13, sp));
     this.edge = damp(this.edge, want, 11, dt);
     // kaarteen muisti: kova kanttaus juuri ennen huulta kaataa lähdön corkiksi. Lataus Spacella säilyttää sen.
     const cv = Math.abs(want) > .62 && sp > 7 ? Math.sign(want) : 0; if (cv) this.carve = damp(this.carve, cv, 4.5, dt); else if (!(inp.pop && inp.x * this.carve > .2)) this.carve = damp(this.carve, 0, 7, dt);
     const carve = sp * Math.sin(Math.abs(this.edge)) / 8.2 * Math.sign(this.edge), pivot = this.steer * (inp.pop ? .3 : 1) * 2.7 * Math.exp(-sp / 8.5);
     let yr = -(carve + pivot); const mx = 17 * TUNE.grip / Math.max(sp, 3); const ex = 1.6 * Math.exp(-sp / 8.5); yr = clamp(yr, -mx - ex, mx + ex);
-    this.yawRate = damp(this.yawRate, yr, 14, dt); this.yaw += this.yawRate * dt;
+    if (!bu) { this.yawRate = damp(this.yawRate, yr, 14, dt); this.yaw += this.yawRate * dt; }
     // Jarrutus: sukset poikittain
-    const b = inp.y < -.3 && !inp.pop ? -inp.y : 0;
+    const b = iy < -.3 && !inp.pop ? -iy : 0;
     if (b && this.brake < .05) this.brakeSide = this.steer > .1 ? -1 : this.steer < -.1 ? 1 : (this.brakeSide || 1);
     this.brake = damp(this.brake, b, 7, dt);
-    this.tuck = damp(this.tuck, inp.y > .3 && !inp.pop ? inp.y : 0, 6, dt);
+    this.tuck = damp(this.tuck, iy > .3 && !inp.pop ? iy : 0, 6, dt);
     // Voimat
     const h = this.heading(); h.add(n, -h.dot(n)).norm(); this.fwd = h;
     const r = cross(h, n), vl = v.dot(r); this.slip = vl;
@@ -77,14 +90,14 @@ export class Rider {
     const powder = smooth(W.HALF - 2, W.HALF + 12, W.lat(this.pos.x, this.d));
     const N = g * n.y;
     const grip = (12 + 12 * Math.abs(Math.sin(this.edge))) * TUNE.grip * (1 - .35 * powder);
-    v.add(r, -clamp(vl * 14, -grip, grip) * dt);
-    const drag = lerp(SPD.cruise, SPD.tuck, this.tuck) * sp * sp + N * (.018 + .05 * powder + .02 * Math.abs(this.edge)) + this.brake * 8.2 + (Math.abs(vl) > .6 ? .8 : 0);
+    if (bu) { if (sp > .5) v.add(v, -(.25 + 1.3 * Math.abs(vl) / sp) * dt / sp); } else v.add(r, -clamp(vl * 14, -grip, grip) * dt);      // butterissa suksi liukuu poikittainkin, kantti ei pure
+    const drag = lerp(SPD.cruise, SPD.tuck, this.tuck) * sp * sp + N * (.018 + .05 * powder + .02 * Math.abs(this.edge)) + this.brake * 8.2 + (Math.abs(vl) > .6 && !bu ? .8 : 0);
     if (sp > .05) v.add(v, -Math.min(drag * dt / sp, 1));
-    if (inp.y > .2 && !inp.pop && this.brake < .1) v.add(h, dir * inp.y * (5.5 * (1 - smooth(9, 16, sp)) + 13 * (1 - smooth(4, 12, sp))) * dt);     // luisteluaskel ja sauvatyöntö, hiipuu vauhdin kasvaessa
+    if (iy > .2 && !inp.pop && this.brake < .1) v.add(h, dir * inp.y * (5.5 * (1 - smooth(9, 16, sp)) + 13 * (1 - smooth(4, 12, sp))) * dt);     // luisteluaskel ja sauvatyöntö, hiipuu vauhdin kasvaessa
     if (this.rush && this.brake < .1) v.add(h, dir * this.rush * 15 * (1 - smooth(RUSH.top - 5, RUSH.top, sp)) * (this.lipCap(36) < sp + 1 ? 0 : 1) * dt);
     if (this.rushT < 5 && sp > 14.4) { const c = this.lipCap(36); if (sp > c) v.scale(1 - (Math.min(1, (sp - c) * 3 / sp) + .16) * dt); }      // hyppyriin ei tulla niin lujaa, että lento menisi alastulon yli
-    if (inp.y > .2) { /* potku yllä */ } else if (!inp.pop && this.brake < .05 && sp < 12 && h.y * dir < -.06) v.add(h, dir * 4.5 * (1 - smooth(6, 12, sp)) * dt);      // alamäkeen lähtö irtoaa ilman potkujakin
-    if (h.y * dir > 0 && sp > 6 && W.onFeature(this.pos.x, this.d) > .05) v.add(h, dir * g * h.y * .6 * dt);      // hyppyrin nokka ei syö vauhtia kohtuuttomasti
+    if (iy > .2 || bu) { /* potku yllä */ } else if (!inp.pop && this.brake < .05 && sp < 12 && h.y * dir < -.06) v.add(h, dir * 4.5 * (1 - smooth(6, 12, sp)) * dt);      // alamäkeen lähtö irtoaa ilman potkujakin
+    if (bu) { if (v.y > 0 && sp > 6 && W.onFeature(this.pos.x, this.d) > .05) v.add(v, g * v.y / sp * .6 * dt / sp); } else if (h.y * dir > 0 && sp > 6 && W.onFeature(this.pos.x, this.d) > .05) v.add(h, dir * g * h.y * .6 * dt);      // hyppyrin nokka ei syö vauhtia kohtuuttomasti
     if (sp < .5 && !inp.y && h.y > -.06) v.scale(1 - dt * 2);
     if (release) { this.pop(); return; }
     this.railGuide(dt);
@@ -117,7 +130,7 @@ export class Rider {
     for (const r of W.rails) { const a = r.d - d; if (a < -.5 || a > Math.max(16, this.speed * 1.5)) continue; const off = r.x - this.pos.x; if (Math.abs(off) < 2.2 && (!best || Math.abs(off) < Math.abs(best.off))) best = { a, off }; }
     if (!best || (this.vel.z > -2) || this.steer * Math.sign(best.off) < -.45) return;
     const t = Math.max(best.a / -this.vel.z, .18), k = 1 - Math.exp(-7 * TUNE.assist * dt); this.vel.x += (clamp(best.off / t * 1.7, -7, 7) - this.vel.x) * k;
-    if (Math.abs(this.steer) < .3) this.yaw += this.slipAngle(this.fwd, this.vel) * k;
+    if (Math.abs(this.steer) < .3 && !this.bu) this.yaw += this.slipAngle(this.fwd, this.vel) * k;
   }
   pop() {
     this.perfect = this.load > .6 && this.atLip(); const p = (SPD.pop + SPD.popL * this.load) * TUNE.pop * (this.perfect ? 1.08 : 1); const ld = this.load;
@@ -135,6 +148,8 @@ export class Rider {
     this.spinR = -this.wind * 3.4 * (.35 + .65 * ld) * TUNE.spin * TUNE.rot + this.yawRate * .25; this.cork = 0; this.corkDone = false; this.corkHold = this.inY > .25; this.preS = 0;
     this.goalA = 0; this.relA = wrapPi(this.yaw - Math.atan2(-this.vel.x, -this.vel.z)); this.carved = Math.abs(this.carve) > .5 ? Math.sign(this.carve) : 0; this.carve = 0; this.flipR = 0; this.flipAxis = null; this.spinA = 0; this.flipA = 0; this.inv = 0; this.wasInv = false; this.rollMix = 0;
     this.coyote = ld ? 0 : .14; this.popped = ld; this.grab = null; this.grabs = {}; this.takePos = new V3().copy(this.pos); this.maxH = 0; this.predT = 0; this.aim = null; this.landN = null; this.fromRail = null;
+    const bu = this.bu; this.baseA = null; if (bu) { // butterista ilmaan: taipunut suksi ponnauttaa ja kierto jatkuu samaan suuntaan
+      this.vel.add(this.n, .9 * Math.min(1, Math.abs(this.bt))); this.spinR = clamp(this.yawRate * 1.05 - this.wind * 1.4 * ld, -8, 8); this.takeSwitch = Math.cos(bu.rel0) < -.4; this.baseA = bu.rel0; this.relA = bu.rel + bu.turn; this.popped = 1; this.coyote = 0; this.corkHold = Math.abs(this.inY) > .25; this.carved = 0; }
     this.events.push({ t: 'air' });
   }
   predict() { // mihin kohtaan ja mihin aikaan laskeudutaan
@@ -239,8 +254,9 @@ export class Rider {
     this.mode = 'ground'; this.pos.y = W.height(this.pos.x, -this.pos.z);
     const f = this.fwd; this.yaw = Math.atan2(-f.x, -f.z); this.yawRate = 0; v.add(n, vn);
     this.compV += clamp(vn, 0, 9) * 1.5; this.edge = clamp(e * .6, -.5, .5); this.wind = 0; this.landT = 0; this.landVn = vn; this.grab = null; this.load = 0; this.loading = false;
-    const pi = Math.PI, base = this.fromRail ? Math.round(this.relA / (pi / 2)) * pi / 2 : Math.round(this.relA / pi) * pi, end = Math.round((this.relA + this.spinA) / pi) * pi, fl = Math.floor(Math.abs(this.flipA) / 6.283 + .32), turn = end - base + this.preS * fl * 2 * pi;
-    this.events.push({ t: 'land', q, vn, small, air: this.airT, spin: turn, rot: Math.round(Math.abs(turn) / (pi / 2)) * 90, fl, swOut: Math.cos(end) < 0, flip: this.flipA, inv: this.inv, mix: this.rollMix, grabs: this.grabs, sw: this.takeSwitch, dist: Math.hypot(this.pos.x - this.takePos.x, this.pos.z - this.takePos.z), h: this.maxH, fromRail: this.fromRail });
+    const pi = Math.PI, bu = this.bu, base = this.baseA != null ? this.baseA : this.fromRail ? Math.round(this.relA / (pi / 2)) * pi / 2 : Math.round(this.relA / pi) * pi, end = Math.round((this.relA + this.spinA) / pi) * pi, fl = Math.floor(Math.abs(this.flipA) / 6.283 + .32), turn = end - base + this.preS * fl * 2 * pi;
+    this.events.push({ t: 'land', q, vn, small, air: this.airT, spin: turn, rot: Math.round(Math.abs(turn) / (pi / 2)) * 90, fl, swOut: Math.cos(end) < 0, flip: this.flipA, inv: this.inv, mix: this.rollMix, grabs: this.grabs, sw: this.takeSwitch, dist: Math.hypot(this.pos.x - this.takePos.x, this.pos.z - this.takePos.z), h: this.maxH, fromRail: this.fromRail, ...(bu && !small ? this.butterInfo(bu) : {}) });
+    if (bu) { if (small) { bu.turn += this.spinA; this.yawRate = this.spinR; } else this.bu = null; } this.baseA = null;
     this.orient();
   }
   nearRail(rx, ry) {

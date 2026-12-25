@@ -11,7 +11,7 @@ import { makeBody, makeSkis } from './body.js';
 import { Animator, applyFrame, FR } from './anim.js';
 import { makeTracks, makeSpray, makeSnowfall } from './fx.js';
 import { Post } from './post.js';
-import { Line, readAir, RailRun, GOALS } from './tricks.js';
+import { Line, readAir, readButter, RailRun, GOALS } from './tricks.js';
 import { Sound } from './audio.js';
 import { UI, STYLES } from './ui.js';
 import { loadLogos, LOGO } from './logo.js';
@@ -55,8 +55,8 @@ async function boot() {
   addEventListener('wheel', e => { zoom = clamp(zoom * (1 + e.deltaY * .0008), .55, 2.2); }, { passive: true }); let zoom = 1;
   ui.touch(tch, { r: () => respawn(), menu: () => toggleMenu(), rep: () => startReplay(), map: () => toggleMap() });
   const pb = {}; function readInput() {
-    const k = (...a) => a.some(c => keys[c]); inp.x = (k('KeyD', 'ArrowRight') ? 1 : 0) - (k('KeyA', 'ArrowLeft') ? 1 : 0) + tch.x; inp.y = (k('KeyW', 'ArrowUp') ? 1 : 0) - (k('KeyS', 'ArrowDown') ? 1 : 0) + tch.y; inp.pop = k('Space') || tch.pop; inp.grab = tch.grab; for (const c in GK) if (keys[c]) inp.grab = GK[c];
-    let gp = null; try { gp = [...(navigator.getGamepads?.() || [])].find(Boolean); } catch { gp = null; } if (gp) { const dz = v => Math.abs(v) < .14 ? 0 : v; inp.x += dz(gp.axes[0]); inp.y -= dz(gp.axes[1]); const b = i => gp.buttons[i]?.pressed; if (b(0)) inp.pop = true; inp.y += (gp.buttons[7]?.value || 0) - (gp.buttons[6]?.value || 0); if (b(2)) inp.grab = 'blunt'; if (b(3)) inp.grab = 'mute'; if (b(1)) inp.grab = 'tail'; if (b(4)) inp.grab = 'japan'; if (b(5)) inp.grab = 'safety'; orbit.x -= dz(gp.axes[2] || 0) * .05; if (dz(gp.axes[2] || 0)) orbit.t = 0; const ed = (i, f) => { if (b(i) && !pb[i]) f(); pb[i] = b(i); }; ed(12, mark); ed(8, () => state === 'play' ? respawn() : 0); ed(9, toggleMenu); ed(13, () => state === 'replay' ? endReplay() : startReplay()); if (Object.values(pb).some(Boolean)) snd.start(); }
+    const k = (...a) => a.some(c => keys[c]); inp.x = (k('KeyD', 'ArrowRight') ? 1 : 0) - (k('KeyA', 'ArrowLeft') ? 1 : 0) + tch.x; inp.y = (k('KeyW', 'ArrowUp') ? 1 : 0) - (k('KeyS', 'ArrowDown') ? 1 : 0) + tch.y; inp.pop = k('Space') || tch.pop; inp.butter = k('ShiftLeft', 'ShiftRight') || (r.mode === 'ground' && !!tch.grab); inp.grab = tch.grab; for (const c in GK) if (keys[c]) inp.grab = GK[c];
+    let gp = null; try { gp = [...(navigator.getGamepads?.() || [])].find(Boolean); } catch { gp = null; } if (gp) { const dz = v => Math.abs(v) < .14 ? 0 : v; inp.x += dz(gp.axes[0]); inp.y -= dz(gp.axes[1]); const b = i => gp.buttons[i]?.pressed; if (b(0)) inp.pop = true; inp.y += (gp.buttons[7]?.value || 0) - (gp.buttons[6]?.value || 0); if (b(2)) inp.grab = 'blunt'; if (b(3)) inp.grab = 'mute'; if (b(1)) inp.grab = 'tail'; if (b(4)) { inp.grab = 'japan'; if (r.mode === 'ground') inp.butter = true; } if (b(5)) inp.grab = 'safety'; orbit.x -= dz(gp.axes[2] || 0) * .05; if (dz(gp.axes[2] || 0)) orbit.t = 0; const ed = (i, f) => { if (b(i) && !pb[i]) f(); pb[i] = b(i); }; ed(12, mark); ed(8, () => state === 'play' ? respawn() : 0); ed(9, toggleMenu); ed(13, () => state === 'replay' ? endReplay() : startReplay()); if (Object.values(pb).some(Boolean)) snd.start(); }
     inp.x = clamp(inp.x, -1, 1); inp.y = clamp(inp.y, -1, 1);
   }
   // --- Pelin tila ---
@@ -104,6 +104,7 @@ async function boot() {
       else if (e.t === 'cannon') { snd.land(9); shake = .5; puff(34, 1.5); ui.toast(ui.t('cannon')); }
       else if (e.t === 'rail') { snd.clank(); railed(rail.on(e)); }
       else if (e.t === 'push') { snd.push?.(); puff(5, .8); }
+      else if (e.t === 'butter') { const t = readButter(e); if (t) { const v = line.add(t.full, t.pts, t.key); ui.trick(t.full, v); net.scored(t.full, line.total); goal({ kind: 'butter', ...t }); } }
       else if (e.t === 'railEnd') rail.off(e);
       else if (e.t === 'land') { snd.land(e.vn); shake = clamp((e.vn - 3) / 14); puff(Math.min(40, e.vn * 4), 1); if (e.fromRail) { railed(rail.land(e)); if (!e.small) goal({ kind: 'air', ...readAir(e), kick: e.fromRail.kick, q: e.q, d: r.d, spot: null, grabs0: e.grabs }); } else if (!e.small) { const t = readAir(e), where = jumped(e); if (t.full || e.dist > 12) { const v = line.add(t.full || ui.t('straight'), t.pts, t.key, e.q); if (t.full) net.scored(t.full, line.total); ui.trick(t.full || ui.t('straight'), v, `${e.dist.toFixed(0)} m  ${ui.t(e.q > .88 ? 'clean' : e.q > .55 ? 'ok' : 'sketchy')}`); goal({ kind: 'air', ...t, kick: e.fromRail?.kick, q: e.q, d: r.d, spot: where, grabs0: e.grabs }); } } }
       else if (e.t === 'crash') { snd.crash(); puff(50, 1.4); shake = 1; line.reset(); rail.drop(); railsIn = 0; ui.line(null); ui.trick(ui.t('crash'), 0, ui.t('retry')); }
@@ -114,7 +115,7 @@ async function boot() {
   let emitA = 0, fxA = 0; function groundFx(dt) {
     fxA = 0; if (r.mode !== 'ground' || r.speed < 1.2) { tracks.cut(); return; } const j = an.j; const f = new THREE.Vector3();
     for (let i = 0; i < 2; i++) { const s = j.sp[i]; f.set(0, 0, -1).applyQuaternion(j.sq[i]); const vx = r.vel.x / r.speed, vz = r.vel.z / r.speed; const c = Math.abs(f.x * vz - f.z * vx), w = .05 + c * .62; tracks.add(i, s.x, s.z, -vz * w, vx * w, clamp(.55 + Math.abs(r.edge) * .5)); }
-    const pow = smooth(W.HALF - 2, W.HALF + 12, W.lat(r.pos.x, r.d)), cut_ = Math.abs(r.edge) * smooth(4, 14, r.speed) * .7 + Math.min(1, Math.abs(r.slip) * .16) + r.brake * 1.3 + pow * .9 * smooth(3, 12, r.speed); fxA = cut_ / 2; emitA += dt * cut_ * 260 * (q.low ? .5 : 1); const side = r.edge > 0 ? -1 : 1, rx = -Math.cos(r.yaw) * -1, rz = -Math.sin(r.yaw);
+    const pow = smooth(W.HALF - 2, W.HALF + 12, W.lat(r.pos.x, r.d)), cut_ = Math.abs(r.edge) * smooth(4, 14, r.speed) * .7 + Math.min(r.bu ? .7 : 1, Math.abs(r.slip) * .16) + r.brake * 1.3 + pow * .9 * smooth(3, 12, r.speed); fxA = cut_ / 2; emitA += dt * cut_ * 260 * (q.low ? .5 : 1); const side = r.edge > 0 ? -1 : 1, rx = -Math.cos(r.yaw) * -1, rz = -Math.sin(r.yaw);
     while (emitA > 1) { emitA--; const i = r.edge > 0 ? 1 : 0, s = j.sp[Math.random() < .7 ? i : 1 - i]; f.set(0, 0, (Math.random() - .25) * .8).applyQuaternion(j.sq[i]); const k = 1.2 + Math.random() * 2.6; const sd = r.brake > .2 ? 0 : side; const fine = Math.random() < .35; spray.emit(s.x + f.x, s.y + .04, s.z + f.z, r.vel.x * (.35 + r.brake * .45) + rx * sd * k, .7 + Math.random() * (1.4 + r.brake * 2 + pow * 1.4), r.vel.z * (.35 + r.brake * .45) + rz * sd * k, fine ? .03 + Math.random() * .025 : .16 + Math.random() * .34, fine ? .7 : .45 + Math.random() * .75, fine ? .85 : .2 + pow * .12, 2.1, fine ? .6 : 2.6); }
   }
   // --- Uusinta ---
@@ -145,7 +146,7 @@ async function boot() {
 
   const tick = (dt) => {
     time += dt; U.uTime.value = time; readInput(); if (inp.pop && !popWas && state === 'play' && r.mode === 'crash' && r.crashT > .2) { getUp(); popOff = true; } popEdge = inp.pop && !popWas; popWas = inp.pop; if (popOff) { if (inp.pop) inp.pop = false; else popOff = false; } let F, focus = r.pos;
-    if (state === 'play' && lf) liftStep(dt); else if (state === 'play') { const n = Math.max(1, Math.ceil(dt * 120)); for (let i = 0; i < n; i++) r.step(inp, dt / n); events(); if (r.mode === 'crash' && r.crashT > 3.1) getUp(); const b = line.tick(dt, r.mode !== 'ground' || r.d % 1 < 0); if (b) banked(b); ui.line(line.pts ? line : null);
+    if (state === 'play' && lf) liftStep(dt); else if (state === 'play') { const n = Math.max(1, Math.ceil(dt * 120)); for (let i = 0; i < n; i++) r.step(inp, dt / n); events(); if (r.mode === 'crash' && r.crashT > 3.1) getUp(); const b = line.tick(dt, r.mode !== 'ground' || !!r.bu || r.d % 1 < 0); if (b) banked(b); ui.line(line.pts ? line : null);
       const tn = r.mode !== 'crash' && W.inTunnel(r.pos.x, r.d); if (tn) inT = tn; else if (inT) { if (r.mode !== 'crash' && r.d > inT.d + inT.L) { const n = inT.name[0] + inT.name.slice(1).toLowerCase(), v = line.add(n, 250, n); ui.trick(n, v, ui.t('through')); } inT = null; }
       const end = r.d - W.LEN; parkT = end > 4 && r.speed < 1.5 && r.mode === 'ground' ? parkT + dt : 0; if (r.mode === 'ground' && (end > GATE || parkT > 1.6)) board(); }
     else if (state === 'menu') { if (r.mode === 'ground' && r.speed < .5) r.comp *= .9; }

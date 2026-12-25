@@ -7,10 +7,12 @@ const grabOf = g => { const l = Object.entries(g || {}).filter(([, t]) => t > .1
 const spinPts = (rot, fl) => { let p = rot ? 260 * Math.pow(rot / 180, 1.5) : 0; p += fl * 900 * Math.pow(Math.max(fl, 1), .35); return p; };
 // Hyppy: fysiikka antaa valmiiksi pyöristetyn kierron (rot) ja volttien määrän (fl)
 export function readAir(e) {
-  const { rot, fl } = e, back = e.flip > 0, name = spinName(rot, fl, back), g = grabOf(e.grabs), grab = g.name, full = name || grab ? [e.sw ? 'Switch' : '', name, grab].filter(Boolean).join(' ') : '';
-  let p = spinPts(rot, fl); p += grab ? 180 : 0; p *= 1 + Math.min(.4, g.hold * .3); if (e.sw) p *= 1.15; p += Math.min(600, e.dist * 12) * (full ? 1 : .5);
-  return { full, rot, fl, back, grab, pts: Math.round(p / 10) * 10, key: [e.sw ? 's' : '', name, grab, e.spin > 0 ? 'L' : 'R'].join('|'), grabs: g.n };
+  const { rot, fl } = e, back = e.flip > 0, name = spinName(rot, fl, back), g = grabOf(e.grabs), grab = g.name, full = name || grab || e.butter ? [e.sw ? 'Switch' : '', e.butter ? e.butter + ' Butter' : '', name, grab].filter(Boolean).join(' ') : '';
+  let p = spinPts(rot, fl); p += grab ? 180 : 0; p *= 1 + Math.min(.4, g.hold * .3); if (e.sw) p *= 1.15; if (e.butter) p = p * 1.25 + 180; p += Math.min(600, e.dist * 12) * (full ? 1 : .5);
+  return { full, rot, fl, back, grab, butter: e.butter, pts: Math.round(p / 10) * 10, key: [e.sw ? 's' : '', e.butter || '', name, grab, e.spin > 0 ? 'L' : 'R'].join('|'), grabs: g.n };
 }
+// Butter lumella: pelkkä pito tai kierto
+export function readButter(e) { if (e.rot < 180 && e.time < .6) return null; const full = [e.sw ? 'Switch' : '', e.butter, 'Butter', e.rot || ''].filter(Boolean).join(' '); return { full, rot: e.rot, pts: Math.round((60 + Math.min(e.time, 4) * 90 + spinPts(e.rot, 0) * .55) / 10) * 10, key: 'b' + full }; }
 // Reili luetaan kokonaisuutena: tulo, vaihdot, kierrokset ja lähtö. Nimi annetaan vasta, kun laskija on taas lumella.
 export class RailRun {
   constructor() { this.c = null; }
@@ -49,6 +51,7 @@ export const GOALS = [
   { id: 'g11', fi: 'Slaidaa Taivaskisko loppuun', en: 'Ride the Sky rail to the end', f: a => a.kind === 'rail' && a.name === 'Taivaskisko' && a.fullRail },
   { id: 'g6', fi: 'Tuplavoltti Eturin XL:stä', en: 'Double flip off Eturin XL', f: a => a.kind === 'air' && a.fl >= 2 && a.spot === 'Eturin XL' },
   { id: 'g12', fi: 'Laskeudu joka mapin isoin hyppyri', en: 'Land the biggest jump on every map', f: a => a.kind === 'xl' && a.n >= 6 },
+  { id: 'g13', fi: 'Tee Nose tai Tail Butter 360', en: 'Do a Nose or Tail Butter 360', f: a => (a.kind === 'butter' || a.butter) && a.rot >= 360 },
   { id: 'g7', fi: 'Kolme reiliä samaan linjaan', en: 'Three rails in one line', f: a => a.kind === 'rail' && a.rails >= 3 },
   { id: 'g8', fi: '20 000 pisteen linja', en: 'A 20,000 point line', f: a => a.kind === 'bank' && a.v >= 20000 },
 ];
