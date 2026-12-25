@@ -55,7 +55,10 @@ export class Rider {
     if (goal && goal !== b.k) { b.k = goal; b.two = true; } b.t += dt; const P = Math.PI, x = goal ? clamp(inp.x, -1, 1) : 0, yr = this.yawRate;
     // A / D vääntää kierron käyntiin vähitellen. Ilman ohjausta suksi hakeutuu itse lähimpään suoraan asentoon.
     if (Math.abs(x) > .15) this.yawRate += (-x * 5.4 * TUNE.rot * Math.min(1, Math.abs(this.bt)) - yr) * (1 - Math.exp(-3.4 * dt));
-    else { const to = Math.round((rel + yr * (goal ? .28 : .42)) / P) * P - rel; this.yawRate += (to * (goal ? 10 : 27) - yr * (goal ? 3.4 : 7.2)) * dt; if (!goal && b.t > .15 && Math.abs(to) < .16 && Math.abs(yr) < 1.2 && Math.abs(this.bt) < .3) { this.endButter(); return false; } }
+    else { // pysähtymiskohta valitaan kerran vauhdin mukaan ja siihen valutaan pehmeästi
+      const A = b.rel + b.turn, now = A + wrapPi(rel - A); if (b.to == null || (!goal && !b.out)) { b.to = Math.round((now + yr * .32) / P) * P; b.out = !goal; } const to = b.to - now;
+      this.yawRate = clamp(yr + (to * (goal ? 12 : 30) - yr * (goal ? 4 : 8)) * dt, -7, 7); if (!goal && b.t > .15 && Math.abs(to) < .16 && Math.abs(yr) < 1.2 && Math.abs(this.bt) < .3) { this.endButter(); return false; } }
+    if (goal) b.out = false; if (Math.abs(x) > .15) b.to = null;
     this.yaw += this.yawRate * dt; b.turn += this.yawRate * dt; const a = -this.steer * .22 * dt, c = Math.cos(a), s = Math.sin(a), vx = v.x; v.x = vx * c + v.z * s; v.z = v.z * c - vx * s; return true;
   }
   endButter() { const b = this.bu; this.bu = null; if (b) this.events.push({ t: 'butter', ...this.butterInfo(b), rot: Math.round(Math.abs(b.turn) / Math.PI) * 180, time: b.t, left: b.turn > 0 }); }
@@ -256,7 +259,7 @@ export class Rider {
     this.compV += clamp(vn, 0, 9) * 1.5; this.edge = clamp(e * .6, -.5, .5); this.wind = 0; this.landT = 0; this.landVn = vn; this.grab = null; this.load = 0; this.loading = false;
     const pi = Math.PI, bu = this.bu, base = this.baseA != null ? this.baseA : this.fromRail ? Math.round(this.relA / (pi / 2)) * pi / 2 : Math.round(this.relA / pi) * pi, end = Math.round((this.relA + this.spinA) / pi) * pi, fl = Math.floor(Math.abs(this.flipA) / 6.283 + .32), turn = end - base + this.preS * fl * 2 * pi;
     this.events.push({ t: 'land', q, vn, small, air: this.airT, spin: turn, rot: Math.round(Math.abs(turn) / (pi / 2)) * 90, fl, swOut: Math.cos(end) < 0, flip: this.flipA, inv: this.inv, mix: this.rollMix, grabs: this.grabs, sw: this.takeSwitch, dist: Math.hypot(this.pos.x - this.takePos.x, this.pos.z - this.takePos.z), h: this.maxH, fromRail: this.fromRail, ...(bu && !small ? this.butterInfo(bu) : {}) });
-    if (bu) { if (small) { bu.turn += this.spinA; this.yawRate = this.spinR; } else this.bu = null; } this.baseA = null;
+    if (bu) { if (small) { bu.turn += this.spinA; bu.to = null; bu.out = false; this.yawRate = clamp(this.spinR, -5.5, 5.5); } else this.bu = null; } this.baseA = null;
     this.orient();
   }
   nearRail(rx, ry) {
