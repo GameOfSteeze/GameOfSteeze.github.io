@@ -1,0 +1,103 @@
+// Maaston verkko tarkkuustasoineen ja lumen, latu-uran ja kallion varjostus.
+import * as THREE from 'three';
+import * as W from './world.js';
+import { std, U, ROCK_FN } from './shared.js';
+import { smooth, clamp } from './util.js';
+
+const SNOW_F = {
+  key: 'snow', vHead: 'attribute vec4 aux; varying vec4 vAux;', vPos: 'vAux = aux;',
+  fHead: ROCK_FN + `uniform float uStorm, uGlit, uWood; varying vec4 vAux; vec3 gN; float gRock, gSp;
+  vec3 lampLight(vec3 p, vec3 n){ vec3 s = vec3(0.); float d = -p.z, k = floor((d - 36.) / ${W.LAMP_GAP}. + .5);
+    for (int j = -2; j <= 2; j++) { float i = k + float(j); if (i < 0. || i > 23.) continue;
+      vec3 L = vec3(uLX[int(i)], 0., -(36. + i * ${W.LAMP_GAP}.)) - vec3(p.x, 0., p.z); L.y = 9.5 - (L.z) * -.24; float r2 = dot(L, L); vec3 l = L / sqrt(r2);
+      float cone = smoothstep(.12, .62, l.y); s += uLampCol * max(dot(n, l), 0.) * cone * 210. / (r2 + 30.); }
+    return s; }`,
+  fColor: `{
+    vec3 wn = normalize(vWN); float dist = length(vWP - cameraPosition);
+    float rh, rt, rh2, rt2; vec3 r1 = triN(uRock, vWP, wn, .021, rh, rt), r2 = triN(uRock, vWP, wn, .16, rh2, rt2);
+    float rh3, rt3; vec3 r0 = triN(uRock, vWP, wn, .0042, rh3, rt3); float nz = texture2D(uNoise, vWP.xz * .011).r, nz2 = texture2D(uNoise, vWP.xz * .07).r;
+    vec3 bS = pow(abs(wn), vec3(4.)); bS /= bS.x + bS.y + bS.z; float rS = texture2D(uRock, vWP.zy * vec2(.0075, .0032), 2.6).r * bS.x + texture2D(uRock, vWP.xz * .0055, 2.6).r * bS.y + texture2D(uRock, vWP.xy * vec2(.0075, .0032), 2.6).r * bS.z; float steep = 1. - wn.y; float th = .31 - (rS - .5) * .75 + (nz - .5) * .2 + (nz2 - .5) * .1 - (rh - .5) * .1 * (1. - .6 * smoothstep(300., 2500., dist));
+    gRock = smoothstep(th, th + .055 + dist * .00003, steep) * (1. - vAux.x) * smoothstep(${W.HALF + 5}., ${W.HALF + 18}., abs(vAux.w) + max(0., -vWP.z - 1540.) + max(0., vWP.z));
+    gRock = max(gRock, smoothstep(.25, .6, -vAux.z + (nz2 - .5) * .5) * smoothstep(.14, .3, steep + (nz2 - .5) * .16));
+    // lumi
+    vec3 n = wn; vec4 a = texture2D(uNoise, vWP.xz * .19), b = texture2D(uNoise, vWP.xz * .83 + .3), c = texture2D(uNoise, vWP.xz * .037);
+    float near = 1. - smoothstep(20., 90., dist), loose = 1. - vAux.x;
+    n.xz -= ((c.gb - .5) * .3 * loose + (a.gb - .5) * mix(.1, .34, loose) * (1. - smoothstep(60., 260., dist)) + (b.gb - .5) * mix(.16, .3, loose) * near);
+    // tuulen pakkaama lumi vuorilla
+    n += (r0 * .75 * smoothstep(120., 500., dist) + r1 * .4 * smoothstep(50., 160., dist) * (1. - smoothstep(700., 2200., dist))) * loose;
+    // rinnekoneen ura
+    float lane = (vAux.w + (nz - .5) * 2.) / 5.4, li = floor(lane), lf = fract(lane); float hsh = fract(sin(li * 91.7) * 437.5);
+    float px = vAux.w + vWP.z * (hsh - .5) * .03 + (a.r - .5) * .05, fr = 52.4; float fade = (1. - smoothstep(16., 70., dist)) * vAux.x; fade *= 1. - smoothstep(.45, 1.5, fwidth(px) * fr * .5);
+    float worn = smoothstep(.36, .62, texture2D(uNoise, vWP.xz * vec2(.05, .013)).r); fade *= mix(1., .45, worn);
+    float cd = cos(px * fr); n.x -= cd * .46 * fade; float gf = (1. - smoothstep(60., 220., dist)) * vAux.x;
+    float br = vWP.z * .9 + hsh * 7., bn = floor(br); n.z += (fract(sin(bn * 12.9 + li * 3.1) * 437.) - .5) * .05 * fade;   // jyrsimen rytmi
+    float sd0 = (lf - .5) * 5.4, seam = exp(-pow(sd0 * 5.2, 2.)), cr = texture2D(uNoise, vWP.xz * vec2(1.1, .5)).r; n.x -= sd0 * 5.2 * seam * .42 * gf * (.8 + .4 * cr); n.xz -= (b.gb - .5) * seam * .5 * gf;
+    float band = sin(px * 6.98) * .5 + .5; n.x -= cos(px * 6.98) * .035 * gf; float lt = (mod(li, 2.) < .5 ? 1. : -1.) * .03 + (hsh - .5) * .03;
+    // suksien jäljet: parit, jotka kaartelevat rinnettä alas
+    float trk = 0., tg = 0.; for (int j = 0; j < 4; j++) { float fj = float(j), o = -15. + fj * 9.6 + sin(vWP.z * .017 + fj * 2.) * 4., f0 = .085 + fj * .017, am = 2.1 + sin(fj * 4.) * .9, w0 = vAux.w - o - am * sin(vWP.z * f0 + fj * 1.7); float on = smoothstep(.4, .5, texture2D(uNoise, vec2(vWP.z * .0022 + fj * .31, .17 + fj * .23)).r); for (int k = 0; k < 2; k++) { float u = (w0 - (k == 0 ? -.17 : .17)) * 13.; float e = exp(-u * u) * on; trk += e; tg += u * e; } }
+    float tf = (1. - smoothstep(25., 85., dist)) * vAux.x * step(vAux.y, .1); trk = min(trk, 1.) * tf; n.x += tg * .55 * tf;
+    // kallio
+    vec3 rn = wn; rn += (r0 * 2.1 * smoothstep(60., 400., dist) + r1 * 2.3 * (1. - .6 * smoothstep(300., 1400., dist)) + r2 * 1.1 * (1. - smoothstep(30., 180., dist)));
+    gN = normalize(mix(n, rn, gRock));
+    vec3 snow = vec3(.875, .9, .94) * (.965 + .05 * a.r + .055 * fade * (cd * .0 + sin(px * fr)) + (lt + .018 * (band - .5)) * gf - .08 * trk - .05 * seam * gf);
+    snow = mix(snow, snow * vec3(.93, .955, 1.), loose * .6);
+    vec3 rock = mix(uRkA * 8., uRkB * 3.6, clamp(mix(rt, .25 + .5 * rt3, .6 * smoothstep(220., 900., dist)) * 1.1 + (rh2 - .5) * .7 * (1. - smoothstep(60., 300., dist)), 0., 1.)) * (.2 + .85 * rh + .42 * rh3) * mix(1., .75 + .45 * rh2, 1. - smoothstep(40., 220., dist)); { float ys = vWP.y + (nz - .5) * 46. + (nz2 - .5) * 7., st = texture2D(uNoise, vec2(ys * .013, .37)).r, st2 = texture2D(uNoise, vec2(ys * .06, .71)).r; rock *= .62 + .55 * st + .3 * st2; rock = mix(rock, rock * vec3(1.16, 1., .84), smoothstep(.52, .62, st)); rock *= .72 + .28 * smoothstep(.18, .5, rh); }
+    diffuseColor.rgb = mix(snow, rock, gRock);
+    // kaukainen metsä: tummat rinteet, joilla lumi pilkottaa puiden välistä
+    if (uWood > .01) { float fz = texture2D(uNoise, vWP.xz * .0021).r * .6 + texture2D(uNoise, vWP.xz * .0093).r * .4, fd = smoothstep(.44, .53, fz + (uWood - .6) * .25) * smoothstep(230., 420., dist) * loose * (1. - gRock) * (1. - smoothstep(.45, .6, steep)); vec4 t1 = texture2D(uNoise, vWP.xz * .061), t2 = texture2D(uNoise, vWP.xz * .23); float cw = smoothstep(.34, .62, t1.r * .55 + t2.r * .45); vec3 fc = mix(vec3(.05, .075, .08), vec3(.3, .36, .42), cw * .45); diffuseColor.rgb = mix(diffuseColor.rgb, fc, fd * .95); gN = normalize(gN + vec3(t2.g - .5, 0., t2.b - .5) * 2.2 * fd); }
+    // betoniportaat: askelmat ja lumi kulmissa
+    if (vAux.z > .01) { float sd = fract(-vWP.z / .7), st = smoothstep(.0, .07, sd) * (1. - smoothstep(.93, 1., sd)); vec3 cc = vec3(.24, .25, .26) * (.8 + .4 * a.r) * mix(.35, 1., st); cc = mix(cc, snow, smoothstep(.72, .9, texture2D(uNoise, vWP.xz * vec2(.21, .5)).r + .3 * sd) * .9); float cm = smoothstep(.35, .65, vAux.z); diffuseColor.rgb = mix(diffuseColor.rgb, cc, cm); gN = normalize(mix(gN, vec3(0., 1., mix(-.7, .25, st)), cm * .6)); }
+    // hyppyrin nokan väriviiva, ruiskutettu ja kulunut
+    float pn = texture2D(uNoise, vWP.xz * 1.7).r * .6 + texture2D(uNoise, vWP.xz * 6.).r * .4; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93, .33, .05), smoothstep(.25, .6, vAux.y - pn * .55) * .85);
+    gSp = 0.; if (dist < 42.) { vec3 vd = normalize(cameraPosition - vWP); vec2 cell = floor(vWP.xz * 85.); float h1 = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5); float h2 = fract(h1 * 517.3 + dot(vd, vec3(17., 9., 13.)));
+      gSp = uGlit * step(1. - .015 * uGlit, h1) * smoothstep(.93, 1., h2) * (1. - smoothstep(6. * uGlit, 14. + 12. * uGlit, dist)) * (1. - gRock); }
+  }`,
+  fNormal: 'normal = normalize((viewMatrix * vec4(gN, 0.)).xyz);',
+  fRough: 'roughnessFactor = mix(.78, .92, gRock);',
+  fEmis: 'if (uNight > .01) totalEmissiveRadiance += diffuseColor.rgb * (lampLight(vWP, gN) * .5 + vec3(1., .84, .68) * uFill * (.6 + .4 * gN.y)) * uNight;',
+  fOut: `{ float lum = dot(reflectedLight.directDiffuse, vec3(.33)); outgoingLight += vec3(1.2) * gSp * lum * 3.;
+    // valo siroaa lumessa: varjon raja saa kylmän sävyn
+    outgoingLight += uShade * .055 * (1. - gRock) * (1. - uNight) * (1. - smoothstep(.0, .5, lum));
+    // tuuli kuljettaa lunta pinnan yli
+    if (uStorm > .01) { float w1 = texture2D(uNoise, vec2((vWP.x - uTime * 13.) * .016 + vWP.z * .006, vWP.z * .085)).r, w2 = texture2D(uNoise, vec2((vWP.x - uTime * 21.) * .05, vWP.z * .31 + w1)).r; outgoingLight = mix(outgoingLight, uFogCol * 1.35, smoothstep(.42, .72, w1 * .62 + w2 * .38) * .75 * uStorm); } }`,
+};
+export function makeTerrain(scene, q) {
+  const mat = std({ roughness: .8, metalness: 0 }, SNOW_F); const group = new THREE.Group(); scene.add(group);
+  const v = { x: 0, y: 0, z: 0 };
+  // yleinen ruudukko: [x0,x1] × [d0,d1], askel s, helma reunoille
+  function patchGeo(x0, d0, nx, nd, s, fn, skirt, skip) {
+    const N = (nx + 1) * (nd + 1), per = 2 * (nx + nd), pos = new Float32Array((N + per) * 3), nor = new Float32Array((N + per) * 3), aux = new Float32Array((N + per) * 4), idx = [];
+    const hs = new Float32Array((nx + 3) * (nd + 3)); for (let j = -1; j <= nd + 1; j++) for (let i = -1; i <= nx + 1; i++) hs[(j + 1) * (nx + 3) + i + 1] = fn(x0 + i * s, d0 + j * s);
+    for (let j = 0; j <= nd; j++) for (let i = 0; i <= nx; i++) {
+      const k = (j * (nx + 1) + i) * 3, x = x0 + i * s, d = d0 + j * s, c = (j + 1) * (nx + 3) + i + 1;
+      pos[k] = x; pos[k + 1] = hs[c]; pos[k + 2] = -d;
+      const gx = (hs[c + 1] - hs[c - 1]) / (2 * s), gd = (hs[c + nx + 3] - hs[c - nx - 3]) / (2 * s), l = 1 / Math.hypot(gx, 1, gd); nor[k] = -gx * l; nor[k + 1] = l; nor[k + 2] = gd * l;
+      const A = (j * (nx + 1) + i) * 4, ax = W.lat(x, d); aux[A + 3] = x - W.cx(d); if (ax < 44 && d > -20 && d < W.LEN + 60) {
+        const f = W.onFeature(x, d); let g = (1 - smooth(W.HALF - 4, W.HALF + 1, ax)) * smooth(.8, .93, l); aux[A] = g;
+        let p = 0; for (const q of W.features) if (q.type === 'kicker' || q.type === 'lip') { const t = d - q.lip; if (t > -1.1 && t <= .01 && Math.abs(x - q.x) < q.w / 2 + .3) p = 1; else if (Math.abs(t - q.T) < .8 && Math.abs(x - q.x) < q.w / 2 + 1.5) p = .72; } else if (q.steps) { const t = d - q.d0 - q.up; if (t > 2 && t < q.flat + q.run + .3 && Math.abs(x - q.x) < q.w / 2) aux[A + 2] = 1; } else if (q.type === 'cliff' && d > q.d0 - 1 && d < q.lip + 5 && Math.abs(x - W.fx(q, d)) < q.w / 2 + 5) aux[A + 2] = -smooth(.88, .72, l) * smooth(.6, .85, (d - q.d0) / q.up); aux[A + 1] = p;
+      }
+    }
+    for (let j = 0; j < nd; j++) for (let i = 0; i < nx; i++) { if (skip && skip(x0 + (i + .5) * s, d0 + (j + .5) * s)) continue; const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, e = c + 1; if ((i + j) & 1) idx.push(a, b, c, b, e, c); else idx.push(a, b, e, a, e, c); }
+    if (skirt) { const ring = []; for (let i = 0; i < nx; i++) ring.push(i); for (let j = 0; j < nd; j++) ring.push(j * (nx + 1) + nx); for (let i = nx; i > 0; i--) ring.push(nd * (nx + 1) + i); for (let j = nd; j > 0; j--) ring.push(j * (nx + 1));
+      ring.forEach((a, k) => { const o = (N + k) * 3; for (let c = 0; c < 3; c++) { pos[o + c] = pos[a * 3 + c]; nor[o + c] = nor[a * 3 + c]; } for (let c = 0; c < 4; c++) aux[(N + k) * 4 + c] = aux[a * 4 + c]; pos[o + 1] -= skirt; const b = ring[(k + 1) % per], a2 = N + k, b2 = N + (k + 1) % per; idx.push(a, a2, b, b, a2, b2); }); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('aux', new THREE.BufferAttribute(aux, 4)); g.setIndex(idx); g.computeBoundingSphere(); return g;
+  }
+  const add = (g, cast) => { const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.castShadow = !!cast; m.matrixAutoUpdate = false; group.add(m); return m; };
+  const S = 32, X0 = -128, X1 = 128, D0 = -96, D1 = 1600, chunks = [];
+  for (let x = X0; x < X1; x += S) for (let d = D0; d < D1; d += S) chunks.push({ x, d, cx: x + S / 2, cd: d + S / 2, core: Math.abs(x + S / 2) < 100, lod: [null, null, null], cur: -1 });
+  const steps = [.5, 2, 4];
+  const need = (c, l) => c.lod[l] || (c.lod[l] = add(patchGeo(c.x, c.d, S / steps[l], S / steps[l], steps[l], W.height, .6 + steps[l] * .5), true));
+  for (const c of chunks) { need(c, 2); }
+  const inA = (x, d) => x > X0 && x < X1 && d > D0 && d < D1, B = [-912, 912, -768, 2448], inB = (x, d) => x > B[0] + 48 && x < B[1] - 48 && d > B[2] + 48 && d < B[3] - 48;
+  add(patchGeo(B[0], B[2], 228, 402, 8, W.height, 60, inA)); add(patchGeo(-7680, -3840, 320, 294, 48, (x, d) => W.macroRaw(x, d, 5), 0, inB));
+  const L0 = q.lod0, L1 = q.lod1; let queue = [];
+  return {
+    mat, group, dispose() { scene.remove(group); group.traverse(o => o.geometry?.dispose()); },
+    update(px, pd, budget = 2, all) {
+      let made = 0; const list = chunks.map(c => { const dx = Math.max(Math.abs(px - c.cx) - S / 2, 0), dd = Math.max(Math.abs(pd + 14 - c.cd) - S / 2, 0); c.dist = Math.hypot(dx, dd); return c; }).filter(c => c.dist < (all || L1) + 40).sort((a, b) => a.dist - b.dist);
+      for (const c of list) { const w = all ? (c.core && c.dist < all ? 1 : 2) : c.dist < L0 ? 0 : c.dist < L1 ? 1 : 2; c.want = w; if (!c.lod[w]) { if (made < budget) { need(c, w); made++; } else c.want = c.lod[1] ? 1 : 2; } }
+      for (const c of chunks) { const w = c.want ?? 2; if (w !== c.cur) { c.lod.forEach((m, i) => { if (m) m.visible = i === w; }); c.cur = w; } if (c.dist > L0 + 120 && c.lod[0]) { group.remove(c.lod[0]); c.lod[0].geometry.dispose(); c.lod[0] = null; } c.want = 2; }
+      return made;
+    }
+  };
+}

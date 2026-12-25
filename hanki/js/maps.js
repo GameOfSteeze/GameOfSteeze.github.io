@@ -1,0 +1,167 @@
+// Mapit: rinteen muoto, maisema ja suorituspaikat. Ei riipu selaimesta, joten jokaisen voi testata ilman grafiikkaa.
+import { lerp, smooth, noise, fbm, ridged } from './util.js';
+
+const arc = (L, h0, H, n = 14) => [...Array(n + 1)].map((_, i) => { const u = i / n; return [L * u, h0 + H * Math.sin(Math.PI * u), 0]; });
+const bend = (L, h, X, n = 14) => [...Array(n + 1)].map((_, i) => { const u = i / n; return [L * u, h, X * u * u]; });
+const wave = (L, h, H, k, n = 28) => [...Array(n + 1)].map((_, i) => { const u = i / n; return [L * u, h + H * (.5 - .5 * Math.cos(Math.PI * 2 * k * u)), 0]; });
+const line = (L, a, b) => [[0, a, 0], [L, b, 0]];
+const curve = (L, f, n = 26) => [...Array(n + 1)].map((_, i) => { const u = i / n, [h, o] = f(u); return [L * u, h, o]; });
+const S = v => v * v * (3 - 2 * v), C = v => Math.max(0, Math.min(1, v));
+// Mutkikkaat reilimuodot: sivuttaiset mutkat, taitteet, kummut ja niiden yhdistelmät
+const snake = (L, h, w) => curve(L, u => [h + .25 * u, w * Math.sin(Math.PI * 2 * u) * S(C(u * 5))]);                         // S-mutka
+const sweep = (L, h, w) => curve(L, u => [h + 1.0 * Math.sin(Math.PI * u), w * S(u)]);                                       // kaistanvaihto kaaren yli
+const udf = (L, h, H) => [[0, h, 0], [L * .22, h, 0], [L * .4, h + H, 0], [L * .66, h + H, 0], [L * .84, h + .1, 0], [L, h, 0]];  // ylös, tasainen, alas
+const saw = (L, h, H) => [[0, h, 0], [L * .16, h, 0], [L * .3, h + H * .7, 0], [L * .46, h + .15, 0], [L * .62, h + H, 0], [L * .8, h + .35, 0], [L, h + .2, 0]];  // kaksi taitetta
+const hook = (L, h, w) => curve(L, u => [h + .9 * S(C((u - .35) / .3)) - .6 * S(C((u - .72) / .28)), w * Math.pow(C((u - .25) / .75), 2)]);   // nousu ja koukku sivulle
+const whip = (L, h, w) => curve(L, u => [h + .8 * Math.sin(Math.PI * 3 * u) ** 2 * (1 - u * .4), w * Math.sin(Math.PI * u)]);      // aallot kaarteessa
+const cork = (L, h, w) => curve(L, u => [h + 1.5 * Math.sin(Math.PI * C(u * 1.15)) ** 2, w * Math.sin(Math.PI * 2 * u) * .8], 32);          // iso kumpu S-mutkassa
+const END = n => [[n - 100, .22], [n - 40, .08], [n + 20, .03], [n + 100, .16], [3600, .14], [4400, 0], [20000, 0]];
+const HALF = 24;
+
+// Yhteinen vuoristo, jota mapit säätävät: k = kynnysten ja huippujen luonne
+function range(x, d, oct, h, k) {
+  const ax = Math.abs(x + 5 * noise(d / 90, x > 0 ? 3.3 : 9.1)), off = smooth(HALF - 1, HALF + 16, ax);
+  h += off * (2.2 + 1.6 * noise(d / 60, 5.5)) * k.bank + Math.max(0, ax - HALF - 6) * k.side * off + off * 5 * k.bank * fbm(x / 70 + 9, d / 70, 3) * smooth(HALF, HALF + 40, ax);
+  if (k.cliff) h += k.cliff * (1 - smooth(1560, 1900, d)) * smooth(.42, .8, ridged(x / 150 + 4, d / 150, 4)) * smooth(HALF + 28, HALF + 85, ax);
+  const wide = k.wide + Math.max(0, d - 500) * k.grow, far = smooth(4300, 6600, d), m = Math.max(smooth(wide, wide + k.band, ax), smooth(50, 640, -d), far);
+  if (m > 0) {
+    const wx = x + 160 * noise(x / 700, d / 700 + 8), wd = d + 160 * noise(x / 700 + 40, d / 700), sc = d > 3300 ? k.sc * 2.35 : k.sc, r = ridged(wx / sc + 2.2, wd / sc + .7, oct);
+    h += m * (k.base + k.amp * Math.pow(r, k.pw) + 40 * fbm(x / 160, d / 160, 3)) * (far > .5 ? 1.35 : 1);
+    if (k.needle) h += m * k.needle * Math.pow(ridged(x / 330 + 7, d / 330 + 3, Math.min(oct, 5)), 5);
+  }
+  return h;
+}
+
+export const MAPS = [
+  { id: 'kaira', tun: [['hirsi', -9, 406, 18, 8, 'HIRSIKÄMPPÄ'], ['linna', 3, 717, 23, 8.5, 'LUMILINNA']], cut: [[945, 1040]], bends: [[84, 88, 30, 'split', .4, 12, 5], [329, 86, -34, 'drop', .1, 15, 5.5], [587, 88, 34, 'split', .5, 13, 6.5], [790, 86, -32, 'gully']], name: 'Eturin Snowpark', fi: 'Isoimmat hyppyrit, hyppyrimäki ja tykkylumi', en: 'Biggest jumps, the ski jump and frosted trees', time: 'aamu', len: 1480,
+    sl: [[-400, .02], [-12, 0], [0, .1], [14, .3], [70, .25], [180, .235], [330, .25], [380, .2], [560, .245], [700, .22], [800, .27], [900, .24], [1000, .22], [1200, .26], [1380, .22], [1440, .08], [1500, .03], [1580, .16], [3600, .14], [4400, .0], [20000, 0]],
+    look: { trees: 1, crown: 46, birch: 1, rocks: 1, cross: [[360, 1], [655, -1]], lift: 1, hut: 1, rock: ['#1d1f24', '#565a60'] },
+    land: (x, d, o, h) => range(x, d, o, h, { bank: 1, side: .1, cliff: 26, wide: 150, grow: .42, band: 900, sc: 1150, base: 90, amp: 640, pw: 1.25 }),
+    build({ kicker, rail, cannon, gapRail, cable, roller, quarter }) {
+      rail('box', -13, 58, line(8, .4, .55), 'Leveä boksi', 0); rail('tube', 0, 62, snake(10, .55, 1.1), 'Suora reili', 1); rail('tube', 13, 60, arc(8, .4, 1), 'Sateenkaari', 2);
+      kicker(-13, 122, 6, 17, 'Pikkuhyppyri'); kicker(10, 126, 4.5, 15, 'Lämppä'); cannon(24, 132, 13, 2.8, 1.5, 'Pikkutykki', 1);
+      rail('tube', 14, 192, [[0, .6, 0], [5, .5, 0], [10, 1.5, 0], [15, .7, 0]], 'Kinkki', 1); rail('box', 1, 170, saw(14, .5, 1.1), 'Pitkä boksi', 2);
+      kicker(-14, 212, 9, 20, 'Kakkonen'); cannon(3, 252, 17, 4.6, 2.4, 'Tykki', 2, [3, 14, 32]); rail('tube', 23, 262, bend(14, .5, -3.4), 'Kaarre', 0);
+      kicker(-10, 322, 12, 23, 'Kolmonen', 12); rail('tube', 15, 318, hook(17, .55, -1.9), 'Tukkireili', 1);
+      cable(20, 404, 60, -13, 'Vanha hissi'); quarter(-27, 400, 70, 5.2, -1);
+      kicker(-12, 492, 13.5, 25, 'Nelonen', 12); rail('tube', 9, 528, [[0, .7, 0], [6, .6, 0], [12, 1.9, 0], [18, 1.7, 0]], 'Portaat', 2);
+      gapRail('tube', 22, 536, 1.6, 11, 7, 46, 2.2, 2.4, 'Siirtokisko', 0);
+      kicker(-9, 632, 17, 27, 'Iso Jussi', 14); kicker(15, 640, 9.5, 21, 'Sivuhyppyri');
+      rail('tube', -20, 742, udf(13, .5, 1.2), 'Plaza A', 1); rail('box', -10, 746, [[0, .5, 0], [5, .45, 0], [12, 1.3, 0]], 'Plaza B', 0); rail('tube', 0, 742, arc(12, .5, 1.3), 'Plaza C', 2); rail('tube', 10, 748, bend(12, .55, 2.2), 'Plaza D', 1); rail('box', 20, 744, whip(13, .55, -1.1), 'Plaza E', 2);
+      cannon(21, 830, 22, 6.4, 3, 'Iso tykki', 0, [4.6, 20, 46]); kicker(0, 872, 21, 29, 'Eturin XL', 17); quarter(-27, 960, 80, 5.6, -1);
+      gapRail('box', 6, 1002, 2.6, 14, 10, 56, 3, 3.2, 'Taivaskisko', 2);
+      kicker(-8, 1088, 14, 25, 'Tupla ykkönen', 12); rail('tube', 14, 1076, sweep(21, .5, -1.9), 'Pitkä teräs', 0);
+      kicker(-8, 1202, 16, 26, 'Tupla kakkonen', 12); rail('box', 14, 1168, [[0, .5, 0], [6, .5, 0], [12, 1.4, 0], [18, 1.2, 0]], 'Kinkkiboksi', 1);
+      kicker(-2, 1318, 19, 28, 'Loppuhyppyri', 16); rail('tube', 21, 1280, arc(12, .5, 1.2), 'Viimeinen kaari', 2); cannon(21, 1345, 18, 5, 2.6, 'Loppuputki', 1, [3.2, 15, 34]);
+    } },
+
+  { id: 'neulat', tun: [['jaa', 3, 206, 24, 8.5, 'JÄÄRAILO'], ['lato', -8, 617, 18, 8, 'HEINÄLATO']], cut: [[921, 1050]], bends: [[90, 86, -30, 'gully'], [305, 90, 36, 'split', .45, 12, 6], [510, 90, -36, 'gully'], [762, 88, 32, 'drop', .1, 16, 7]], name: 'Auriksen Ränni', fi: 'Kapea ränni jäätikön ja hirsikylän läpi', en: 'A narrow gully through glacier and village', time: 'paiva', len: 1480,
+    sl: [[-400, .02], [-12, 0], [0, .1], [14, .32], [120, .27], [300, .25], [440, .22], [620, .27], [860, .24], [960, .27], [1120, .24], [1300, .26], ...END(1480)],
+    look: { trees: .16, crown: 0, birch: 0, rocks: 1.5, lift: 1, hut: 0, cross: [[383, 1], [768, -1]], ice: 1, village: 1, rock: ['#1f222a', '#5e646e'] },
+    land: (x, d, o, h) => range(x, d, o, h, { bank: 1.2, side: .16, cliff: 34, wide: 105, grow: .22, band: 640, sc: 830, base: 60, amp: 1080, pw: 1.7, needle: 520 }),
+    build({ kicker, rail, cannon, gapRail, cable, roller, quarter }) {
+      rail('box', -12, 58, cork(11, .55, 1.1), 'Aamuboksi', 2); rail('tube', 6, 60, arc(10, .4, 1.1), 'Jääkaari', 1); cannon(22, 72, 13, 2.8, 1.5, 'Railotykki', 0);
+      kicker(-12, 142, 8, 20, 'Lumisilta'); kicker(9, 152, 10, 21, 'Railo'); gapRail('tube', 25, 185, 1.6, 11, 7, 50, 2.2, 2.4, 'Lumivyöry', 1);
+      kicker(0, 292, 16, 26, 'Jäätikkö', 14); rail('tube', -22, 272, snake(16, .55, 1.1), 'Kiipeilijä', 0); quarter(27, 300, 80, 5.2, 1);
+      rail('box', -16, 398, [[0, .5, 0], [5, .5, 0], [10, 1.4, 0], [15, 1.2, 0]], 'Kylä A', 0); rail('tube', -4, 402, wave(17, .5, .9, 2), 'Kylä B', 2); rail('tube', 8, 398, saw(16, .5, 1.1), 'Kylä C', 1);
+      kicker(-12, 524, 15, 26, 'Harjanne', 13); cannon(16, 486, 22, 6.4, 3, 'Jäätykki', 1, [4.6, 20, 46]);
+      gapRail('box', 15, 664, 2.6, 14, 10, 62, 3, 3.2, 'Riippusilta', 0); kicker(-9, 696, 19, 28, 'Neljätuhatta', 16);
+      cable(-14, 768, 58, 16, 'Köysirata');
+      rail('tube', -17, 862, hook(17, .55, 2.4), 'Köysi A', 1); rail('tube', 0, 858, [[0, .6, 0], [6, .6, 0], [12, 1.8, 0], [18, 1.6, 0]], 'Köysi B', 2); rail('box', 16, 862, hook(17, .55, -1.9), 'Köysi C', 0);
+      kicker(0, 990, 21, 29, 'Neulansilmä', 17); cannon(-23, 948, 17, 4.6, 2.4, 'Kellotykki', 2, [3, 14, 32]); quarter(-27, 1100, 80, 5.6, -1);
+      gapRail('tube', 14, 1142, 1.6, 11, 7, 58, 2.2, 2.5, 'Vaijeri', 0); kicker(-7, 1192, 14, 25, 'Seinämä', 12);
+      kicker(2, 1334, 18, 28, 'Laaksohyppy', 16); cannon(23, 1296, 18, 5, 2.6, 'Laaksotykki', 1, [3.2, 15, 34]); rail('tube', -22, 1290, udf(20, .5, 1.2), 'Kotiinpaluu', 2);
+    } },
+
+  { id: 'betoni', tun: [['halli', -4, 444, 16, 8, 'VERSTAS'], ['alikulku', -11, 524, 24, 9, 'ALIKULKU']], cut: [], bends: [[145, 84, 24, 'split', .5, 11, 4], [388, 86, -28, 'drop', .1, 14, 4.5], [625, 84, 26, 'gully'], [731, 84, -24, 'split', .5, 12, 4.5]], name: 'Takarinne', fi: 'Yöllinen kaupunki, portaat, kontit ja katuvalot', en: 'Night city, stair sets, containers, street lights', time: 'yo', len: 1200,
+    sl: [[-400, .02], [-12, 0], [0, .12], [14, .3], [90, .25], [300, .235], [520, .25], [760, .24], [980, .25], ...END(1200)],
+    look: { trees: 0, crown: 0, birch: .5, rocks: 0, lift: 0, hut: 0, city: 1, rock: ['#26282c', '#5d6066'] },
+    land: (x, d, o, h) => range(x, d, o, h, { bank: .25, side: 0, cliff: 0, wide: 460, grow: .1, band: 1100, sc: 1700, base: 10, amp: 330, pw: 1.4 }),
+    build({ kicker, rail, cannon, gapRail, cable, stairs, ledge, quarter }) {
+      rail('box', -11, 50, whip(12, .55, 1.1), 'Penkki', 3); rail('tube', 9, 50, sweep(13, .5, -1.9), 'Kaide', 3);
+      stairs(0, 122, 2.4, 9, 26, 'Koulun portaat', [-8, 0, 8], [2, 3, 1]);
+      kicker(-13, 208, 8, 20, 'Lumikasa'); cannon(13, 200, 17, 4.6, 2.4, 'Viemäriputki', 3, [3, 14, 32]);
+      ledge(-20, 292, 38, 2.6, 'Konttijono', 0); cable(6, 306, 54, -8, 'Sähkölinja'); rail('tube', 19, 296, [[0, .6, 0], [6, .5, 0], [11, 1.5, 0], [16, .8, 0]], 'Murtokaide', 3);
+      stairs(0, 412, 3, 11, 30, 'Asematunneli', [-9, 0, 9], [1, 3, 2]);
+      kicker(-10, 540, 14, 25, 'Kattohyppy', 13); rail('tube', 15, 500, wave(18, .5, .9, 2), 'Aaltokaide', 2);
+      cannon(17, 592, 22, 6.4, 3, 'Savupiippu', 0, [4.6, 20, 46]); quarter(-27, 640, 70, 5.4, -1);
+      ledge(-12, 690, 46, 3, 'Rekkarivi', 2); rail('tube', 3, 700, cork(16, .55, -1.1), 'Laituri', 3); 
+      kicker(6, 802, 18, 28, 'Kortteli XL', 16); rail('tube', -20, 780, snake(20, .55, 1.1), 'Ratakisko', 1);
+      stairs(-4, 948, 3, 11, 30, 'Torin portaat', [-9, 0, 9], [3, 1, 3]);
+      gapRail('box', 14, 1022, 2.6, 14, 10, 54, 3, 3.2, 'Katonharja', 0); kicker(-10, 1040, 15, 26, 'Viimeinen kortteli', 13);
+    } },
+
+  { id: 'kirsikka', tun: [['temppeli', -2, 218, 22, 8, 'TEMPPELISALI'], ['luola', 10, 309, 22, 8.5, 'LOHIKÄÄRMEEN LUOLA']], cut: [], bends: [[107, 86, -30, 'drop', .1, 15, 5], [430, 88, 34, 'split', .45, 13, 6], [699, 88, -34, 'gully'], [806, 86, 28, 'split', .5, 14, 6]], name: 'Auriksen Snowpark', fi: 'Puuteria, lumihirviöitä, punaisia portteja ja kirsikkapuita', en: 'Powder, snow monsters, red gates, cherry trees', time: 'aamu', len: 1320,
+    sl: [[-400, .02], [-12, 0], [0, .1], [14, .3], [120, .24], [320, .26], [520, .23], [700, .26], [900, .24], [1100, .25], ...END(1320)],
+    look: { trees: .3, crown: 170, birch: 1.3, rocks: .35, lift: 1, hut: 0, cross: [[343, -1], [815, 1]], japan: 1, rock: ['#211d1d', '#594e4a'] },
+    land: (x, d, o, h) => {
+      h = range(x, d, Math.min(o, 5), h, { bank: 1.5, side: .07, cliff: 0, wide: 190, grow: .3, band: 1300, sc: 1900, base: 40, amp: 230, pw: .8 });
+      const r = Math.hypot(x + 1150, d - 5600), c = Math.max(0, 1 - r / 3300); return h + 1900 * Math.pow(c, 1.75) - 130 * smooth(260, 60, r);   // yksinäinen tulivuori laakson päässä
+    },
+    build({ kicker, rail, cannon, gapRail, cable, roller, quarter, pillow }) {
+      rail('box', -9, 74, saw(12, .5, 1.1), 'Teehuone', 1); rail('tube', 9, 76, arc(11, .4, 1.1), 'Kaarisilta', 4); for (const [x, d] of [[-24, 70], [-20, 84], [-25, 98], [22, 88], [26, 104]]) pillow(x, d);
+      kicker(-12, 160, 8, 20, 'Lyhty'); kicker(10, 172, 10, 21, 'Kurki'); 
+      cannon(24, 226, 17, 4.6, 2.4, 'Bambutykki', 4, [3, 14, 32]); rail('tube', -20, 238, hook(17, .55, 2.4), 'Joki', 2);
+      kicker(0, 312, 14, 25, 'Punainen portti', 13); for (const [x, d] of [[-22, 320], [-25, 336], [-20, 352], [-24, 368]]) pillow(x, d);
+      rail('tube', -12, 432, wave(18, .5, 1, 2), 'Lohikäärme', 4); rail('box', 3, 436, hook(17, .55, -1.9), 'Polku', 1); gapRail('tube', 20, 446, 1.6, 11, 7, 52, 2.2, 2.4, 'Köysisilta', 4);
+      kicker(-9, 560, 17, 27, 'Pagodi', 14); cannon(17, 560, 22, 6.4, 3, 'Gongi', 1, [4.6, 20, 46]); 
+      cable(14, 672, 62, -20, 'Temppelihissi'); quarter(27, 740, 70, 5.2, 1);
+      gapRail('box', -14, 772, 2.6, 14, 10, 60, 3, 3.2, 'Taivassilta', 4); rail('tube', 6, 760, [[0, .6, 0], [6, .6, 0], [12, 1.8, 0], [18, 1.6, 0]], 'Temppelin portaat', 2);
+      kicker(6, 884, 20, 29, 'Tulivuori XL', 17); rail('tube', -20, 880, udf(20, .5, 1.2), 'Pitkä bambu', 4);
+      rail('tube', -14, 1020, arc(16, .5, 1.6), 'Kuusilta', 4); rail('box', 0, 1016, [[0, .5, 0], [6, .5, 0], [12, 1.4, 0], [18, 1.2, 0]], 'Riisipelto', 1); cannon(20, 1016, 18, 5, 2.6, 'Lohitykki', 0, [3.2, 15, 34]);
+      kicker(-4, 1156, 18, 28, 'Kirsikankukka', 15);
+    } },
+
+  { id: 'vuono', tun: [['luola', 1, 690, 24, 8.5, 'MERIROSVOLUOLA'], ['vene', -11, 878, 18, 8, 'VENEVAJA']], cut: [[539, 630]], bends: [[99, 86, 30, 'drop', .1, 15, 6], [320, 90, -36, 'split', .45, 13, 7.5], [538, 92, 36, 'drop', .1, 18, 9], [843, 88, -30, 'split', .5, 14, 7]], name: 'Wild West', fi: 'Meren yllä: majakka, kalliot ja jättihyppyrit', en: 'Above the sea: lighthouse, cliffs, giant jumps', time: 'ilta', len: 1480,
+    sl: [[-400, .02], [-12, 0], [0, .12], [14, .34], [120, .29], [300, .26], [480, .28], [760, .26], [900, .29], [1080, .26], [1280, .28], ...END(1480)],
+    look: { wood: .3, trees: .75, crown: 0, birch: .4, rocks: 1.3, lift: 0, hut: 1, cross: [[412, 1], [860, -1]], sea: 1, rock: ['#141619', '#41444a'] },
+    land: (x, d, o, h, sea) => {
+      const ax = Math.abs(x + 5 * noise(d / 90, x > 0 ? 3.3 : 9.1)), off = smooth(HALF - 1, HALF + 16, ax), nb = 60 * noise(d / 260, x > 0 ? 1.7 : 6.2);
+      h += off * (1.4 + 1.3 * noise(d / 50, 5.5)) + off * 6 * fbm(x / 60 + 9, d / 60, 3) * smooth(HALF, HALF + 40, ax);
+      const t = Math.max(smooth(75 + nb, 470 + nb, ax) * smooth(-500, 100, d), smooth(1560, 1880 + nb, d)); h = lerp(h, sea - 26, t) + t * (1 - t) * 90 * (ridged(x / 170 + 3, d / 170, 4) - .35);
+      const wx = x + 160 * noise(x / 700, d / 700 + 8), m = Math.max(smooth(950, 1650, ax), smooth(2600, 3700, d + ax * .25)), b = smooth(40, 620, -d) * (1 - smooth(950, 1650, ax) * .5);
+      if (m > 0) h += m * (70 + 1250 * Math.pow(ridged(wx / 1300 + 1.2, d / 1300 + 4.7, o), 1.5)); if (b > 0) h += b * (60 + 700 * Math.pow(ridged(wx / 900 + 5.2, d / 900 + .7, o), 1.4)); return h;
+    },
+    build({ kicker, rail, cannon, gapRail, cable, stairs, quarter, roller }) {
+      rail('box', -12, 60, whip(13, .55, 1.1), 'Laituri', 1); rail('tube', 10, 62, sweep(14, .5, -1.9), 'Ankkuriketju', 3);
+      kicker(-11, 160, 12, 23, 'Lokki', 12); cannon(16, 142, 17, 4.6, 2.4, 'Harppuuna', 0, [3, 14, 32]);
+      kicker(0, 300, 18, 28, 'Majakka', 16); gapRail('tube', 23, 262, 1.6, 11, 7, 54, 2.2, 2.4, 'Purjeköysi', 3); rail('tube', -22, 262, wave(20, .5, .9, 2), 'Aallokko', 2);
+      rail('box', -15, 420, cork(18, .55, 1.1), 'Rantakivi', 0); rail('tube', 0, 424, arc(16, .5, 1.6), 'Valaan selkä', 2); cannon(18, 420, 22, 6.4, 3, 'Myrskytykki', 1, [4.6, 20, 46]);
+      kicker(-6, 566, 21, 29, 'Kraken', 17); quarter(27, 540, 80, 5.6, 1);
+      stairs(6, 702, 4, 12, 26, 'Kallionkieleke', [], []); roller(-16, 690, 1.8, 17, 14); roller(-16, 712, 1.8, 17, 14);
+      gapRail('box', -13, 776, 2.6, 14, 10, 66, 3, 3.2, 'Riippusilta', 3); rail('tube', 14, 778, [[0, .6, 0], [6, .6, 0], [13, 1.9, 0], [20, 1.7, 0]], 'Portaikko', 0);
+      kicker(1, 930, 22, 30, 'Musta XL', 18); cannon(-23, 890, 17, 4.6, 2.4, 'Sumutorvi', 0, [3, 14, 32]); rail('tube', 26, 900, snake(22, .55, 1.1), 'Kiskokita', 1);
+      quarter(-27, 1050, 80, 5.6, -1); cable(7, 1066, 60, 10, 'Lossivaijeri'); kicker(-7, 1130, 16, 26, 'Hylky', 13);
+      kicker(-2, 1290, 21, 29, 'Mereen', 17); cannon(22, 1250, 18, 5, 2.6, 'Laivatykki', 2, [3.2, 15, 34]);
+    } },
+  { id: 'mini', plain: 1, cut: [], bends: [], name: 'Lumimaan Miniparkki', fi: 'Suora perusparkki: reilit vierekkäin, kumpuja ja hyppyreitä', en: 'Straight basic park: rails side by side, rollers and jumps', time: 'paiva', len: 690,
+    sl: [[-400, .02], [-12, 0], [0, .1], [12, .3], [60, .24], [200, .23], [400, .235], [600, .23], ...END(690)],
+    look: { wood: 1.3, trees: 1, crown: 0, birch: 1.6, rocks: .25, lift: 1, hut: 1, rock: ['#25272b', '#5d6066'] },
+    land: (x, d, o, h) => range(x, d, Math.min(o, 6), h, { bank: .8, side: .05, cliff: 0, wide: 260, grow: .1, band: 1500, sc: 2100, base: 14, amp: 190, pw: 1 }),
+    build({ kicker, rail, roller }) {
+      rail('box', -9, 44, line(8, .4, .5), 'Suora boksi', 0); rail('tube', 0, 46, line(10, .5, .55), 'Suora putki', 1); rail('tube', 9, 44, arc(9, .4, .9), 'Sateenkaari', 2);
+      for (let i = 0; i < 4; i++) roller(0, 88 + i * 13, .95, 13, 30);
+      kicker(-10, 168, 7, 18, 'Pikkuhyppyri'); kicker(6, 170, 10, 21, 'Keskihyppyri');
+      rail('tube', -10, 222, [[0, .55, 0], [6, .5, 0], [12, .9, 0], [15, .6, 0]], 'Kinkki', 2); rail('box', 0, 220, [[0, .45, 0], [5, .45, 0], [10, 1.1, 0]], 'Nousuboksi', 1); rail('tube', 10, 222, line(14, .55, .6), 'Pitkä putki', 0);
+      kicker(-10, 292, 10, 21, 'Kakkonen'); kicker(6, 296, 14, 24, 'Kolmonen');
+      for (let i = 0; i < 3; i++) roller(0, 344 + i * 14, 1.05, 14, 30);
+      rail('box', -11, 402, line(11, .45, .5), 'Pitkä boksi', 0); rail('tube', -1, 404, arc(12, .5, 1.1), 'Iso kaari', 1); rail('tube', 10, 402, [[0, .55, 0], [5, .5, 0], [11, 1.3, 0], [16, 1.1, 0]], 'Porras', 2);
+      kicker(-10, 478, 12, 22, 'Nelonen'); kicker(6, 482, 17, 26, 'Miniparkin XL', 13);
+      rail('tube', -10, 552, line(12, .5, .5), 'Kaksoset A', 0); rail('tube', -4, 552, line(12, .5, .5), 'Kaksoset B', 1); rail('box', 9, 550, arc(10, .45, .8), 'Kaariboksi', 2);
+      kicker(0, 622, 13, 23, 'Loppuhyppyri', 13);
+    } },
+];
+
+// Tiivistys: paikat lähemmäs toisiaan sekä sivu- että pituussuunnassa. Yksi kerroin pitää sommittelun ja maiseman yhdessä.
+// KF tiivistää rataa edelleen: vauhti on noin 50 km/h, joten seuraava paikka tulee vastaan muutamassa sekunnissa.
+export const KD = .82, KX = .75, KF = .76, KL = .84;
+for (const m of MAPS) { if (m.plain) { m.D = d => d; m.zones = []; m.side = 0; continue; } for (const z of m.bends) { z[1] = Math.round(z[1] * KL); z[2] = Math.round(z[2] * 1.2); }
+  const q = v => Math.round(v * 2) / 2, end = m.len, b = m.build, B = m.bends, cutIn = d => m.cut.some(([a, c]) => d >= a && d < c);
+  // D: paikka vanhalla suoralla rinteellä -> paikka mutkittelevalla rinteellä
+  const D = m.D = d => (d - m.cut.reduce((s, [a, c]) => s + Math.max(0, Math.min(d, c) - a), 0)) * KF + B.reduce((s, z) => s + (d > z[0] ? z[1] : 0), 0);
+  const k = d => d <= 14 ? d : d < end + 140 ? D(d * KD) : D(end * KD + 400) + d - end * KD - 400; m.len = Math.round(D(end * KD));
+  let c = 0; m.zones = B.map(([at, L, X, type, o, w, H]) => { const d0 = D(at), z = { d0, L, X, type, c0: c, o, w, H }; c += X; return z; }); m.side = c;
+  m.sl = m.sl.map(([d, v]) => [d > 3000 ? d : k(d), v]).sort((a, b) => a[0] - b[0]);
+  const at = d => { let x = 0; for (const z of m.zones) if (d > z.d0 + z.L / 2) x += z.X; return x; };
+  m.build = api => { const t = {}; for (const n in api) { const g = n === 'rail' || n === 'gapRail'; t[n] = (...a) => { const i = g ? 1 : 0, o = a[i + 1] * KD; if (n === 'quarter' || cutIn(o)) return; const d = q(D(o)); a[i] = q(a[i] * KX) + at(d); a[i + 1] = d; api[n](...a); }; } b(t); };
+}

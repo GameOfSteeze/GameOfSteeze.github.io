@@ -1,0 +1,39 @@
+// Suksenjäljet, lumipölly ja lumisade.
+import * as THREE from 'three';
+import * as W from './world.js';
+import { U, FOG_FN, canvasTex } from './shared.js';
+export function makeTracks(scene, max = 6000) {
+  const g = new THREE.BufferGeometry(), P = new Float32Array(max * 12), A = new Float32Array(max * 12), N = new Float32Array(max * 12), idx = new Uint32Array(max * 6); for (let i = 0; i < max; i++) idx.set([0, 1, 2, 1, 3, 2].map(k => k + i * 4), i * 6);
+  const bp = new THREE.BufferAttribute(P, 3), ba = new THREE.BufferAttribute(A, 3), bn = new THREE.BufferAttribute(N, 3); [bp, ba, bn].forEach(b => b.setUsage(THREE.DynamicDrawUsage)); g.setAttribute('position', bp); g.setAttribute('a', ba); g.setAttribute('side', bn); g.setIndex(new THREE.BufferAttribute(idx, 1));
+  const m = new THREE.ShaderMaterial({ uniforms: { ...U }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, vertexShader: 'attribute vec3 a, side; varying vec3 vA, vS, vP; void main(){ vA = a; vS = side; vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `varying vec3 vA, vS, vP; uniform vec3 uShade; uniform float uNight; uniform sampler2D uNoise; ${FOG_FN}
+    void main(){ float u = vA.x * 2. - 1., e = abs(u); float n = texture2D(uNoise, vP.xz * 1.3).r - .5; float wall = smoothstep(.45, .8, e + n * .25) * (1. - smoothstep(.86, 1., e)); float bed = 1. - smoothstep(.55, .8, e + n * .2);
+      float l = dot(vS * sign(u), uSun); vec3 dk = uShade * mix(.42, .08, uNight), lt = mix(vec3(1.05, 1., .97), vec3(.25), uNight); vec3 c = mix(dk, lt, step(0., -l)); c = mix(uShade * mix(.62, .12, uNight), c, wall / max(wall + bed, .01));
+      float al = (wall * clamp(abs(l) * 1.4 + .1, 0., .75) + bed * .34) * vA.y; float d = length(vP - cameraPosition); al *= 1. - smoothstep(60., 190., d); gl_FragColor = vec4(airlight(c, vP, cameraPosition), al); }` });
+  const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 2; scene.add(mesh); let head = 0, used = 0; const last = [null, null];
+  return { mesh, cut() { last[0] = last[1] = null; }, clear() { P.fill(0); bp.needsUpdate = true; last[0] = last[1] = null; },
+    add(i, x, z, wx, wz, str) { const l = last[i]; const c = { x, z, wx, wz, str }; if (!l) { last[i] = c; return; } if (Math.hypot(x - l.x, z - l.z) < .28) return; const y = (a, b) => W.height(a, -b) + .012, o = head * 12; const v = [[l.x - l.wx, l.z - l.wz, 0, l.str], [l.x + l.wx, l.z + l.wz, 1, l.str], [x - wx, z - wz, 0, str], [x + wx, z + wz, 1, str]];
+      v.forEach(([a, b, u, s], k) => { P[o + k * 3] = a; P[o + k * 3 + 1] = y(a, b); P[o + k * 3 + 2] = b; A[o + k * 3] = u; A[o + k * 3 + 1] = s; const L = Math.hypot(wx, wz) || 1; N[o + k * 3] = wx / L; N[o + k * 3 + 1] = 0; N[o + k * 3 + 2] = wz / L; });
+      for (const b of [bp, ba, bn]) { b.addUpdateRange(o, 12); b.needsUpdate = true; } head = (head + 1) % max; last[i] = c; } };
+}
+export function makeSpray(scene, max) {
+  const g = new THREE.BufferGeometry(), P = new Float32Array(max * 3), D = new Float32Array(max * 4), S = []; for (let i = 0; i < max; i++) S.push({ l: 0, m: 1, v: [0, 0, 0], s: 1, h: 0 }); const bp = new THREE.BufferAttribute(P, 3), bd = new THREE.BufferAttribute(D, 4); g.setAttribute('position', bp); g.setAttribute('d', bd);
+  const mat = new THREE.ShaderMaterial({ uniforms: { ...U, uSc: { value: 700 }, uLit: { value: new THREE.Color() } }, transparent: true, depthWrite: false, vertexShader: 'attribute vec4 d; varying float vA, vR; varying vec3 vP; uniform float uSc; void main(){ vA = d.y; vR = d.z; vP = position; vec4 m = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * m; gl_PointSize = clamp(d.x * uSc / -m.z, 0., 220.); if (d.y <= 0.) gl_Position = vec4(2., 2., 2., 1.); }',
+    fragmentShader: `varying float vA, vR; varying vec3 vP; uniform vec3 uLit, uShade; uniform sampler2D uNoise; ${FOG_FN} void main(){ vec2 p = gl_PointCoord - .5; float r = length(p) * 2.; float n = texture2D(uNoise, gl_PointCoord * .35 + vR).r; float a = smoothstep(1., .1, r + (n - .5) * 1.6) * vA; if (a < .004) discard; vec3 c = mix(uShade * .75, uLit, clamp(.65 - p.y * .7 + (n - .5), 0., 1.)); gl_FragColor = vec4(airlight(c, vP, cameraPosition), a); }` });
+  const pt = new THREE.Points(g, mat); pt.frustumCulled = false; pt.renderOrder = 5; scene.add(pt); let h = 0;
+  return { mat, emit(x, y, z, vx, vy, vz, size, life, al, grow = 1.6, drag = 2.2) { const s = S[h]; P[h * 3] = x; P[h * 3 + 1] = y; P[h * 3 + 2] = z; s.v = [vx, vy, vz]; s.l = s.m = life; s.s = size; s.a = al; s.g = grow; s.dr = drag; D[h * 4 + 2] = Math.random(); h = (h + 1) % max; },
+    update(dt) { for (let i = 0; i < max; i++) { const s = S[i]; if (s.l <= 0) { D[i * 4 + 1] = 0; continue; } s.l -= dt; const k = Math.exp(-s.dr * dt); s.v[0] *= k; s.v[2] *= k; s.v[1] = s.v[1] * k - (s.s < .06 ? 8 : 2.2) * dt; P[i * 3] += s.v[0] * dt; P[i * 3 + 1] += s.v[1] * dt; P[i * 3 + 2] += s.v[2] * dt; const f = 1 - s.l / s.m; D[i * 4] = s.s * (1 + f * s.g); D[i * 4 + 1] = s.a * Math.min(1, f * 12) * (1 - f) * (1 - f * .4); } bp.needsUpdate = bd.needsUpdate = true; } };
+}
+// Lumisade ja myrsky: hiutaleet venyvät viiruiksi suhteessa kameran ja tuulen nopeuteen
+export function makeSnowfall(scene, n) {
+  const g = new THREE.BufferGeometry(), P = new Float32Array(n * 3), S = new Float32Array(n); for (let i = 0; i < n; i++) { P[i * 3] = Math.random(); P[i * 3 + 1] = Math.random(); P[i * 3 + 2] = Math.random(); S[i] = Math.pow(Math.random(), 4); } g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('s', new THREE.BufferAttribute(S, 1));
+  const u = { uTime: U.uTime, uNight: U.uNight, uStorm: U.uStorm, uSc: { value: 700 }, uOff: { value: new THREE.Vector3() }, uVel: { value: new THREE.Vector3() }, uAl: { value: .7 } };
+  const m = new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, vertexShader: `attribute float s; varying float vA, vL; varying vec2 vD; uniform float uTime, uSc, uStorm; uniform vec3 uOff, uVel;
+    void main(){ vec3 B = vec3(44., 26., 44.); vec3 p = position * B + vec3(sin(uTime * .7 + position.y * 20.), 0., cos(uTime * .5 + position.x * 20.)) * .5 + uOff * (1. + s * .35); p = mod(p - cameraPosition, B) - B * .5 + cameraPosition;
+      vec4 v = viewMatrix * vec4(p, 1.), v2 = viewMatrix * vec4(p + uVel * .02, 1.); gl_Position = projectionMatrix * v; vec2 a = v.xy / -v.z, b = v2.xy / -v2.z, d = (b - a) * uSc; float l = length(d); vD = l > .001 ? vec2(d.x, -d.y) / l : vec2(1., 0.);
+      float r = clamp((.018 + s * .04) * uSc / -v.z, 1.2, 22.); l = min(l, 46.) * uStorm; gl_PointSize = r + l; vL = r / (r + l); vA = smoothstep(.7, 2.2, -v.z) * smoothstep(22., 11., -v.z) * mix(1., .75, step(.5, l)); }`,
+    fragmentShader: 'varying float vA, vL; varying vec2 vD; uniform float uNight, uAl; void main(){ vec2 p = gl_PointCoord - .5; vec2 q = vec2(dot(p, vD), dot(p, vec2(-vD.y, vD.x)) / vL); q.x = max(abs(q.x) - .5 * (1. - vL), 0.) / vL; float a = smoothstep(.5, .12, length(q)) * vA * uAl; if (a < .01) discard; gl_FragColor = vec4(mix(vec3(1.05), vec3(.55, .6, .7), uNight), a); }' });
+  const p = new THREE.Points(g, m); p.frustumCulled = false; p.renderOrder = 6; scene.add(p); const wind = new THREE.Vector3(), last = new THREE.Vector3();
+  return { mat: m, gust: 0, few(k) { g.setDrawRange(0, Math.round(n * k)); },
+    update(t, dt, cam) { const st = U.uStorm.value; this.gust = .5 + .28 * Math.sin(t * .43) + .22 * Math.sin(t * 1.17 + 1.3); if (st) wind.set(9 + 13 * this.gust, -3.4, 2.5 + 4 * this.gust); else wind.set(.9, -1.35, 0); u.uOff.value.addScaledVector(wind, dt); u.uVel.value.copy(cam).sub(last).multiplyScalar(dt > 0 ? -1 / dt : 0).clampLength(0, 45).add(wind); last.copy(cam); } };
+}
