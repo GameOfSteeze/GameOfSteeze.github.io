@@ -31,6 +31,8 @@ export const DRINKS = [
 // mukaan reppuun: parantaa kesken laskun tai taistelun
 export const SNACKS = [
   { drink: 'evas', eur: 12, fi: 'Eväsburgeri', en: 'Burger to go', dfi: 'Reppuun. Parantaa 60 elämää', den: 'For the backpack. Heals 60' },
+  { drink: 'ea', eur: 60, fi: 'Ensiapulaukku', en: 'First aid kit', dfi: 'Reppuun. Parantaa kerralla täyteen', den: 'For the backpack. Heals you to full' },
+  { drink: 'keitto', eur: 150, fi: 'Mummon keitto', en: "Granny's soup", dfi: 'Reppuun. Elämä 175, enemmän kuin täynnä', den: 'For the backpack. Health 175, more than full' },
   { drink: 'kaakao', eur: 7, fi: 'Kuuma kaakao', en: 'Hot cocoa', dfi: 'Reppuun. Parantaa 35 elämää', den: 'For the backpack. Heals 35' },
 ];
 const FEUR = [8, 7, 7, 9, 8, 5, 8, 9, 6, 11, 8, 5];

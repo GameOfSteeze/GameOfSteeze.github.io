@@ -6,7 +6,7 @@ const W = {
   fi: { shoot: 'Ammu', blow: 'Puhalla', scope: 'Tähtäin', drop: 'Pudota', empty: 'Kädet tyhjiksi', eat: 'Syö', drink: 'Juo', use: 'Käytä', throw: 'Heitä', walk: 'Sukset pois, kävele', ride: 'Sukset jalkaan', run: 'Juokse', hit: 'Lyö', out: 'Ulos', up: 'Ylös', down: 'Alas', fly: 'Lennä', gas: 'Kaasu', turn: 'Kaarra', rockets: 'Raketit', bombs: 'Pommit', jump: 'Hyppää ulos', cam: 'Kuvakulma', LMB: 'Hiiri', RMB: 'Oikea hiiri', SP: 'Välilyönti' },
   en: { shoot: 'Shoot', blow: 'Blow', scope: 'Scope', drop: 'Drop', empty: 'Empty hands', eat: 'Eat', drink: 'Drink', use: 'Use', throw: 'Throw', walk: 'Skis off, walk', ride: 'Skis on', run: 'Run', hit: 'Punch', out: 'Leave', up: 'Up', down: 'Down', fly: 'Fly', gas: 'Throttle', turn: 'Turn', rockets: 'Rockets', bombs: 'Bombs', jump: 'Jump out', cam: 'View', LMB: 'Mouse', RMB: 'Right mouse', SP: 'Space' },
 };
-const DRINK = ['olut', 'shotti', 'kaakao'], SNIPER = 5;
+const DRINK = ['olut', 'shotti', 'kaakao', 'keitto'], SNIPER = 5;
 // c: tilanne pelistä { mode, brake, walk, tower, inn, lift, fly, guest, jet, heavy, gun, item, busy }
 export function keysFor(c) {
   if (c.busy || c.lift) return [];
@@ -14,7 +14,7 @@ export function keysFor(c) {
   if (c.mode === 'crash') return [];
   const L = []; if (c.gun) { L.push(['LMB', c.gun === 8 ? 'blow' : 'shoot']); if (c.gun === SNIPER) L.push(['RMB', 'scope']); L.push(['J', 'drop']); } else if (c.item) L.push(['LMB', ITEMS[c.item]?.thr ? 'throw' : DRINK.includes(c.item) ? 'drink' : c.item === 'evas' ? 'eat' : 'use'], ['J', 'drop']);
   if (c.tower) return L; if (c.inn) return [...L, ['G', 'out']];
-  if (c.walk) return [...L, ...(c.gun || c.item ? [['H', 'empty']] : [['LMB', 'hit']]), ['Shift', 'run'], ['K', 'ride']];
+  if (c.walk) return [...L, ...(c.gun || c.item ? [] : [['LMB', 'hit']]), ['Shift', 'run'], ['K', 'ride']];
   if (c.mode === 'ground' && (c.brake || c.v < 1.2)) return [...L, ['K', 'walk']];
   return L;
 }

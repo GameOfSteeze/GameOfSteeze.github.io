@@ -3,7 +3,7 @@
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('hanki.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('hanki.' + k, JSON.stringify(v)); } catch { /* ei tallennusta */ } } };
 export const ACTIONS = [
   ['ride', ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'Space', 'ShiftLeft']], ['grabs', ['KeyQ', 'KeyE', 'KeyR', 'KeyC', 'KeyY', 'KeyZ']],
-  ['acts', ['KeyK', 'KeyJ', 'KeyH', 'KeyG', 'KeyM', 'KeyT', 'KeyV', 'KeyF']], ['view', ['KeyO', 'KeyU', 'KeyB', 'KeyL', 'KeyX', 'KeyN', 'KeyP']],
+  ['acts', ['KeyK', 'KeyJ', 'KeyH', 'KeyG', 'KeyM', 'KeyT', 'KeyV', 'KeyF', 'KeyI']], ['view', ['KeyO', 'KeyU', 'KeyB', 'KeyL', 'KeyX', 'KeyN', 'KeyP']],
 ];
 const ALL = ACTIONS.flatMap(a => a[1]), OFF = /^(Escape|Tab|Enter|NumpadEnter|Digit\d|Numpad\d|Arrow\w+|F\d+|Meta\w*|OSLeft|OSRight|ContextMenu|CapsLock|Unidentified|)$/;
 const DEF = { KeyT: 'AltLeft' }; // oletusnäppäin, jos se ei ole pelin oma nappi
@@ -14,7 +14,7 @@ export const setLang = l => { lang = l; };
 const nameOf = (code, own) => NAMES[code]?.[lang === 'fi' ? 0 : 1] || own || code.replace(/^Key|^Numpad/, '');
 export const label = a => nameOf(used(a), map[a]?.[1]);
 export const changed = a => used(a) !== a; export const any = () => Object.keys(map).length > 0;
-{ const m = store.get('napit', {}), seen = new Set(); if (m && typeof m === 'object') for (const a of ALL) { const v = m[a]; if (Array.isArray(v) && typeof v[0] === 'string' && !OFF.test(v[0])) map[a] = [v[0], String(v[1] || '').slice(0, 12)]; } for (const a in DEF) if (!map[a] && ALL.some(b => map[b]?.[0] === DEF[a])) map[a] = [a, a.slice(3)]; for (const a of ALL) { if (seen.has(used(a))) { map = {}; break; } seen.add(used(a)); } index(); }
+{ const m = store.get('napit', {}), seen = new Set(); if (m && typeof m === 'object') for (const a of ALL) { const v = m[a]; if (Array.isArray(v) && typeof v[0] === 'string' && !OFF.test(v[0])) map[a] = [v[0], String(v[1] || '').slice(0, 12)]; } for (const a of ALL) if (!map[a] && ALL.some(b => map[b]?.[0] === used(a))) { const f = [a, 'KeyT', 'Comma', 'Period', 'Minus'].find(k => !ALL.some(b => used(b) === k && (b !== a || k !== used(a)))); if (f) map[a] = [f, { Comma: ',', Period: '.', Minus: '-' }[f] || f.slice(3)]; } for (const a of ALL) { if (seen.has(used(a))) { map = {}; break; } seen.add(used(a)); } index(); }
 // uusi näppäin toiminnolle: jos se on jo käytössä, toiminnot vaihtavat näppäimiä keskenään
 export function bind(a, code, key) {
   if (OFF.test(code)) return false; const other = rev[code], old = map[a] || [used(a), '']; if (other === a) return true; const put = (k, v) => { if (v[0] === (DEF[k] || k)) delete map[k]; else map[k] = v; };
