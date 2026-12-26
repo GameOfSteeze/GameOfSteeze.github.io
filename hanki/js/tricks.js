@@ -56,6 +56,6 @@ export const GOALS = [
   { id: 'g14', fi: 'Syö kolme eri annosta ravintoloissa', en: 'Eat three different dishes at the restaurants', f: a => a.kind === 'ate' && a.n >= 3 },
   { id: 'g15', fi: 'Pakene ski patrollia hissin huipulle asti: saat helikopterin', en: 'Escape ski patrol to the top of the lift: get the helicopter', f: a => a.kind === 'escape' },
   { id: 'g16', fi: 'Hyppää helikopterista ja laskeudu temppu', en: 'Jump out of the helicopter and land a trick', f: a => a.kind === 'air' && a.heli },
-  { id: 'g17', fi: 'Aja El Silbón pois', en: 'Drive El Silbón away', f: a => a.kind === 'silbon' },
+  { id: 'g17', fi: 'Voita El Silbón: saat helikopterin', en: 'Defeat El Silbón: get the helicopter', f: a => a.kind === 'silbon' },
   { id: 'g8', fi: '20 000 pisteen linja', en: 'A 20,000 point line', f: a => a.kind === 'bank' && a.v >= 20000 },
 ];

@@ -88,3 +88,8 @@ h2{font:400 clamp(26px,4vh,36px)/1.1 "Archivo Black",Impact,sans-serif;letter-sp
 .foot #tc :is(#tg1,#tg2,#tg3){display:none}
 @media(max-width:560px) and (orientation:portrait){#tc #tr,#tc #tk,#tc #tb,#tc #tw,#tc #tm{padding:0 9px;font-size:14px}#tc #tr{left:62px}#tc #tk{left:118px}#tc #tb{left:172px}#tc #tw{left:229px}:is(.armed,.holding) #tc #tj{left:284px;padding:0 9px;font-size:14px}.touch #spd{left:22px;bottom:184px}.touch .wh{left:22px;bottom:236px}.acts .cta,.acts .alt{padding:0 14px}.acts .alt{font-size:16px}}
 p.mini{margin:.9em 0 0;font-size:.72rem;opacity:.6}
+
+/* El Silbónin elämäpalkki */
+.we{position:absolute;left:50%;top:16px;transform:translateX(-50%);width:min(460px,42vw);text-align:center}.we b{display:block;font:400 21px/1 "Archivo Black",Impact,sans-serif;letter-spacing:.06em;margin-bottom:6px;text-shadow:0 1px 8px #000c}.we div{position:relative;height:13px;background:#2a2a2ed9;box-shadow:0 0 0 1px #ffffff38;overflow:hidden}.we div::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0000 calc(33.33% - 1.5px),#0c0c0e 0 calc(33.33% + 1.5px),#0000 0 calc(66.66% - 1.5px),#0c0c0e 0 calc(66.66% + 1.5px),#0000 0)}.we i,.we u{position:absolute;inset:0;transform-origin:0 0;background:var(--puna)}.we u{background:#f4f0e6}.we.hurt i{background:#ff5a4e}.we.safe div{box-shadow:0 0 0 2px #f4f0e6}
+.boss #toast{top:64px!important}.boss #trick{top:max(15%,84px)}.touch .we{width:min(300px,34vw)}.touch .we b{font-size:16px}
+@media(max-width:560px) and (orientation:portrait){.touch .we{top:134px;width:62vw}.boss #toast{top:182px!important}.boss #trick{top:232px}}
