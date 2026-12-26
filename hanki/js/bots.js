@@ -18,7 +18,7 @@ export const seat = (r, s) => { // laskija hissin kohtaan s
 };
 export class Bot {
   constructor(i) {
-    this.i = i; this.name = NAMES[i % NAMES.length]; this.at = SPOTS[i % SPOTS.length]; this.gone = 0; this.look = Object.fromEntries(['jacket', 'pants', 'ski', 'head', 'fit'].map((k, j) => [k, LOOKS[i % LOOKS.length][j]])); this.r = new Rider(); this.an = new Animator(); this.inp = { x: 0, y: 0, pop: false, grab: null, butter: false };
+    this.i = i; this.name = NAMES[i % NAMES.length]; this.at = SPOTS[i % SPOTS.length]; this.gone = 0; this.look = Object.fromEntries(['jacket', 'pants', 'ski', 'head', 'fit'].map((k, j) => [k, LOOKS[i % LOOKS.length][j]])); this.look.who = [0, 1, 0, 0, 2, 0, 3, 0, 0, 1][i % 10]; this.r = new Rider(); this.an = new Animator(); this.inp = { x: 0, y: 0, pop: false, grab: null, butter: false };
     this.flags = 0; this.fx = 0; this.vx = this.vz = 0; this.best = 0; this.trick = ''; this.trickT = -1e9; this.on = false; this.s = 0; this.out = null; this.jib = [.25, .75, .5, .15, .6, .4][i % 6]; this.safe = 3; this.side = i % 2 ? 1 : -1;
   }
   get map() { return W.MAP.id; }

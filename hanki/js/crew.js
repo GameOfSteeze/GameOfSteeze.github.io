@@ -6,6 +6,7 @@ import { STYLES } from './ui.js';
 import { ride } from './lift.js';
 import { shift } from './net.js';
 import { faceOn, faceSync } from './rest.js';
+import { seedOf } from './figure.js';
 
 const COLORS = ['#25b5c9', '#f2b90f', '#1fd08a', '#ff7a1c', '#b27cff', '#ff6fb0', '#9fd0ff'];
 export class Crew {
@@ -15,14 +16,14 @@ export class Crew {
       const used = new Set([...this.m.keys()].map(x => x.col)); p.col = COLORS.find(x => !used.has(x)) || COLORS[0]; const body = makeBody(this.q, this.body), gear = makeSkis((STYLES.ski[p.look.ski] || STYLES.ski[0]).c, true), tag = document.createElement('b'); tag.style.borderColor = p.col; tag.hidden = true;
       const all = new THREE.Group(); all.add(body.group, ...gear.skis, ...gear.poles); all.visible = false; this.scene.add(all); this.tags.append(tag); c = { body, gear, all, tag, emit: 0 }; this.m.set(p, c);
     }
-    c.tag.textContent = p.name; const k = JSON.stringify(p.look); if (k !== c.k) { c.k = k; this.dress(c.body, c.gear, p.look); if (c.inn) faceOn(c.body, p.name.length); }
+    c.tag.textContent = p.name; const k = JSON.stringify(p.look); if (k !== c.k) { c.k = k; this.dress(c.body, c.gear, p.look); if (c.inn) faceOn(c.body, seedOf(p.look, p.name.length + (p.i || 0))); }
   }
   // läpinäkö: kaverin hahmo hohtaa siltä osin kuin jokin on edessä
-  ghost(c, p, on) { if (!on) { if (c.gh) for (const m of c.gh) m.visible = false; return; } if (!c.gh) { const M = new THREE.MeshBasicMaterial({ color: new THREE.Color(p.col).multiplyScalar(1.3), transparent: true, opacity: .55, depthFunc: THREE.GreaterDepth, depthWrite: false }); c.gh = ['jacket', 'pants', 'glove', 'boot', 'helmet', 'buff'].filter(k => c.body.mesh[k]).map(k => { const a = c.body.mesh[k], m = new THREE.SkinnedMesh(a.geometry, M); m.bindMode = 'detached'; m.bind(c.body.skeleton, new THREE.Matrix4()); m.frustumCulled = false; m.renderOrder = 9; c.body.group.add(m); return m; }); } for (const m of c.gh) m.visible = true; }
+  ghost(c, p, on) { if (!on) { if (c.gh) for (const m of c.gh) m.visible = false; return; } if (!c.gh) { const M = new THREE.MeshBasicMaterial({ color: new THREE.Color(p.col).multiplyScalar(1.3), transparent: true, opacity: .55, depthFunc: THREE.GreaterDepth, depthWrite: false }); M.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 q = projectionMatrix * (mvPosition + vec4(0., 0., 1.1, 0.)); if (q.w > .1) gl_Position.z = q.z / q.w * gl_Position.w; }'); }; c.gh = ['jacket', 'pants', 'glove', 'boot', 'helmet', 'buff'].filter(k => c.body.mesh[k]).map(k => { const a = c.body.mesh[k], m = new THREE.SkinnedMesh(a.geometry, M); m.bindMode = 'detached'; m.bind(c.body.skeleton, new THREE.Matrix4()); m.frustumCulled = false; m.renderOrder = 9; c.body.group.add(m); m.userData.of = a; return m; }); } for (const m of c.gh) { const a = m.userData.of; m.visible = a.visible; if (m.geometry !== a.geometry) m.geometry = a.geometry; } }
   drop(p) { const c = this.m.get(p); if (!c) return; this.m.delete(p); this.room?.dropPeer(p); this.free(c); }
   free(c) { c.all.removeFromParent(); c.tag.remove(); c.body.skeleton.dispose(); for (const m of Object.values(c.body.M)) m.dispose(); for (const o of c.gear.skis) o.children[0].material.dispose(); }
   // sisätilan ja rinteen välillä vaihtava hahmo
-  inside(c, p, on) { if (c.inn === on) return; c.inn = on; (on ? this.room.scene : this.scene).add(c.all); for (const o of [...c.gear.skis, ...c.gear.poles]) o.visible = !on; if (on) faceOn(c.body, p.name.length + (p.i || 0)); else { faceOn(c.body, 0, false); this.dress(c.body, c.gear, p.look); this.room?.dropPeer(p); } }
+  inside(c, p, on) { if (c.inn === on) return; c.inn = on; (on ? this.room.scene : this.scene).add(c.all); for (const o of [...c.gear.skis, ...c.gear.poles]) o.visible = !on; if (on) faceOn(c.body, seedOf(p.look, p.name.length + (p.i || 0))); else { faceOn(c.body, 0, false); this.dress(c.body, c.gear, p.look); this.room?.dropPeer(p); } }
   home(scene, on) { if (!on) for (const [p, c] of this.m) if (c.inn) this.inside(c, p, false); }
   update(net, now, dt, map, spray, room, hideTags) { this.room = room || this.room;
     const cam = this.cam, w = innerWidth, h = innerHeight; ride.peers.length = 0; let near = 0; for (const [p, c] of this.m) {

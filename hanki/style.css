@@ -141,3 +141,8 @@ body:not(.playing) :is(.quest,.bossjoin,.runout){display:none}.touch .quest{left
 #way{position:fixed;left:0;top:0;z-index:2;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;will-change:transform}#way[hidden]{display:none}#way svg{width:46px;height:46px;fill:var(--puna);stroke:#fff;stroke-width:3;stroke-linejoin:round}#way b{background:#141416e0;color:#fff;font:600 18px/1 "Archivo Narrow","Arial Narrow",sans-serif;padding:6px 10px;white-space:nowrap}body:not(.playing) #way{display:none}
 #irti{position:fixed;left:50%;bottom:19%;transform:translateX(-50%);border:0;background:#fff;color:#141416;font:600 21px/1 "Archivo Narrow","Arial Narrow",sans-serif;padding:13px 20px;min-height:46px;z-index:3;cursor:pointer}#irti[hidden],body:not(.playing) #irti{display:none}
 #load.air{z-index:40}
+.item i.who{background-image:url(img/who.jpg);background-size:400% 100%}.donew{position:absolute;right:28px;bottom:70px}
+@media(max-width:820px){.donew{bottom:auto;top:52px;right:8px;height:44px}}
+.flying #tb{font-size:0}.flying #tb::after{content:'Kamera';font-size:15px}
+body.gaming .quest{display:none!important}
+.spec b.back{white-space:nowrap;font:400 30px/1 'Archivo Black',Impact,sans-serif;color:#fff}.spec b[hidden]{display:none}

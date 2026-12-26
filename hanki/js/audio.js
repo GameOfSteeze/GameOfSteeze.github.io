@@ -37,7 +37,7 @@ export class Sound {
   // ähkäys: kurkkuääni, jonka kaksi formanttia muuttavat vokaaliksi
   // huudahdukset ovat valmiiksi laskettuja (vocal.js): p yli 1,3 = nainen
   shout(kind, v = 1, fem = false, delay = 0) { const c = this.c; if (!c) return; const P = this.sh ||= {}, k = kind + (fem ? 1 : 0), L = P[k] ||= []; if (L.length < 5) { const x = SHOUT[kind](fem, Math.random), b = c.createBuffer(1, x.length, SR); b.copyToChannel(x, 0); L.push(b); } const s = c.createBufferSource(), g = c.createGain(); s.buffer = L[Math.random() * L.length | 0]; s.playbackRate.value = .95 + Math.random() * .1; g.gain.value = v; s.connect(g); g.connect(this.fx); s.start(c.currentTime + delay); }
-  voice(v = 1, p = 1, dead) { const n = performance.now(); if (!this.c || n - (this.vT || 0) < 160) return; this.vT = n; this.shout(dead ? 'die' : Math.random() < .7 ? 'hurt' : 'oof', v * .42, p > 1.3); }
+  voice(v = 1, p = 1, dead) { const n = performance.now(); if (!this.c || n - (this.vT || 0) < 160) return; this.vT = n; this.shout(dead ? 'die' : Math.random() < .7 ? 'hurt' : 'oof', v * .42, p > 1.3 || (p === 1 && this.fem)); }
   panic(v = 1, n = 3) { for (let i = 0; i < n; i++) this.shout('scream', v * (.2 + Math.random() * .14), Math.random() < .6, .12 + i * .28 + Math.random() * .4); }
   // sorina ja yleisö lasketaan pienissä paloissa, ettei peli nyi
   brew(k, sec, n, shout) { const c = this.c, G = crowd(sec, n, shout), step = () => { const r = G.next(); if (!r.done) return void setTimeout(step, 60); const b = c.createBuffer(2, r.value[0].length, SR); b.copyToChannel(r.value[0], 0); b.copyToChannel(r.value[1], 1); (this.beds ||= {})[k] = b; }; setTimeout(step, 400); }

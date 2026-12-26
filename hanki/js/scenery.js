@@ -6,6 +6,7 @@ import { makeHouses } from './houses.js';
 import { RED } from './park.js';
 import { buildSites } from './sites.js';
 import { makeCaves } from './caves.js';
+import { car, carMat } from './cars.js';
 import { rng, noise, lerp, clamp } from './util.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -49,8 +50,8 @@ export function makeScenery(ctx) {
     for (const d of [MD(398), MD(818)]) { const cx = W.cx(d), y = Y(cx, d) + 11.5; train(d, y); mesh(mergeGeo([box(420, 1.3, 7, 0, y, -d), box(420, .8, .3, 0, y + .9, -d - 3.4), box(420, .8, .3, 0, y + .9, -d + 3.4), ...[-1, 1].map(s => box(2, 16, 7, cx + s * 31, y - 8.5, -d))]), steel('#7a7c7e', .9, 0)); mesh(mergeGeo([box(420, .2, 2, 0, y + .72, -d - 2.3), box(420, .2, 2, 0, y + .72, -d + 2.3)]), snowCap); for (const s of [-1, 1]) W.addObstacle({ x: cx + s * 31, d, y: y - 14, r: 2.6, h: 14 }); }
     // torninosturi
     { const d = MD(300), x = X(-60, d), y = Y(x, d), g = [cyl(.12, .12, 58, x - 1, y + 28, -d - 1, 5), cyl(.12, .12, 58, x + 1, y + 28, -d - 1, 5), cyl(.12, .12, 58, x - 1, y + 28, -d + 1, 5), cyl(.12, .12, 58, x + 1, y + 28, -d + 1, 5), box(2.6, 2.6, 2.6, x, y + 57, -d), box(46, .3, .3, x + 16, y + 59, -d - .8), box(46, .3, .3, x + 16, y + 59, -d + .8), box(46, .3, .3, x + 16, y + 60.6, -d), box(5, 3, 2.4, x - 7, y + 58, -d), cyl(.05, .05, 26, x + 30, y + 46, -d, 4)]; for (let i = 0; i < 28; i++) for (const s of [-1, 1]) { g.push(box(2.8, .1, .1, 0, 0, 0).rotateZ(i % 2 ? .75 : -.75).translate(x, y + 1 + i * 2, -d + s)); g.push(box(1.9, .1, .1, 0, 0, 0).rotateZ(i % 2 ? .9 : -.9).translate(x - 5 + i * 1.55, y + 59.8, -d + s * .4)); } mesh(mergeGeo(g), steel('#e0a21c', .5, .3)); }
-    // lumiset autot kadun reunassa
-    const car = [], cs = [], cl = []; for (let d = 40; d < W.LEN - 40; d += 13 + R() * 16) { const s = -1, x = X(s * (W.HALF + 5.2), d), y = Y(x, d); car.push(box(1.75, .75, 4.2, x, y + .62, -d), box(1.5, .6, 2.1, x, y + 1.2, -d + .1)); for (const a of [-1, 1]) for (const b of [-1, 1]) car.push(cyl(.32, .32, .22, 0, 0, 0, 12).rotateZ(Math.PI / 2).translate(x + a * .82, y + .32, -d + b * 1.3)); cs.push(box(1.6, .28, 2.2, x, y + 1.6, -d + .1), box(1.7, .16, 1.0, x, y + 1.05, -d - 1.5)); cl.push(box(1.2, .14, .05, x, y + .75, -d - 2.12)); W.addObstacle({ x, d, y, r: 1.5, h: 1.8 }); } flush(car, steel('#39424c', .35, .5)); flush(cs, snowCap); flush(cl, glow('#ff4a30', .2, 1), false);
+    // lumiset autot kadun reunassa: neljä korimallia, kuusi väriä
+    { const m = carMat(); let list = [], end = 240, n = 0; const put = () => { if (list.length) mesh(mergeGeo(list), m); list = []; }; for (let d = 40; d < W.LEN - 40; d += 13 + R() * 16) { if (d > end) { put(); end += 200; } const x = X(-(W.HALF + 5.2), d), y = Y(x, d), k = [0, 1, 2, 0, 3, 1, 2][n % 7], sl = -Math.atan2(Y(x, d - 1.4) - Y(x, d + 1.4), 2.8), ro = Math.atan2(Y(x + .8, d) - Y(x - .8, d), 1.6); const M4 = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(sl, 0, ro, 'XZY')).setPosition(x, y - .03, -d).multiply(new THREE.Matrix4().makeRotationY((n % 3 === 1 ? Math.PI : 0) + (R() - .5) * .12)); for (const g of car(k, (n * 5 + (R() * 3 | 0)) % 6, R(), q.low)) list.push(g.applyMatrix4(M4)); n++; W.addObstacle({ x, d, y, r: 1.5, h: 1.8 }); } put(); }
     board(sign('KATTOHYPPY', 768, 160, '#17181a', '#f1ede2', 96), -21, MD(420), 5, 1.1, 1, .3); board(sign('KORTTELI XL', 768, 160, '#c80d15', '#f1ede2', 96), 20, MD(632), 5, 1.1, 1, -.3);
   }
 
