@@ -52,6 +52,7 @@ export class Net {
     let room; try { room = lib.joinRoom(cfg, open ? 'avoin-' + n : 'huone-' + code); } catch (e) { console.warn(e); this.fail('neterr'); return; } this.room = room; const live = () => run === this.run;
     const pose = room.makeAction('p'), info = room.makeAction('i'); this.pose = pose; this.info = info; const safe = p => p?.catch?.(() => { /* yhteys katkesi kesken lähetyksen */ });
     this.tell = target => safe(info.send(this.card(), target ? { target } : undefined));
+    const fight = this.fight = room.makeAction('b'); fight.onMessage((m, { peerId }) => { const p = live() && this.peers.get(peerId); if (p) this.h.boss(p, m); });
     const bump = this.bump = room.makeAction('h'); bump.onMessage((m, { peerId }) => { const p = live() && this.peers.get(peerId); if (p) this.h.hit(p, m > 100 && m <= 200 ? Math.round(m) : m === 2 ? 135 : m === 3 ? 3 : 1); });
     room.onPeerJoin(({ peerId }) => { if (!live()) return; if (!this.peers.has(peerId)) this.peers.set(peerId, new Peer(peerId)); this.tell(peerId); this.h.change(); });
     room.onPeerLeave(({ peerId }) => { if (!live()) return; const p = this.peers.get(peerId); if (!p) return; this.peers.delete(peerId); this.h.left(p); this.h.change(); });
@@ -62,12 +63,13 @@ export class Net {
     this.watch = setInterval(() => { const ok = Object.values(lib.getRelaySockets()).some(s => s?.readyState === 1); this.lost = !ok && !this.peers.size; this.h.change(); }, 4000);
   }
   fail(k) { this.leave(true); this.error = k; this.h.change(); }
-  async leave(quiet) { this.run++; clearInterval(this.watch); const r = this.room; this.room = this.pose = this.info = this.bump = null; this.state = 'off'; this.lost = false; for (const p of this.peers.values()) this.h.left(p, true); this.peers.clear(); if (!quiet) this.h.change(); if (r) await Promise.race([r.leave().catch(() => 0), new Promise(ok => setTimeout(ok, 1500))]); }
+  async leave(quiet) { this.run++; clearInterval(this.watch); const r = this.room; this.room = this.pose = this.info = this.bump = this.fight = null; this.state = 'off'; this.lost = false; for (const p of this.peers.values()) this.h.left(p, true); this.peers.clear(); if (!quiet) this.h.change(); if (r) await Promise.race([r.leave().catch(() => 0), new Promise(ok => setTimeout(ok, 1500))]); }
   card() { return { n: this.me.name, m: this.me.map, l: this.me.look, b: this.best || 0, t: this.trick || '', c: this.count || 0 }; }
   update(me) { this.me = me; if (this.room) this.tell(); }
   // Huoneen pisteet kertyvät koko ajan: jokainen temppu heti, linjan kerroin kun linja päättyy. Kaatuminen tai hissi ei nollaa.
   fell() { this.line = 0; }
   hit(p, k = 1) { this.bump?.send(k, { target: p.id })?.catch?.(() => 0); }
+  boss(m) { this.fight?.send(m)?.catch?.(() => 0); }
   scored(trick, pts, bank) { if (trick) { this.trick = trick; this.count++; } if (bank) { this.best += Math.max(0, pts - this.line); this.line = 0; } else { this.best += pts || 0; this.line += pts || 0; } if (this.room) this.tell(); this.h.change(); }
   // oma asento muille: liikkeessä 15 kertaa sekunnissa, paikallaan harvemmin
   send(f, now, flags, fx, moving, s) { if (!this.pose || !this.peers.size || now - this.sendT < (moving ? 64 : 240)) return; this.sendT = now; this.pose.send(pack(f, now, flags, fx, s)).catch(() => { /* vastaanottaja ehti lähteä */ }); }

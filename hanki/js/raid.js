@@ -9,7 +9,7 @@ export class Raid {
   constructor(rest) { this.r = rest; this.pool = []; this.L = []; this.left = 0; this.t = 0; this.n = 0; }
   get busy() { return this.left > 0 || this.L.some(u => !u.dead); }
   // k = teon vakavuus; toinen teko tuo lisää väkeä
-  call(k = 1) { ready(); const W = this.r.wild, add = 1 + k; W.heat = Math.max(W.heat, .1) + 16 * k; if (!this.busy) this.t = 7; this.left = Math.min(8, this.left + add); if (!this.told) { this.told = 1; W.ui.toast(this.r.fun.t('raid')); } }
+  call(k = 1) { if (this.r.wild.silbon) return; ready(); const W = this.r.wild, add = 1 + k; W.heat = Math.max(W.heat, .1) + 16 * k; if (!this.busy) this.t = 7; this.left = Math.min(8, this.left + add); if (!this.told) { this.told = 1; W.ui.toast(this.r.fun.t('raid')); } }
   clear() { for (const u of this.L) { u.b.group.visible = false; this.r.wild.letGo(u); this.pool.push(u); } this.L.length = 0; this.left = 0; this.told = 0; }
   dispose() { this.L.length = 0; this.pool.length = 0; this.left = 0; }
   spawn() {

@@ -19,7 +19,8 @@ let HM; const geo = () => HM ||= (() => {
   return { hull: g, fin: mergeGeo([fin(.09, 1.25, .5, 0, 1.4, 5.8, -.35), fin(.08, .5, .32, 0, .42, 5.85, .3), fin(1.5, .1, .34, 0, .74, 4.7), fin(.62, .52, 1.5, 0, 1.3, .55)]), dark: mergeGeo([skid(-1), skid(1), ...[-1, 1].flatMap(s => [leg(s, -.9), leg(s, .75)]), cyl(.1, .15, .6, 0, 1.7, .3, 16), cyl(.05, .05, .5, .16, 1.35, 5.9, 10).rotateZ(0), zc(.16, .16, .5, -.42, 1.22, 1.55), zc(.16, .16, .5, .42, 1.22, 1.55)]), gun: mergeGeo([-1, 1].flatMap(s => [box(.5, .07, .28, s * 1.15, -.42, -.2), zc(.12, .12, .8, s * 1.42, -.46, -.35), ...[0, 1, 2, 3].map(i => zc(.022, .022, .6, s * 1.42 + Math.cos(i * 1.57) * .055, -.46 + Math.sin(i * 1.57) * .055, -.95))])), rotor: mergeGeo([blade(0), blade(Math.PI / 2), blade(Math.PI), blade(-Math.PI / 2), cyl(.2, .2, .14, 0, 0, 0, 18)]), tail: mergeGeo([box(.03, 1.5, .13), box(.03, .13, 1.5), cyl(.07, .07, .12, 0, 0, 0, 12).rotateZ(Math.PI / 2)]) };
 })();
 function zc(a, b, h, x, y, z) { return new THREE.CylinderGeometry(a, b, h, 14).rotateX(Math.PI / 2).translate(x, y, z); }
-export function heliMesh(army, lvl = 1) {
+export function heliMesh(army, lvl0 = 1) {
+  const lvl = Math.min(4, lvl0);
   const g = geo(), o = new THREE.Group(), add = (x, m, sh = true) => { const k = new THREE.Mesh(x, m); k.castShadow = sh; k.receiveShadow = true; o.add(k); return k; }, vary = { vHead: 'varying vec3 vR;', vPos: 'vR = position;', fHead: 'varying vec3 vR;' };
   // ikkunat ovat osa runkoa: tumma heijastava lasi, ohuet karmit
   const win = 'float ww = smoothstep(.02, .0, vR.z + 1.0 - (vR.y + .15) * .9) * step(-.38, vR.y + (vR.z + 2.2) * .12) * step(.035, abs(vR.x)); float sd = step(-.72, vR.z) * step(vR.z, .95) * step(.12, vR.y) * step(vR.y, .82) * step(.5, abs(vR.x)) * step(.05, abs(vR.z - .12)); float gl = max(ww, sd);';

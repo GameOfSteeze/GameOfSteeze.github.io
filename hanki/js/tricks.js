@@ -40,24 +40,4 @@ export class Line {
   tick(dt, busy) { if (!this.pts) return 0; if (!busy) this.t -= dt; if (this.t > 0) return 0; return this.bank(); }
   bank() { const v = this.value; this.total += v; this.best = Math.max(this.best, v); const it = this.items; this.reset(); this.lastItems = it; return v; }
 }
-export const GOALS = [
-  { id: 'g1', fi: 'Laskeudu 360 puhtaasti', en: 'Land a clean 360', f: a => a.kind === 'air' && a.rot >= 360 && a.q > .7 },
-  { id: 'g2', fi: 'Backflip mistä tahansa hyppyristä', en: 'Backflip off any jump', f: a => a.kind === 'air' && a.fl >= 1 && a.back },
-  { id: 'g3', fi: 'Slaidaa Pitkä teräs päästä päähän', en: 'Slide the full Long steel', f: a => a.kind === 'rail' && a.name === 'Pitkä teräs' && a.fullRail },
-  { id: 'g4', fi: 'Pidä Mute kiinni sekunti', en: 'Hold a Mute for one second', f: a => a.kind === 'air' && (a.grabs0.mute || 0) > .8 },
-  { id: 'g5', fi: 'Laskeudu Cork 720', en: 'Land a Cork 720', f: a => a.kind === 'air' && a.fl >= 1 && a.back && a.rot >= 720 },
-  { id: 'g9', fi: 'Laskeudu tuplacork', en: 'Land a double cork', f: a => a.kind === 'air' && a.fl >= 2 && a.rot >= 360 },
-  { id: 'g10', fi: 'Cork tykkireililtä', en: 'Cork off a cannon rail', f: a => a.kind === 'air' && a.fl >= 1 && a.rot >= 180 && a.kick },
-  { id: 'g11', fi: 'Slaidaa Taivaskisko loppuun', en: 'Ride the Sky rail to the end', f: a => a.kind === 'rail' && a.name === 'Taivaskisko' && a.fullRail },
-  { id: 'g6', fi: 'Tuplavoltti Loojis XL:stä', en: 'Double flip off Loojis XL', f: a => a.kind === 'air' && a.fl >= 2 && a.spot === 'Loojis XL' },
-  { id: 'g12', fi: 'Laskeudu joka mapin isoin hyppyri', en: 'Land the biggest jump on every map', f: a => a.kind === 'xl' && a.n >= 7 },
-  { id: 'g13', fi: 'Tee Nose tai Tail Butter 360', en: 'Do a Nose or Tail Butter 360', f: a => (a.kind === 'butter' || a.butter) && a.rot >= 360 },
-  { id: 'g7', fi: 'Kolme reiliä samaan linjaan', en: 'Three rails in one line', f: a => a.kind === 'rail' && a.rails >= 3 },
-  { id: 'g14', fi: 'Syö kolme eri annosta ravintoloissa', en: 'Eat three different dishes at the restaurants', f: a => a.kind === 'ate' && a.n >= 3 },
-  { id: 'g15', fi: 'Pakene ski patrollia hissin huipulle asti: saat helikopterin', en: 'Escape ski patrol to the top of the lift: get the helicopter', f: a => a.kind === 'escape' },
-  { id: 'g16', fi: 'Hyppää helikopterista ja laskeudu temppu', en: 'Jump out of the helicopter and land a trick', f: a => a.kind === 'air' && a.heli },
-  { id: 'g17', fi: 'Voita El Silbón: saat helikopterin', en: 'Defeat El Silbón: get the helicopter', f: a => a.kind === 'silbon' },
-  { id: 'g18', fi: 'Voita El Silbón tasolla 5: saat lentokoneen', en: 'Defeat El Silbón on level 5: get the plane', f: a => a.kind === 'silbon' && a.lvl >= 5 },
-  { id: 'g19', fi: 'Räjäytä torni lentokoneella', en: 'Blow up a tower with the plane', f: a => a.kind === 'raze' && a.tall && a.plane },
-  { id: 'g8', fi: '20 000 pisteen linja', en: 'A 20,000 point line', f: a => a.kind === 'bank' && a.v >= 20000 },
-];
+
