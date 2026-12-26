@@ -62,7 +62,7 @@ export class Herd {
   // yksi osuma: kohde lentää, pomo ottaa vain osan
   ram(p, x, y, z, dx, dz, T) {
     const w = this.w, now = performance.now(); for (const t of T) { if (t.sub) continue; const r = (t.boss ? t.r + 1.5 : .95), a = t.p.x - x, b = t.p.z - z; if (a * a + b * b > r * r || Math.abs(t.p.y - y - 1) > (t.boss ? 5 : 1.7)) continue; const id = t.boss ? 'b' : t.F; if ((p.hit.get(id) || 0) > now) continue; p.hit.set(id, now + 1100);
-      const v = V(dx, .55 + Math.random() * .35, dz).multiplyScalar(t.boss ? 1 : 1.9); if (t.F) w.bleed(t.p.clone(), v.clone().normalize(), .8); t.hit(t.boss ? 90 : 1000, v, 1); w.snd.hit(120, 40, .18, .6, 1, 700); w.rumble(.4, 80); }
+      const v = V(dx, .55 + Math.random() * .35, dz).multiplyScalar(t.boss ? 1 : 1.9); if (t.F) w.bleed(t.p.clone(), v.clone().normalize(), .8); w.blast = 2; t.hit(t.boss ? 90 : 1000, v, 1); w.blast = 0; w.snd.hit(120, 40, .18, .6, 1, 700); w.rumble(.4, 80); }
   }
   step(dt, play) {
     this.rest = Math.max(0, this.rest - (play ? dt : 0)); if (!play || (!this.L.length && !(this.wait > 0))) return; const w = this.w, inn = w.inn(); if (inn !== this.at.inn) { this.clear(); return; }

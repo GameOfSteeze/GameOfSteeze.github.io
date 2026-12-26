@@ -255,7 +255,7 @@ export function makeSkis(st, shared) {
   }
   const L = .89, N = 56, pos = [], uv = [], idx = []; const flex = [{ value: new THREE.Vector2() }, { value: new THREE.Vector2() }];
   for (let i = 0; i <= N; i++) {
-    const t = i / N * 2 - 1, a = Math.abs(t), z = t * L; let w = .0495 + .0165 * a * a; if (a > .87) w *= Math.sqrt(Math.max(0, 1 - Math.pow((a - .87) / .13, 2.2))) * .985 + .015;
+    const t = i / N * 2 - 1, a = Math.abs(t), z = t * L; let w = .059 + .019 * a * a; if (a > .87) w *= Math.sqrt(Math.max(0, 1 - Math.pow((a - .87) / .13, 2.2))) * .985 + .015;
     const y = Math.pow(Math.max(0, a - .72) / .28, 2) * .125 + .006 * (1 - Math.min(1, a / .7)), th = .013 - .006 * a;
     const r = [[-w, y + th], [w, y + th], [w, y + th], [w, y], [w, y], [-w, y], [-w, y], [-w, y + th]], us = [0, .5, .497, .503, .5, 1, .497, .503]; r.forEach(([x, yy], k) => { pos.push(x, yy, z); uv.push(us[k], 1 - i / N); });
     if (i < N) for (const k of [0, 2, 4, 6]) { const p = i * 8 + k, s = p + 8; idx.push(p, s, p + 1, p + 1, s, s + 1); }
