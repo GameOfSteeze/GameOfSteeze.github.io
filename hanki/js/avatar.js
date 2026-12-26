@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { std, U, isBare } from './shared.js';
 import { boneOrg, LEN, mir } from './body.js';
 import { clamp, smooth, damp } from './util.js';
+import { suitMat, makeKit } from './kit.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), one = V(1, 1, 1);
 // hahmonumeroista naisia
 export const isFem = i => [1, 5, 6, 8].includes(i % 11);
@@ -30,14 +31,16 @@ async function build(ab) {
   // lepoasennon suunnat raajoille
   const at0 = s => B[id[s]].v, dir = (a, b) => at0(b).clone().sub(at0(a)).normalize(), side = s => { const S = s ? 'R ' : 'L ', ua = dir(S + 'UpperArm', S + 'Forearm'), fa = dir(S + 'Forearm', S + 'Hand'), th = dir(S + 'Thigh', S + 'Calf'), ca = dir(S + 'Calf', S + 'Foot'), hd = dir(S + 'Hand', S + 'Finger2'), z = dir(S + 'Finger1', S + 'Finger4'); z.addScaledVector(hd, -z.dot(hd)).normalize(); return { S, ua, fa, th, ca, ah: V().crossVectors(ua, fa).normalize(), lh: V(1, 0, 0), hb: basis(hd, z).invert(), z, lu: at0(S + 'UpperArm').distanceTo(at0(S + 'Forearm')), lf: at0(S + 'Forearm').distanceTo(at0(S + 'Hand')), lt: at0(S + 'Thigh').distanceTo(at0(S + 'Calf')), lc: at0(S + 'Calf').distanceTo(at0(S + 'Foot')) }; };
   const inv = B.map(b => new THREE.Matrix4().makeTranslation(-b.v.x, -b.v.y, -b.v.z)); for (const p of parts) if (p.kind === 'head') { p.g.computeBoundingBox(); top = p.g.boundingBox.max.y; const s = h.name.startsWith('Medical') ? 1 : PK; CUT.uCut.value.set(s, 1.8 - top * s); }
-  return { B, id, M, parts, inv, side: [side(0), side(1)], hip: at0('L Thigh').clone().add(at0('R Thigh')).multiplyScalar(.5), top };
+  // helman korkeus: takin ja housujen raja asujen väreille
+  const A = { name: h.name, hem: at0('Pelvis').y - .045, suit: (army, v) => M['s' + army + v] ||= suitMat(A, tex, Math.abs(B[id['L Hand']].v.x) - .025, army, v),  B, id, M, parts, inv, side: [side(0), side(1)], hip: at0('L Thigh').clone().add(at0('R Thigh')).multiplyScalar(.5), top }; return A;
 }
 const basis = (u, z) => Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(u, V().crossVectors(z, u), z));
 const PK = 1.07, HS = V(1.07, 1.03, 1.04), big = V(PK, PK, PK), HG = mir(boneOrg(9), 0), PG = boneOrg(0), a1 = V(), a2 = V(), a3 = V(), qt = Q();
 export class Avatar {
-  constructor(A, part, army) {
+  constructor(A, part, army, body, v) {
     this.A = A; this.part = part; const g = this.group = new THREE.Group(); this.bones = A.B.map(() => { const b = new THREE.Bone(); b.matrixAutoUpdate = false; return b; }); this.D = A.B.map(() => Q()); this.P = A.B.map(b => b.v.clone()); this.sk = new THREE.Skeleton(this.bones, A.inv); this.t0 = Math.random() * 9; this.jaw = 0; this.smile = 0; this.brow = 0; this.meshes = [];
-    for (const p of A.parts) { if (part && p.kind === 'body') continue; const m = new THREE.SkinnedMesh(p.g, A.M[army && p.kind === 'body' ? 'army' : p.kind]); m.bindMode = 'detached'; m.bind(this.sk, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; m.userData.kind = p.kind; g.add(m); this.meshes.push(m); }
+    for (const p of A.parts) { if (part && p.kind === 'body') continue; const m = new THREE.SkinnedMesh(p.g, body && p.kind === 'body' ? A.suit(army ? 1 : 0, v) : A.M[p.kind]); m.bindMode = 'detached'; m.bind(this.sk, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; m.userData.kind = p.kind; g.add(m); this.meshes.push(m); }
+    if (body) { this.kit = makeKit(A, army, v, body); for (const m of this.kit) { if (m.isSkinnedMesh) { m.bindMode = 'detached'; m.bind(this.sk, new THREE.Matrix4()); } g.add(m); } }
     // rennosti koukussa olevat sormet
     this.curl = []; A.side.forEach((s, k) => { for (let f = 0; f < 5; f++) for (const j of ['', '1', '2']) { const n = A.id[s.S + 'Finger' + f + j]; if (n != null) this.curl.push([n, Q().setFromAxisAngle(f ? s.z : s.z.clone().cross(s.fa).normalize(), (k ? -1 : 1) * (f ? [.2, .34, .24][+j] : 0)), Q().setFromAxisAngle(f ? s.z : s.z.clone().cross(s.fa).normalize(), (k ? -1 : 1) * (f ? [1.05, 1.35, .8][+j] : 0))]); } }); this.cm = new Map(this.curl.map(c => [c[0], c]));
   }
@@ -61,19 +64,20 @@ export class Avatar {
     }
     if (this.helm) { const h = I.Head; body.bones[2].matrixWorld.compose(a1.copy(boneOrg(2)).add(a2.set(0, A.top - 1.8 + .012, .012)).sub(A.B[h].v).applyQuaternion(D[h]).add(P[h]), D[h], HS); }
     this.bones.forEach((b, i) => b.matrixWorld.compose(P[i], D[i], this.part ? big : one));
+    if (this.kit) for (const m of this.kit) { const b = m.userData.b; if (b !== 's') m.matrix.copy(b < 0 ? body.bones[2].matrixWorld : this.bones[b].matrixWorld); m.matrixWorldNeedsUpdate = true; }
   }
   // räpyttely, puhe ja ilme
   face(dt, dead, talk = 0, mood = 0) { const t = U.uTime.value + this.t0, k = t % 3.9, bl = dead ? .75 : k < .16 ? Math.sin(k / .16 * Math.PI) : .06; this.jaw = damp(this.jaw, dead ? .35 : talk > 0 ? Math.max(0, .34 * Math.abs(Math.sin(t * 9.1) * Math.sin(t * 5.3 + 1)) + .1 * Math.sin(t * 17)) : 0, 22, dt); this.smile = damp(this.smile, dead ? 0 : Math.max(0, mood), 4, dt); this.brow = damp(this.brow, dead ? 0 : Math.max(0, -mood), 6, dt); for (const m of this.meshes) { const f = m.morphTargetInfluences; if (f) { f[0] = bl; f[1] = this.jaw; f[2] = this.smile; f[3] = this.brow; } } }
 }
 // Pukee mallin pelihahmon tilalle. part = vain pää (laskuvaatteet jäävät).
-const LAY = (body, part, off, helm) => { const f = o => off ? o.layers.disable(0) : o.layers.enable(0); for (const k in body.mesh) if ((!part || k === 'skin') && !(helm && HELM.includes(k))) f(body.mesh[k]); body.face?.traverse(f); };
+const LAY = (body, part, off, helm) => { const f = o => off ? o.layers.disable(0) : o.layers.enable(0); for (const k in body.mesh) if ((!part || k === 'skin')) f(body.mesh[k]); body.face?.traverse(f); };
 const HELM = ['helmet', 'ears']; let turn = 0;
 // ladataan ajoissa, ettei vanha hahmo vilahda ovella
 export const ready = () => { for (const k of ['sp0', 'sp1']) load(k).catch(() => {}); };
 // ski patrol: punainen asu ja kypärä
-export const patrol = (body, army) => { body.spId ??= 'sp' + turn++ % 2; wear(body, body.spId, false, true, true, army); body.grip = true; };
+export const patrol = (body, army) => { body.spId ??= 'sp' + turn++ % 2; body.kitV ??= Math.floor(Math.random() * 12); wear(body, body.spId, false, true, true, army); body.grip = true; };
 export function wear(body, id, part, hat, helm, army = false) {
   const w = body.avWant = { id, part }; if (body.av && body.av.id === id && body.av.part === part && body.av.army === army) { body.av.hat(hat, body); body.av.group.visible = true; LAY(body, part, true, helm); return; }
-  strip(body); body.avWant = w; load(id).then(A => { if (body.avWant !== w) return; const a = body.av = new Avatar(A, part, army); a.army = army; a.id = id; a.helm = helm; a.hat(hat, body); if (body.lastF) a.pose(body.lastF, body.grip, body); body.group.add(a.group); LAY(body, part, true, helm); }).catch(() => {});
+  strip(body); body.avWant = w; load(id).then(A => { if (body.avWant !== w) return; const a = body.av = new Avatar(A, part, army, helm ? body : null, body.kitV); a.army = army; a.id = id; a.helm = helm; a.hat(hat, body); if (body.lastF) a.pose(body.lastF, body.grip, body); body.group.add(a.group); LAY(body, part, true, helm); }).catch(e => console.warn('avatar', e.stack));
 }
 export function strip(body) { body.avWant = null; body.grip = false; if (!body.av) return; for (const k of ['beanie', 'bucket']) { const m = body.mesh[k]; if (m.geometry.userData.src) m.geometry = m.geometry.userData.src; } LAY(body, false, false); body.av.group.removeFromParent(); body.av.sk.dispose(); body.av = null; }

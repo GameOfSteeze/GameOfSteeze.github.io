@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { std, U } from './shared.js';
 import { surf, skin, cone, smin, ell, crease, REST as R, boneOrg, pat } from './body.js';
 import { smooth, noise, lerp, clamp } from './util.js';
-import { wear, strip } from './avatar.js';
+import { wear, strip, isFem } from './avatar.js';
 
 const S = (y, x = 0, z = 0) => new THREE.Vector3(x, y, z), smax = (a, b, k) => -smin(-a, -b, k), sph = (x, y, z, r) => Math.sqrt(x * x + y * y + z * z) - r;
 const EY = 1.6435, EX = .0315, EZ = -.0745, ER = .0122;
@@ -154,11 +154,11 @@ const topM = (u, kind) => std({ roughness: kind === 'f' ? .92 : .96 }, { ...vP, 
   fNormal: kind === 'k' ? '{ float ax = abs(vR.x), al = (ax - .185) * .707 - (vR.y - 1.405) * .707; vec2 q = ax > .14 && al > 0. ? vec2(vR.z * 1.2, al) : vec2(atan(vR.x, -vR.z) * .15, vR.y); float a = sin(q.x * 942.) * .5, b = sin(q.y * 754.) * .5; float f = 1. - smoothstep(.4, 1.6, fwidth(q.x * 150.) + fwidth(q.y * 120.)); normal = normalize(normal + (viewMatrix * vec4(a, b, a, 0.)).xyz * .3 * f); }' : '{ vec2 a = texture2D(uNoise, vec2(vR.x + vR.z, vR.y) * 7.).gb - .5; normal = normalize(normal + (viewMatrix * vec4(a.x, a.y, 0., 0.)).xyz * .3); }', fEmis: 'totalEmissiveRadiance += diffuseColor.rgb * .03;' });
 const denimM = c => std({ color: c, roughness: .9 }, { ...vP, key: 'denim', fHead: 'varying vec3 vR;', fColor: '{ float ax = abs(vR.x); float tw = texture2D(uNoise, vec2((vR.x + vR.z) * 60. + vR.y * 60., (vR.y - vR.x) * 9.)).a, n = texture2D(uNoise, vR.xy * 1.8 + vR.z).r; float worn = smoothstep(.16, .02, abs(vR.y - .68)) * smoothstep(.02, -.06, vR.z) * .5 + smoothstep(.07, .0, abs(vR.y - .5)) * smoothstep(0., -.05, vR.z) * .4 + smoothstep(.1, .05, vR.y) * .3; diffuseColor.rgb *= .62 + .4 * tw + .32 * n; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 2.1 + .03, worn); float sm = smoothstep(.0028, .001, abs(vR.z - .002)) * step(.15, ax); float hem = smoothstep(.002, .0008, abs(vR.y - .073)); diffuseColor.rgb *= 1. - .55 * sm; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42, .26, .1), clamp(hem + smoothstep(.0016, .0006, abs(abs(vR.z - .002) - .006)) * step(.15, ax), 0., 1.) * .5); }', fEmis: 'totalEmissiveRadiance += diffuseColor.rgb * .03;' });
 
-const HEADGEAR = ['lens', 'frame', 'strap', 'strap2', 'helmet', 'ears', 'buff', 'bala'];
+const HEADGEAR = ['lens', 'frame', 'strap', 'strap2', 'helmet', 'ears', 'buff', 'bala', 'hood'];
 // Pukee laskijan rungolle kasvot, hiukset ja kädet. civil = myös arkivaatteet.
 export function faceOn(body, seed = 0, on = true, civil = false) {
   const m = body.mesh, P = FOLK[seed % FOLK.length]; let f = body.face; const orig = body.orig ||= { skin: m.skin.geometry, skinM: m.skin.material, glove: m.glove.geometry, gloveM: m.glove.material, jacketM: m.jacket.material, pantsM: m.pants.material, boot: m.boot.geometry, bootM: m.boot.material };
-  if (!on) { strip(body); if (!f) return; f.visible = false; m.skin.geometry = orig.skin; m.skin.material = orig.skinM; m.glove.geometry = orig.glove; m.glove.material = orig.gloveM; for (const k of ['lens', 'frame', 'buff']) m[k].visible = true; return; }
+  if (!on) { body.skin.value.set('#c98f6e'); strip(body); if (!f) return; f.visible = false; m.skin.geometry = orig.skin; m.skin.material = orig.skinM; m.glove.geometry = orig.glove; m.glove.material = orig.gloveM; for (const k of ['lens', 'frame', 'buff']) m[k].visible = true; return; }
   if (f && (f.seed !== seed || f.hat !== (m.beanie.visible || m.bucket.visible))) { f.removeFromParent(); f = null; }
   if (!f) {
     f = body.face = new THREE.Group(); f.seed = seed; f.hat = m.beanie.visible || m.bucket.visible; f.matrixAutoUpdate = false; const c = x => ({ value: new THREE.Color(x) }), u = f.u = { uHair: c(HAIR[P.hc]), uLip: c(new THREE.Color(P.sk).multiply(new THREE.Color(P.mk ? '#e8807c' : '#dd9a90')).getStyle()), uStub: { value: P.st || 0 }, uBrow: { value: P.br }, uMake: { value: P.mk || 0 }, uAge: { value: Math.max(FACES[P.f].age, P.tired ? 1.5 : 0) }, uIris: c(P.ey), uSkin: c(P.sk), uBlink: { value: 0 }, uGaze: { value: new THREE.Vector2() }, uLong: { value: P.h === 'pitka' ? 1 : 0 } };
@@ -166,7 +166,7 @@ export function faceOn(body, seed = 0, on = true, civil = false) {
     const hat0 = m.beanie.visible || m.bucket.visible; for (const k of [hat0 && P.h !== 'pitka' ? 'siili' : P.h, ...(P.bd ? ['parta'] : [])]) { const g = hair(k, P.f), L = [0]; { const o = add(lock(k, P.f), lockM(u), false); if (k !== 'parta') f.hair.push(o); o.scale.x = FACES[P.f].w; } for (const s of L) { const o = add(g, hairM(k === 'parta' ? { ...u, uLong: { value: 0 } } : u, s), !s); if (k !== 'parta') f.hair.push(o); o.scale.x = FACES[P.f].w; } }
     body.group.add(f); f.inv = new THREE.Matrix4().makeTranslation(...boneOrg(2).toArray()).invert(); f.t0 = Math.random() * 9;
   }
-  f.visible = true; m.skin.geometry = head(P.f); m.skin.material = f.skinM; m.glove.geometry = get('hand'); m.glove.material = f.handM; for (const k of HEADGEAR) m[k].visible = false;
+  f.visible = true; body.skin.value.set(P.sk); body.top.value = isFem(seed) ? 1 : 0; m.skin.geometry = head(P.f); m.skin.material = f.skinM; m.glove.geometry = get('hand'); m.glove.material = f.handM; for (const k of HEADGEAR) m[k].visible = false;
   if (civil) { const T = P.top; ['cA', 'cB', 'cC'].forEach((k, i) => body.cols[k].value.set(T[2 + i])); m.jacket.geometry = get('shirt' + T[0]); m.jacket.material = topM(body.cols, T[5]); m.pants.geometry = get('jeans'); m.pants.material = denimM(P.jean); m.boot.geometry = get('shoe'); m.boot.material = std({ color: P.h === 'pitka' ? '#5a3a22' : '#26211d', roughness: .6 }, { key: 'pl0' }); }
   wear(body, 'g' + seed % FOLK.length, !civil, !civil && (m.beanie.visible || m.bucket.visible));
 }
