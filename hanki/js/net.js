@@ -52,7 +52,7 @@ export class Net {
     let room; try { room = lib.joinRoom(cfg, open ? 'avoin-' + n : 'huone-' + code); } catch (e) { console.warn(e); this.fail('neterr'); return; } this.room = room; const live = () => run === this.run;
     const pose = room.makeAction('p'), info = room.makeAction('i'); this.pose = pose; this.info = info; const safe = p => p?.catch?.(() => { /* yhteys katkesi kesken lähetyksen */ });
     this.tell = target => safe(info.send(this.card(), target ? { target } : undefined));
-    const bump = this.bump = room.makeAction('h'); bump.onMessage((m, { peerId }) => { const p = live() && this.peers.get(peerId); if (p) this.h.hit(p); });
+    const bump = this.bump = room.makeAction('h'); bump.onMessage((m, { peerId }) => { const p = live() && this.peers.get(peerId); if (p) this.h.hit(p, m === 2 ? 2 : 1); });
     room.onPeerJoin(({ peerId }) => { if (!live()) return; if (!this.peers.has(peerId)) this.peers.set(peerId, new Peer(peerId)); this.tell(peerId); this.h.change(); });
     room.onPeerLeave(({ peerId }) => { if (!live()) return; const p = this.peers.get(peerId); if (!p) return; this.peers.delete(peerId); this.h.left(p); this.h.change(); });
     pose.onMessage((b, { peerId }) => { const p = live() && this.peers.get(peerId), u = p && unpack(b); if (u) p.push(u, performance.now()); });
@@ -67,7 +67,7 @@ export class Net {
   update(me) { this.me = me; if (this.room) this.tell(); }
   // Huoneen pisteet kertyvät koko ajan: jokainen temppu heti, linjan kerroin kun linja päättyy. Kaatuminen tai hissi ei nollaa.
   fell() { this.line = 0; }
-  hit(p) { this.bump?.send(1, { target: p.id })?.catch?.(() => 0); }
+  hit(p, k = 1) { this.bump?.send(k, { target: p.id })?.catch?.(() => 0); }
   scored(trick, pts, bank) { if (trick) { this.trick = trick; this.count++; } if (bank) { this.best += Math.max(0, pts - this.line); this.line = 0; } else { this.best += pts || 0; this.line += pts || 0; } if (this.room) this.tell(); this.h.change(); }
   // oma asento muille: liikkeessä 15 kertaa sekunnissa, paikallaan harvemmin
   send(f, now, flags, fx, moving, s) { if (!this.pose || !this.peers.size || now - this.sendT < (moving ? 64 : 240)) return; this.sendT = now; this.pose.send(pack(f, now, flags, fx, s)).catch(() => { /* vastaanottaja ehti lähteä */ }); }

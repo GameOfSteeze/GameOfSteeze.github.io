@@ -4,7 +4,7 @@ import { MAPS } from './maps.js';
 
 export let LEN = 1480;              // rinteen pituus metreinä
 export const HALF = 24;             // tampatun alueen puolikas
-export let LODGE = null;
+export let LODGE = null, SHOP = null;
 export let LIFTX = HALF + 19;        // tuolihissin linja rinteen vieressä
 export const LAMP_GAP = 72;         // valopylväiden väli
 export let MAP = MAPS[0], SEA = -1e4;
@@ -183,8 +183,20 @@ export function height(x, d) {
   const b = bins.get(Math.floor(d / BIN));
   if (b) for (const q of b) { const v = featH(q, x, d); if (v > f) f = v; }
   const o = smooth(HALF - 2, HALF + 10, lat(x, d));
+  if (d > LEN + 2 && d < LEN + 46 && LODGE) h += guide(x, d);
   if (o > 0 && Math.abs(x) < 260) h += o * (.42 * noise(x / 9, d / 12) + .05 * noise(x / 3.2, d / 4));
   return h + f;
+}
+// Maalin jälkeen lumiharjanne jakaa rinteen: suoraan hissille, sivulle mökin ovelle
+function guide(x, d) {
+  const s = LODGE.s, u = (x - cx(d)) * s, a = d - LEN, c = 7.4 - 1.2 * smooth(4, 26, a), w = 2.1, r = Math.max(0, 1 - Math.abs(u - c) / w), k = smooth(4, 13, a) * smooth(37, 31, a);
+  const end = Math.max(0, 1 - Math.abs(a - 33.5) / 2.6) * smooth(c - .5, c + 1.5, u) * smooth(23, 19, u);
+  return 1.7 * Math.max(r * r * (3 - 2 * r) * k, end * end * (3 - 2 * end));
+}
+// Asekauppa piiloutuu rinteen reunan taakse sinne, missä on eniten tilaa
+function hideShop() {
+  let best = null, bs = -1; for (let d = LEN * .4; d < LEN * .64; d += 3) for (const s of [-1, 1]) { const x = cx(d) + s * (hw(d) + 8.5); if (Math.abs(height(x, d) - height(x - s * 8, d)) > 3.2 || tunnels.some(t => d > t.d - 12 && d < t.d + t.L + 12)) continue; let m = 14; for (const o of obstacles) m = Math.min(m, Math.hypot(o.x - x, o.d - d) - o.r); for (const f of features) if (d > f.d0 - 6 && d < f.end + 4) m = Math.min(m, Math.abs(f.x - x) - (f.w || 6) / 2); for (const r of rails) if (Math.abs(r.d - d) < 20) m = Math.min(m, Math.abs(r.x - x)); m -= Math.abs(d / LEN - .52) * 6; if (m > bs) { bs = m; best = { x, d, s }; } }
+  return best || { x: cx(LEN / 2) + hw(LEN / 2) + 8, d: LEN / 2, s: 1 };
 }
 export function onFeature(x, d) { const b = bins.get(Math.floor(d / BIN)); let v = 0; if (b) for (const q of b) v = Math.max(v, featH(q, x, d)); return v; }
 export function normal(x, d, out, e = .14) {
@@ -223,7 +235,7 @@ export function loadMap(id) {
     for (let i = 1; i < r.pts.length; i++) { const a = r.pts[i - 1], b = r.pts[i]; r.s.push(r.s[i - 1] + Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z)); }
     r.len = r.s.at(-1); r.d1 = r.d + r.raw.at(-1)[0];
   }
-  setTunnels(); grow();
+  setTunnels(); grow(); SHOP = hideShop();
   for (let i = 0; 36 + i * LAMP_GAP < LEN + 30; i++) lamps.push({ x: wx((i % 2 ? 1 : -1) * (HALF - .5), 36 + i * LAMP_GAP), d: 36 + i * LAMP_GAP, side: i % 2 ? 1 : -1 });
 }
 loadMap(globalThis.process?.env?.MAP || 'kaira');

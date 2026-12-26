@@ -203,7 +203,13 @@ export function drawSki(ctx, w, h, st, side = 0) {
   ctx.fillStyle = st[1]; ctx.fillRect(half, 0, half, h); ctx.save(); ctx.beginPath(); ctx.rect(half, 0, half, h); ctx.clip(); ctx.fillStyle = st[2]; ctx.fillRect(half, h * .42, half, h * .16); word(half * 1.5, h * .24, half * .92, st[2] === st[1] ? st[0] : st[2], -Math.PI / 2); word(half * 1.5, h * .76, half * .92, st[2] === st[1] ? st[0] : st[2], -Math.PI / 2); ctx.restore();
   for (let i = 0; i < 60; i++) { ctx.fillStyle = `rgba(255,255,255,${Math.random() * .1})`; ctx.fillRect(Math.random() * w, Math.random() * h, 1, Math.random() * 60); }
 }
-export function makeSkis(st) {
+const skiTex = new Map(), SK = f => ({ key: 'ski', uniforms: { uFlex: f }, vHead: 'uniform vec2 uFlex;', vPos: 'float zz = max(abs(position.z) - .14, 0.); transformed.y += zz * zz * (position.z < 0. ? uFlex.x : uFlex.y);' });
+export function makeSkis(st, shared) {
+  if (shared) { // muilla laskijoilla sama geometria ja kuvat, vain taipuminen on oma
+    const get = s => { const k = JSON.stringify(s); let v = skiTex.get(k); if (!v) { const cv = [0, 1].map(i => { const c = document.createElement('canvas'); c.width = 160; c.height = 960; const x = c.getContext('2d'); x.scale(.5, .5); drawSki(x, 320, 1920, s, i); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }); skiTex.set(k, v = cv); } return v; };
+    const base = makeSkis.base ||= makeSkis(st), flex = [{ value: new THREE.Vector2() }, { value: new THREE.Vector2() }], T = get(st); const skis = base.skis.map((s, i) => { const o = new THREE.Group(); s.children.forEach((c, k) => { const m = new THREE.Mesh(c.geometry, k ? c.material : std({ map: T[i], roughness: .3, side: THREE.DoubleSide }, SK(flex[i]))); m.position.copy(c.position); m.castShadow = true; o.add(m); }); return o; });
+    return { skis, poles: base.poles.map(p => p.clone()), flex, shared: true, paint: s => { get(s).forEach((t, i) => { skis[i].children[0].material.map = t; }); } };
+  }
   const L = .89, N = 56, pos = [], uv = [], idx = []; const flex = [{ value: new THREE.Vector2() }, { value: new THREE.Vector2() }];
   for (let i = 0; i <= N; i++) {
     const t = i / N * 2 - 1, a = Math.abs(t), z = t * L; let w = .0495 + .0165 * a * a; if (a > .87) w *= Math.sqrt(Math.max(0, 1 - Math.pow((a - .87) / .13, 2.2))) * .985 + .015;
@@ -216,7 +222,7 @@ export function makeSkis(st) {
   const paint = s => { cvs.forEach((c, k) => { drawSki(c.getContext('2d'), 320, 1920, s, k); texs[k].needsUpdate = true; }); }; paint(st);
   const dark = std({ color: '#191b1e', roughness: .4, metalness: .3 }, { key: 'pl2' }), out = [];
   for (let k = 0; k < 2; k++) {
-    const o = new THREE.Group(), m = new THREE.Mesh(g, std({ map: texs[k], roughness: .3, side: THREE.DoubleSide }, { key: 'ski', uniforms: { uFlex: flex[k] }, vHead: 'uniform vec2 uFlex;', vPos: 'float zz = max(abs(position.z) - .14, 0.); transformed.y += zz * zz * (position.z < 0. ? uFlex.x : uFlex.y);' })); m.castShadow = true; o.add(m);
+    const o = new THREE.Group(), m = new THREE.Mesh(g, std({ map: texs[k], roughness: .3, side: THREE.DoubleSide }, SK(flex[k]))); m.castShadow = true; o.add(m);
     for (const [z, l, h, w] of [[-.17, .07, .035, .062], [.17, .085, .05, .055], [0, .3, .012, .05]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), dark); b.position.set(0, .013 + h / 2, z); b.castShadow = true; o.add(b); }
     out.push(o);
   }

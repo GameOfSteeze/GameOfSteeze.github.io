@@ -19,7 +19,6 @@ export function makeLift({ mesh, inst, steel, black, snowCap, upd, nightE, shade
   const kind = ride.kind = KINDS[W.MAP.id] || 'tuoli', Y = W.height, X = W.LIFTX, top = 14, bot = W.LEN + 20, red = std({ color: RED, roughness: .35, metalness: .25 }, { key: 'st', fEmis: nightE + shade });
   const glass = std({ color: '#9fb6c4', roughness: .04, metalness: 0, transparent: true, opacity: .2, envMapIntensity: 1.4, side: THREE.DoubleSide, depthWrite: false }, { key: 'pl4' }), warm = std({ color: '#2a2118', emissive: '#ffd9a0', roughness: .4 }, { key: 'lamp' }); upd.push(() => { warm.emissiveIntensity = lerp(.3, 2.6, U.uNight.value); });
   ride.on = false; ride.s = 0; ride.off = 0; ride.skis = true; ride.sit = 0;
-  board(sign('HISSI YLÖS', 1024, 150, '#17181a', '#ffffff', 104), 0, W.LEN + GATE, 17, 2.4, 4.4);
   // asemat: katos, kone ja portaat
   const station = (x, d, y, w, l, h) => { const p = [], r = [], s = []; for (const a of [-1, 1]) for (const b of [-1, 1]) p.push(cyl(.16, .16, h + 1.5, x + a * w / 2, y + h / 2 - .75, -d + b * l / 2, 12)); r.push(box(w + 1.6, .5, l + 1.6, x, y + h + .1, -d), box(w * .5, 1.5, l * .7, x, y + h + 1, -d)); s.push(box(w + 1.5, .34, l + 1.5, x, y + h + .5, -d), box(w * .5, .3, l * .7, x, y + h + 1.88, -d)); mesh(mergeGeo(p), black); mesh(mergeGeo(r), red); mesh(mergeGeo(s), snowCap); mesh(box(w * .7, .08, .14, x, y + h - .2, -d - l / 2 - .2), warm, false); };
   // vaunun kori: lattia, katto, punainen helma ja ikkunakehys

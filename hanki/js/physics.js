@@ -253,8 +253,8 @@ export class Rider {
   land(u, head) {
     const n = W.normal(this.pos.x, -this.pos.z, new V3(), .3), v = this.vel, vn = -v.dot(n), tilt = Math.acos(clamp(u.dot(n), -1, 1)), e = this.slipAngle(this.fwd, v), sp = v.len();
     const small = this.airT < .28;
-    if (!small && (head || tilt > .95 || (Math.abs(e) > 1.05 && sp > 6) || vn > 27)) { this.crash(tilt > .95 || head ? 'asento' : vn > 27 ? 'liian kova' : 'poikittain'); return; }
-    const q = clamp(1 - Math.max(0, tilt - .22) * 1.1 - Math.max(0, Math.abs(e) - .2) * 1.1 - Math.max(0, vn - 17) * .08);
+    if (!small && !this.flow && (head || tilt > .95 || (Math.abs(e) > 1.05 && sp > 6) || vn > 27)) { this.crash(tilt > .95 || head ? 'asento' : vn > 27 ? 'liian kova' : 'poikittain'); return; }
+    const q = this.flow ? 1 : clamp(1 - Math.max(0, tilt - .22) * 1.1 - Math.max(0, Math.abs(e) - .2) * 1.1 - Math.max(0, vn - 17) * .08);
     this.mode = 'ground'; this.pos.y = W.height(this.pos.x, -this.pos.z);
     const f = this.fwd; this.yaw = Math.atan2(-f.x, -f.z); this.yawRate = 0; v.add(n, vn);
     this.compV += clamp(vn, 0, 9) * 1.5; this.edge = clamp(e * .6, -.5, .5); this.wind = 0; this.landT = 0; this.landVn = vn; this.grab = null; this.load = 0; this.loading = false;

@@ -34,7 +34,7 @@ export class RailRun {
 export class Line {
   constructor() { this.best = 0; this.total = 0; this.reset(); }
   reset() { this.pts = 0; this.n = 0; this.t = 0; this.items = []; this.hist = []; }
-  add(name, pts, key, q = 1) { const rep = this.hist.filter(k => k === key).length; this.hist.push(key); if (this.hist.length > 8) this.hist.shift(); const v = Math.round(pts * Math.max(.35, Math.pow(.7, rep)) * lerp(.55, 1.12, q) / 10) * 10; if (!rep) this.n++; this.pts += v; this.items.push(name); this.t = 8; return v; }
+  add(name, pts, key, q = 1) { const rep = this.hist.filter(k => k === key).length; this.hist.push(key); if (this.hist.length > 8) this.hist.shift(); const v = Math.round((this.boost || 1) * pts * Math.max(.35, Math.pow(.7, rep)) * lerp(.55, 1.12, q) / 10) * 10; if (!rep) this.n++; this.pts += v; this.items.push(name); this.t = 8; return v; }
   get mult() { return 1 + Math.max(0, this.n - 1) * .25; }
   get value() { return Math.round(this.pts * this.mult / 10) * 10; }
   tick(dt, busy) { if (!this.pts) return 0; if (!busy) this.t -= dt; if (this.t > 0) return 0; return this.bank(); }
@@ -53,6 +53,6 @@ export const GOALS = [
   { id: 'g12', fi: 'Laskeudu joka mapin isoin hyppyri', en: 'Land the biggest jump on every map', f: a => a.kind === 'xl' && a.n >= 7 },
   { id: 'g13', fi: 'Tee Nose tai Tail Butter 360', en: 'Do a Nose or Tail Butter 360', f: a => (a.kind === 'butter' || a.butter) && a.rot >= 360 },
   { id: 'g7', fi: 'Kolme reiliä samaan linjaan', en: 'Three rails in one line', f: a => a.kind === 'rail' && a.rails >= 3 },
-  { id: 'g14', fi: 'Syö kaikki kolme annosta ravintolassa', en: 'Eat all three dishes at the restaurant', f: a => a.kind === 'ate' && a.n >= 3 },
+  { id: 'g14', fi: 'Syö kolme eri annosta ravintoloissa', en: 'Eat three different dishes at the restaurants', f: a => a.kind === 'ate' && a.n >= 3 },
   { id: 'g8', fi: '20 000 pisteen linja', en: 'A 20,000 point line', f: a => a.kind === 'bank' && a.v >= 20000 },
 ];
