@@ -79,7 +79,7 @@ const BARE = {
   key: 'snowB', vHead: SNOW_F.vHead, vPos: SNOW_F.vPos,
   fHead: SNOW_F.fHead.replace('int j = -2; j <= 2', 'int j = -1; j <= 1'),
   fColor: `{ vec3 wn = normalize(vWN); float dist = length(vWP - cameraPosition); float nz = texture2D(uNoise, vWP.xz * .011).r; vec4 a = texture2D(uNoise, vWP.xz * .19); float loose = 1. - vAux.x, near = 1. - smoothstep(40., 200., dist);
-    gRock = 0.; vec3 rock = vec3(0.), rn = vec3(0.); if (vAux.x < .995 || abs(vAux.z) > .001) { float rh, rt, rs, r2; rn = triN(uRock, vWP, wn, dist < 90. ? .11 : .021, rh, rt); triN(uRock, vWP, wn, .006, rs, r2); float steep = 1. - wn.y, th = .31 - (rs - .5) * .6 + (nz - .5) * .25;
+    gRock = 0.; vec3 rock = vec3(0.), rn = vec3(0.); if (vAux.x < .995 || abs(vAux.z) > .001) { float rh, rt, rs, r2; rn = triN(uRock, vWP, wn, dist < 90. ? .11 : .021, rh, rt); vec4 bn = texture2D(uNoise, vec2(vWP.x + vWP.z * .6, vWP.y * 1.3 + vWP.z * .4) * .017); rs = .5 + (bn.r - .5) * .8; r2 = bn.r; float steep = 1. - wn.y, th = .31 - (rs - .5) * .6 + (nz - .5) * .25;
       gRock = smoothstep(th, th + .06, steep) * loose * smoothstep(${W.HALF + 5}., ${W.HALF + 18}., abs(vAux.w) + max(0., -vWP.z - 1540.) + max(0., vWP.z)); gRock = max(gRock, smoothstep(.25, .6, -vAux.z + (nz - .5) * .5) * smoothstep(.14, .3, steep));
       rock = mix(uRkA * 8., uRkB * 3.6, clamp(mix(rt, r2, .5) * 1.1, 0., 1.)) * (.25 + 1.1 * rh) * (vAux.z < -.02 ? mix(1., .3, min(1., -vAux.z)) : 1.); }
     vec3 n = wn; n.xz -= (a.gb - .5) * mix(.1, .34, loose) * near; float px = vAux.w + (a.r - .5) * .05, fd = (1. - smoothstep(10., 45., dist)) * vAux.x, gf = (1. - smoothstep(60., 220., dist)) * vAux.x; n.x -= cos(px * 26.2) * .3 * fd + cos(px * 6.98) * .04 * gf;

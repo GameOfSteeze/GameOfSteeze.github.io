@@ -4,6 +4,7 @@ import * as W from './world.js';
 import { std, canvasTex, U } from './shared.js';
 import { makeHouses } from './houses.js';
 import { RED } from './park.js';
+import { buildSites } from './sites.js';
 import { makeCaves } from './caves.js';
 import { rng, noise, lerp, clamp } from './util.js';
 
@@ -33,7 +34,7 @@ export function makeScenery(ctx) {
       const m = std({ map, emissiveMap: lit, emissive: '#ffffff', roughness: .85 }, { key: 'fac', fEmis: nightE + shade }); upd.push(() => { m.emissiveIntensity = U.uNight.value ? 1.5 : .05; }); return m; };
     const mats = [facade('#85878a', 1, 3), facade('#74463a', 0, 4), facade('#a99c84', 1, 5), facade('#5f6b70', 0, 7)], geo = mats.map(() => []), caps = [], roofs = [];
     const tower = (x, d, w, l, h, k) => { const y = Math.min(Y(x - w / 2, d + l / 2), Y(x + w / 2, d + l / 2)) - 2, g = new THREE.BoxGeometry(w, h, l), uv = g.attributes.uv, S = 24; for (let f = 0; f < 6; f++) for (let i = 0; i < 4; i++) { const j = f * 4 + i, a = f < 2 ? l : w; if (f === 2 || f === 3) uv.setXY(j, 0, .001); else uv.setXY(j, Math.round(a / 3) * 3 * uv.getX(j) / S, h * uv.getY(j) / S); } geo[k].push(g.translate(x, y + h / 2, -d)); caps.push(box(w + .5, .55, l + .5, x, y + h + .2, -d)); if (R() < .7) roofs.push(box(3 + R() * 3, 2.6, 3 + R() * 3, x + (R() - .5) * w * .5, y + h + 1.6, -d + (R() - .5) * l * .5));
-      if (R() < .4) roofs.push(cyl(.05, .05, 6, x + w * .3, y + h + 3, -d, 5)); if (Math.abs(x) < 120) W.addObstacle({ x, d, y, hw: w / 2 + .1, hl: l / 2 + .1, h }); };
+      if (R() < .4) roofs.push(cyl(.05, .05, 6, x + w * .3, y + h + 3, -d, 5)); if (Math.abs(x) < 215) W.addObstacle({ x, d, y, hw: w / 2 + .1, hl: l / 2 + .1, h }); };
     const edge = (s, a, b) => { let e = -1e9; for (let d = a; d <= b; d += 3) e = Math.max(e, s * W.cx(d) + W.hw(d)); return s * e; };
     for (const s of [-1, 1]) { let d = -30; while (d < W.LEN + 90) { const l = 20 + R() * 16, gap = 7 + R() * 9; const k = (R() * 5) | 0; const e = edge(s, d, d + l); if (!busy(e + s * 18, d + l / 2, 14)) H.block(e + s * (17 + R() * 2.5), d + l / 2, 14, l, 4 + (R() * 5 | 0), ['brick', 'panel', 'plaster', 'brick', 'plaster'][k], ['#7a3b2c', '#8f9294', '#b9a27c', '#5b3a33', '#a8b0ac'][k], R() < .5); d += l + gap; } d = -60; while (d < W.LEN + 160) { const l = 18 + R() * 22; const e = edge(s, d, d + l) + s * (44 + R() * 8); if (!busy(e, d + l / 2, 14)) tower(e, d + l / 2, 18, l, 24 + (R() * 13 | 0) * 3, (R() * 4) | 0); d += l + 10 + R() * 14; } }
     for (const m of ctx.marks) m.top = H.block(m.x, m.d, 26, 22, 17, 'brick', '#54332c', false).top;
@@ -85,6 +86,7 @@ export function makeScenery(ctx) {
     const L = []; for (let i = 0; i < 46; i++) { const e = i % 2 ? 1 : -1, d = i < 24 ? W.LEN - 60 + R() * 110 : i < 38 ? MD(270) + R() * 180 : MD(640) + R() * 120, x = X(e * (W.HALF + 9 + R() * 40), d); if (busy(x, d, 8)) continue; if (Y(x, d) < W.SEA + 2 || Math.abs(x - W.LIFTX) < 12 || L.some(h => Math.hypot(h[0] - x, h[1] - d) < 14)) continue; L.push([x, d]); H.chalet(x, d, 6 + R() * 1.5, 7.5 + R() * 2.5, R() < .3 ? 2 : 1, e * 1.2 + R() * .8, 'plank', ['#98281c', '#98281c', '#a8741f', '#e2ddd2', '#3d5560'][(R() * 5) | 0], { corner: 1, trim: '#d9d5cb' }); }
     const hull = [], cabin = [], mast = []; for (const [x, d, r] of [[330, 900, .6], [-420, 700, 2.1], [250, 1720, 1.2], [-160, 1850, -.5], [60, 2000, .2], [560, 1500, 2.6]]) { const put = g => g.rotateY(r).translate(x, W.SEA, -d), s = new THREE.Shape(); s.moveTo(-1.9, -6); s.lineTo(1.9, -6); s.quadraticCurveTo(2.4, 2, 0, 7); s.quadraticCurveTo(-2.4, 2, -1.9, -6); hull.push(put(new THREE.ExtrudeGeometry(s, { depth: 2, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, -.4, 0))); cabin.push(put(box(2.4, 2.2, 3, 0, 2.6, 2.6))); mast.push(put(cyl(.06, .08, 6, 0, 4.6, -1, 6)), put(box(.08, .08, 4, 0, 6.4, -1))); } flush(hull, steel('#23485a', .5, .1), false); flush(cabin, steel('#e6e0d2', .7, 0), false); flush(mast, black, false);
   }
+  buildSites(ctx, H);
   makeCaves({ ...ctx, H });
   H.flush();
 }

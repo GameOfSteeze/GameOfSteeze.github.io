@@ -5,6 +5,7 @@ import { std, canvasTex, U, ROCK_FN } from './shared.js';
 import { makeScenery } from './scenery.js';
 import { makePark, RED } from './park.js';
 import { marks, makeLandmarks } from './landmarks.js';
+import { sites } from './sites.js';
 import { LOGO } from './logo.js';
 import { rng, noise, ridged, fbm, clamp, lerp, smooth } from './util.js';
 
@@ -58,7 +59,7 @@ const LAMP = `vec3 lp = vec3(0.); { float d = -vWP.z, i = clamp(floor((d - 36.) 
 
 export const ctx0 = { all: false };   // kartta näyttää koko rinteen kerralla
 export function makeProps(scene, renderer, q) {
-  U.uLX.value.fill(1e4); W.lamps.forEach((l, i) => { U.uLX.value[i] = l.x - l.side * 2.5; }); const MK = marks(), busy = (x, d, m = 0) => (Math.abs(x - W.SHOP.x) < 6 + m && Math.abs(d - W.SHOP.d) < 6 + m) || MK.some(k => Math.abs(x - k.x) < k.w + m && d > k.d - k.a - m && d < k.d + k.b + m);
+  U.uLX.value.fill(1e4); W.lamps.forEach((l, i) => { U.uLX.value[i] = l.x - l.side * 2.5; }); const MK = marks(), ST = sites(MK), busy = (x, d, m = 0) => (Math.abs(x - W.SHOP.x) < 6 + m && Math.abs(d - W.SHOP.d) < 6 + m) || MK.some(k => Math.abs(x - k.x) < k.w + m && d > k.d - k.a - m && d < k.d + k.b + m) || ST.some(k => Math.abs(x - k.x) < 8 + m && Math.abs(d - k.d) < 8 + m);
   crisp(q.low && !q.soft); const C = W.MAP.look, group = new THREE.Group(); scene.add(group); const upd = []; U.uFill.value = C.city ? .055 : C.stadium ? .2 : 0; U.uRkA.value.set(C.rock[0]); U.uRkB.value.set(C.rock[1]); const R = rng(2024), dummy = new THREE.Object3D();
   const nightE = `if (uNight > .01) { ${LAMP} totalEmissiveRadiance += diffuseColor.rgb * lp * uNight * .55; }`, shade = 'totalEmissiveRadiance += diffuseColor.rgb * uShade * .07 * (1. - uNight);';
   const steel = (c, r = .5, m = .4) => std({ color: c, roughness: r, metalness: m }, { key: 'st', fEmis: nightE + shade });
@@ -131,7 +132,7 @@ export function makeProps(scene, renderer, q) {
   if (W.MAP.id === 'kaira') board(sign('LOOJIS XL', 768, 160, '#17181a', '#ffffff', 120), -17, W.MAP.D(687), 5, 1.1, 1, .3);
   board(sign('MAALI', 1024, 150, '#c80d15', '#ffffff', 120), 0, W.LEN - 26, 18, 2.2, 5);
   { const y = d => W.height(18, d); const L = []; for (const d of [6, 9.5]) { L.push(box(1.9, .07, .75, 19, y(d) + .75, -d), box(1.9, .06, .28, 19, y(d) + .45, -d - .7), box(1.9, .06, .28, 19, y(d) + .45, -d + .7), box(.08, .75, 1.3, 18.3, y(d) + .36, -d), box(.08, .75, 1.3, 19.7, y(d) + .36, -d)); W.addObstacle({ x: 19, d, y: y(d), r: 1, h: 1 }); } mesh(mergeGeo(L), wood); }
-  makeScenery({ C, group, mesh, inst, scatter, steel, black, wood, snowCap, upd, nightE, shade, q, mergeGeo, box, cyl, rockGeo, birch, sign, board, logo, busy, marks: MK, AS: park.AS });
+  makeScenery({ C, group, mesh, inst, scatter, steel, black, wood, snowCap, upd, nightE, shade, q, mergeGeo, box, cyl, rockGeo, birch, sign, board, logo, busy, marks: MK, sites: ST, AS: park.AS });
   makeLandmarks({ C, group, mesh, inst, steel, black, snowCap, rockM, wood, upd, nightE, shade, q, mergeGeo, box, cyl, rockGeo, scatter, sign, board, logo, marks: MK, RED });
   return { group, dispose() { scene.remove(group); rts.forEach(t => t.dispose()); kinds.forEach(k => k.tex.dispose()); group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material) { o.material.map?.dispose(); o.material.emissiveMap?.dispose(); o.material.dispose(); } }); }, update(t, dt, p) { for (const f of upd) f(t, dt, p); const n = U.uNight.value; lampM.emissiveIntensity = n ? 9 : .15; glow.visible = n > 0; const near = W.lamps.map(l => [Math.abs(l.d + p.z), l]).sort((a, b) => a[0] - b[0]); spots.forEach((s, i) => { const l = near[i][1]; s.position.set(l.x - l.side * 4, l.y + 9.6, -l.d); s.intensity = n * 420; }); } };
 }

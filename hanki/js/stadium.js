@@ -35,6 +35,7 @@ export function stadium(ctx, glow, marksOf) {
   mesh(mergeGeo(st), black); mesh(mergeGeo(lampG), hot, false); mesh(mergeGeo(deck), wood); mesh(mergeGeo(back), sheet); mesh(mergeGeo(snow), snowCap);
 
   // yleisö: hyppii ja huojuu varjostimessa, jokaisella oma tahti
+  if (ctx.q.bare) for (let i = people.length - 1; i >= 0; i--) if (i % 3) people.splice(i, 1); // kevyt tila: harvempi yleisö
   const N = people.length, sway = { vHead: 'uniform float uTime;', vPos: '{ float o = fract(sin(dot(instanceMatrix[3].xz, vec2(12.9, 78.2))) * 437.5); transformed.y += pow(abs(sin(uTime * (2.6 + o * 2.4) + o * 40.)), 3.) * (.02 + .16 * step(.55, o)); transformed.x += sin(uTime * 1.7 + o * 30.) * .03 * position.y; }' };
   const sm = (k, c = '#ffffff') => std({ color: c, roughness: .9 }, { key: 'fan' + k, ...sway, fColor: k ? '' : '{ float q = fract(vWP.y * 7.5); diffuseColor.rgb *= .78 + .3 * smoothstep(0., .25, q) * smoothstep(1., .8, q); }', fEmis: nightE + shade });
   const cap = (r, h, y, z = 0, sx = 1, sz = 1) => new THREE.CapsuleGeometry(r, h, 4, 10).scale(sx, 1, sz).translate(0, y, z);

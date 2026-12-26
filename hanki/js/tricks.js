@@ -57,5 +57,7 @@ export const GOALS = [
   { id: 'g15', fi: 'Pakene ski patrollia hissin huipulle asti: saat helikopterin', en: 'Escape ski patrol to the top of the lift: get the helicopter', f: a => a.kind === 'escape' },
   { id: 'g16', fi: 'Hyppää helikopterista ja laskeudu temppu', en: 'Jump out of the helicopter and land a trick', f: a => a.kind === 'air' && a.heli },
   { id: 'g17', fi: 'Voita El Silbón: saat helikopterin', en: 'Defeat El Silbón: get the helicopter', f: a => a.kind === 'silbon' },
+  { id: 'g18', fi: 'Voita El Silbón tasolla 5: saat lentokoneen', en: 'Defeat El Silbón on level 5: get the plane', f: a => a.kind === 'silbon' && a.lvl >= 5 },
+  { id: 'g19', fi: 'Räjäytä torni lentokoneella', en: 'Blow up a tower with the plane', f: a => a.kind === 'raze' && a.tall && a.plane },
   { id: 'g8', fi: '20 000 pisteen linja', en: 'A 20,000 point line', f: a => a.kind === 'bank' && a.v >= 20000 },
 ];
