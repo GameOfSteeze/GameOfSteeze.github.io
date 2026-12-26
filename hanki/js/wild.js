@@ -158,8 +158,10 @@ export class Wild {
     const L = [], inn = this.inn(); const add = (p, r, hit, o = {}) => L.push({ p, r, hit, ...o }), man = (F, hit, fem) => add(V(F[7], F[8] - .12, F[9]), .5, hit, { F, p2: fem ? 1.55 : 1 });
     if (inn) { const h = (g, pal) => (d, v, z) => { if (z === 5) { this.rest.slug(g, d, v); return; } g.hp = pal ? 0 : (g.hp ?? 100) - d; if (!g.raid) { this.rest.scare(); this.trouble = 70; } if (g.hp <= 0) { this.rest.kill(g, v, this, z); g.hp = 100; } }; for (const g of this.rest.people()) if (!g.dead) man(g.w.out, h(g), isFem(g.i)); if (this.silbon?.inn) this.bossHit(add); for (const g of this.rest.pals) if (!g.dead && !g.away) man(g.bot.out || g.w.out, h(g, 1)); for (const u of this.rest.raid.L) if (!u.dead && u.wc === this.rest.wc) man(u.w.out, h(u)); if (this.opt.ff !== false) for (const p of this.net.peers.values()) if (p.on && p.flags & 8 && !(p.flags & 1) && this.near(p)) man(p.out, (d, v, z) => this.friendly(p, d, z)); return L; }
     for (const b of this.bots()) if (b.on && !b.gone && b.out) man(b.out, (d, v, z) => { b.hp = z === 5 ? (b.hp ?? 100) - d : 0; if (b.hp <= 0) { b.hp = 100; this.killBot(b, v, z); } });
-    for (const c of this.cops) if (c.out && !c.gone) man(c.out, (d, v, z) => { c.hp -= d; if (c.hp <= 0) this.killCop(c, v, z); });
+    let mk = L.length; for (const c of this.cops) if (c.out && !c.gone) man(c.out, (d, v, z) => { c.hp -= d; if (c.hp <= 0) this.killCop(c, v, z); });
+    for (; mk < L.length; mk++) L[mk].foe = 1;
     if (this.opt.ff !== false) for (const p of this.net.peers.values()) if (p.on && p.map === W.MAP.id && !(p.flags & 11)) man(p.out, (d, v, z) => this.friendly(p, d, z));
+    for (; mk < L.length; mk++) L[mk].pal = 1;
     for (const h of this.helis) if (!h.dead) add(h.pos.clone(), 2.3, (d) => { h.hp -= Math.min(d, 260); if (h.hp <= 0) { h.dead = .001; this.ui.toast(this.t('helid')); this.fx.boom(h.pos, 1.1); this.snd.boom(.8); this.heat += 16; this.heliT = 14; this.score(2500, this.t('helid')); } }, { metal: 1 });
     if (this.silbon && !this.silbon.inn) this.bossHit(add); return L;
   }
