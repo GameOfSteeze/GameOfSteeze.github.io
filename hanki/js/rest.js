@@ -16,6 +16,7 @@ export { faceOn, faceSync };
 import { Fun } from './fun.js';
 import { Raid } from './raid.js';
 import { AT } from './roulette.js';
+import { BJ } from './blackjack.js';
 import { SONGS } from './music.js';
 import { fire as flame } from './flame.js';
 import { MAP } from './world.js';
@@ -146,6 +147,7 @@ export class Restaurant {
     const G = this.make = (i, look, seat, food, cop) => { const b = makeBody(q, this.body), gear = this.dummy ||= makeSkis(['#111', '#222', '#333', 'HANKI', 'sana']); this.dress(b, { ...gear, paint() {} }, look); if (!cop) faceOn(b, i, true, true); S.add(b.group); const w = new Walker(); const n = { b, w, gear, i, eatT: 2 + Math.random() * 5, left: 6 }; if (seat != null) { this.take(n, w, this.seats[seat]); if (food != null) { n.food = makeFood(food); n.left = 2 + i % 5; this.put(n.food, this.seats[seat]); w.food = 1; S.add(n.food); } } return n; };
     yield 0.47;
     const K = (jacket, pants, head, fit = 1) => ({ jacket, pants, ski: 0, head, fit }); const [f0, f1, f2] = T0.L; this.guests = []; this.guests.push(G(1, K(14, 2, 12, 3), 0, f2)); yield 0.50; this.guests.push(G(2, K(0, 14, 14, 2), 2, f1)); yield 0.56; this.guests.push(G(3, K(12, 6, 2, 3), 1, f0)); yield 0.62; this.guests.push(G(4, K(18, 10, 11, 2), 13, f1)); yield 0.68; this.guests.push(G(5, K(5, 8, 1, 3), 9, f0)); yield 0.74; this.guests.push(G(7, K(22, 9, 5, 3), 14)); yield 0.80; this.guests[5].w.phone = 1; { const c = this.croupier = G(9, K(15, 1, 3), null); Object.assign(c.w, { x: AT.x, z: AT.z - AT.d / 2 - .42, yaw: Math.PI }); this.guests.push(c); }
+    { const c = this.croup2 = G(21, K(15, 1, 3), null); Object.assign(c.w, { x: BJ.x, z: BJ.z - .95, yaw: Math.PI }); this.guests.push(c); }
     this.cook = G(6, K(8, 14, 4, 3), null); this.cook.w.x = 7.2; this.cook.w.z = -1.7; this.cook.w.yaw = Math.PI / 2; yield .9; this.stroll = G(8, K(3, 0, 3, 3), null); Object.assign(this.stroll.w, { x: 2.5, z: 4.4 }); this.stroll.path = [[2.6, 2.2, 0], [4.9, -.6, 3.5], [3.6, 1.6, 0], [.4, 2.2, 0], [-3.4, 1.9, 0], [-6.7, 1.9, 0], [-7.1, .2, 6], [-6.9, -2.2, 0], [-3.7, -2.2, 0], [.1, -2.2, 0], [3.7, -2.4, 2], [3.6, 1.6, 0]]; this.stroll.k = 0; this.stroll.wait = 1; yield .9; this.dealer = G(10, K(23, 15, 15, 2), null); Object.assign(this.dealer.w, { x: WC.x + 1.55, z: WC.z + .55, yaw: 1.9 }); this.dealer.body = 1; yield .9; this.fun.build({ S, mesh, plain, dark, steel, red, wall, sign, sg, T, AC, beam }); yield .9; for (const g of this.all) g.home = { x: g.w.x, z: g.w.z, yaw: g.w.yaw, seat: g.seat };
     this.mark = new THREE.Mesh(new THREE.RingGeometry(.26, .32, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff2a30').multiplyScalar(1.4), transparent: true, opacity: .8, depthWrite: false })); S.add(this.mark);
     yield 0.5;
