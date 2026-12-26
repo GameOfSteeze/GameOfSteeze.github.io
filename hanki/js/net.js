@@ -16,14 +16,14 @@ export const newCode = () => { const a = crypto.getRandomValues(new Uint32Array(
 const text = (s, n) => String(s ?? '').replace(/[\p{C}<>]/gu, '').slice(0, n), num = (v, a, b) => Number.isFinite(+v) ? clamp(+v, a, b) : a;
 
 export function pack(f, t, flags, fx, s = 0) {
-  const b = new ArrayBuffer(SIZE), v = new DataView(b); v.setFloat64(0, t); for (let i = 0; i < 3; i++) v.setFloat32(8 + i * 4, f[i]); v.setUint8(20, flags); v.setUint8(21, clamp(fx, 0, 1) * 255); v.setUint16(22, clamp(Math.round(s * 20), 0, 65535));
+  const b = new ArrayBuffer(SIZE), v = new DataView(b); v.setFloat64(0, t); for (let i = 0; i < 3; i++) v.setFloat32(8 + i * 4, f[i]); v.setUint8(20, flags & 255); v.setUint8(21, Math.round(clamp(fx, 0, 1) * 63) << 2 | flags >> 8 & 3); v.setUint16(22, clamp(Math.round(s * 20), 0, 65535));
   for (let i = 3; i < FR; i++) { const x = isQ[i] || isD[i] || i >= FLEX ? f[i] : f[i] - f[POS[i]]; v.setInt16(HEAD + (i - 3) * 2, clamp(Math.round(x * scale(i)), -32767, 32767)); } return b;
 }
 export function unpack(b) {
   const u = b instanceof ArrayBuffer ? new DataView(b) : ArrayBuffer.isView(b) ? new DataView(b.buffer, b.byteOffset, b.byteLength) : null; if (!u || u.byteLength !== SIZE) return null;
   const f = new Float32Array(FR), t = u.getFloat64(0); for (let i = 0; i < 3; i++) f[i] = u.getFloat32(8 + i * 4); if (!isFinite(t + f[0] + f[1] + f[2]) || Math.abs(f[0]) > 2000 || Math.abs(f[1]) > 3000 || Math.abs(f[2]) > 4000) return null;
   for (let i = 3; i < FR; i++) { const x = u.getInt16(HEAD + (i - 3) * 2) / scale(i); f[i] = isQ[i] || isD[i] || i >= FLEX ? x : x + f[POS[i]]; }
-  for (const s of QS) { const l = Math.hypot(f[s], f[s + 1], f[s + 2], f[s + 3]); if (l < .5) { f[s] = f[s + 1] = f[s + 2] = 0; f[s + 3] = 1; } } return { t, f, flags: u.getUint8(20), fx: u.getUint8(21) / 255, s: u.getUint16(22) / 20 };
+  for (const s of QS) { const l = Math.hypot(f[s], f[s + 1], f[s + 2], f[s + 3]); if (l < .5) { f[s] = f[s + 1] = f[s + 2] = 0; f[s + 3] = 1; } } return { t, f, flags: u.getUint8(20) | (u.getUint8(21) & 3) << 8, fx: (u.getUint8(21) >> 2) / 63, s: u.getUint16(22) / 20 };
 }
 // mihin akseliin (x, y, z) kukin paikkaluku kuuluu
 const POS = new Uint8Array(FR); { let a = 0; for (let i = 0; i < FLEX; i++) if (!isQ[i]) { POS[i] = a; a = (a + 1) % 3; } }

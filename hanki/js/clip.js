@@ -4,9 +4,10 @@ import { GUNS, gunMesh, Blasts, Tracers } from './guns.js';
 import { std, U } from './shared.js';
 import { mergeGeo, cyl } from './props.js';
 import { damp, noise } from './util.js';
+import { deerRow } from './herd.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), w = 480, h = 270, R = () => Math.random() - .5;
-const PLAN = { 1: [.5, .95, 1.4], 2: [.45, 2.1], 3: [.6, 1.7], 4: [.5, 2.6], 5: [1.1], 6: [.8] }, LOOP = { 1: 2.9, 2: 3, 3: 3, 4: 3.4, 5: 3.1, 6: 3.4 };
+const PLAN = { 1: [.5, .95, 1.4], 2: [.45, 2.1], 3: [.6, 1.7], 4: [.5, 2.6], 5: [1.1], 6: [.8], 7: [.5, 2.5], 8: [.5] }, LOOP = { 1: 2.9, 2: 3, 3: 3, 4: 3.4, 5: 3.1, 6: 3.4, 7: 3.8, 8: 4.4 };
 export class Clip {
   constructor(renderer, env) {
     this.r = renderer; this.cv = document.createElement('canvas'); this.cv.width = w; this.cv.height = h; this.c2 = this.cv.getContext('2d'); this.im = this.c2.createImageData(w, h); this.D = new Uint8Array(w * h * 4); this.t = 0; this.acc = 0; this.gun = 0; this.G = Uint8Array.from({ length: 256 }, (_, i) => 255 * Math.pow(i / 255, .45));
@@ -20,25 +21,30 @@ export class Clip {
     this.rt = new THREE.WebGLRenderTarget(w, h, { samples: 4 }); this.k = 0; this.kv = 0;
   }
   set(i) { if (this.gun === i) return; this.gun = i; this.m?.removeFromParent(); const m = this.m = gunMesh(i); this.s.add(m); this.start(); }
-  start() { this.t = 0; this.last = -1; this.n = 0; this.k = this.kv = 0; this.fly = null; this.rk.visible = false; for (const o of this.men) { o.visible = true; o.userData.hp = 100; o.userData.hd.visible = o.userData.sc.visible = true; } for (const b of this.bits) b.visible = false; }
+  start() { this.t = 0; this.last = -1; this.n = 0; this.k = this.kv = 0; this.fly = null; this.rk.visible = false; this.run = -1; this.deer?.set(() => 0); for (const o of this.men) { o.visible = true; o.scale.setScalar(1); o.userData.hp = 100; o.userData.hd.visible = o.userData.sc.visible = true; } for (const b of this.bits) b.visible = false; }
   chunk(p, v, r) { const b = this.bits[this.bi++ % this.bits.length]; b.visible = true; b.position.copy(p); b.v.set(v[0], v[1], v[2]); b.scale.setScalar(r); b.rotation.set(R() * 6, R() * 6, 0); }
   hit(o, dmg, head) {
     const u = o.userData; if (u.hp <= 0) return; u.hp -= dmg; const p = o.position.clone().add(V(0, head ? 1.17 : .75, .15)); for (let i = 0; i < 5; i++) this.bl.add(p, [R() * 3, 1 + Math.random() * 2, -1 - Math.random() * 2], .16, .5, 2, .9, 2, 2, -4); if (head && u.hp > -900 && u.hp <= 0) { u.hd.visible = false; for (let i = 0; i < 9; i++) this.chunk(p, [R() * 4, 2 + Math.random() * 3, -2 - Math.random() * 5], .05 + Math.random() * .05); u.hp = 0; return; }
     if (u.hp <= 0) { o.visible = false; for (let i = 0; i < 18; i++) this.chunk(o.position.clone().add(V(R() * .4, Math.random() * 1.2, R() * .4)), [R() * 5, 1.5 + Math.random() * 3.5, -Math.random() * 4], .06 + Math.random() * .11); }
   }
   shot() {
+    if (this.gun === 7) return this.flame(); if (this.gun === 8) { this.run = 0; return; }
     const i = this.gun, g = GUNS[i], mz = V(0, .06 + (g.up || 0) * .4, -g.muz - .06).applyMatrix4(this.m.matrixWorld), k = i === 6 ? 2 : i === 3 ? 1.5 : i === 5 ? 1.3 : 1; this.kv += [0, 5, 2.6, 11, 1.4, 13, 9][i]; this.flash.intensity = 16 * k; this.flash.position.copy(mz); for (let j = 0; j < 4; j++) this.bl.add(mz.clone().add(V(0, 0, -.05 * j * k)), [R(), R(), -2], .16 * k * (1.2 - j * .2), .07, 0, 1, .7); for (let j = 0; j < 3 * k; j++) this.bl.add(mz, [R() * .8, .4, -1.6], .14 * k, .7, 1, .35, 2.4, 2, .6);
     if (i === 6) { this.fly = mz.clone(); this.rk.visible = true; for (let j = 0; j < 12; j++) this.bl.add(V(0, .1, .6).applyMatrix4(this.m.matrixWorld), [R() * 1.5, R(), 4 + Math.random() * 4], .3, .8, 1, .7, 2.4, 3, .5); return; }
     const alive = this.men.filter(o => o.visible && o.userData.hp > 0), to = i === 5 ? this.men[2] : i === 1 ? this.men[this.n % 3] : i === 3 ? this.men[Math.min(2, this.n)] : alive[0] || this.men[1]; this.n++;
     for (let j = 0; j < (g.pellets || 1); j++) { const head = i === 5 || i === 1, e = to.position.clone().add(V(R() * (g.pellets ? .9 : .16), (head ? 1.17 : .7) + R() * (g.pellets ? .7 : .2), 0)); this.tr.add(mz, e.clone().add(V(0, 0, -1.4)), i === 5 ? .03 : .014); if (g.pellets && j > 5) { const q = V(e.x + R(), -.95, e.z - .5); this.bl.add(q, [0, 2.4, -.5], .2, .6, 2, .9, 2, 2, -5); } }
     if (i === 3) { this.hit(to, 200); const nx = this.men[(this.men.indexOf(to) + 1) % 3]; if (nx.position.distanceTo(to.position) < 1.2) this.hit(nx, 200); } else this.hit(to, i === 4 ? 9 : i === 2 ? 30 : i === 1 ? 100 : 1000, i === 1 || i === 5); if (i === 4 || i === 2) { const q = V(to.position.x + R() * 1.6, -.95, to.position.z - 1.2 * Math.random()); for (let j = 0; j < 3; j++) this.bl.add(q, [R(), 2 + Math.random() * 3, R()], .22, .6, 2, .9, 2.2, 2, -6); }
   }
+  // liekki yltää lumiukkoihin, jotka sulavat kasaan
+  flame() { const o = V(0, .05, -.86).applyMatrix4(this.m.matrixWorld), sw = Math.sin(this.t * 3.4) * .13 - .05; for (let i = 0; i < 3; i++) this.bl.add(o.clone().addScaledVector(V(sw * 9, -.6, -9), i * .013 - .036), [(sw + R() * .12) * 9, R() * 1 - .6, -9 + R()], .12 + Math.random() * .08, .6 + Math.random() * .12, 0, 1, 7, .9, 1.4); if (Math.random() < .25) this.bl.add(o.clone().add(V(0, 0, -3.4)), [R(), 1.6, -1], .7, 1.1, 1, .5, 2, 1, 1); this.flash.position.copy(o).add(V(0, .3, -2)); this.flash.intensity = 26 + 10 * R(); for (const m of this.men) { if (!m.visible) continue; const u = m.userData; u.hp -= 3.1 - (this.men.indexOf(m) * .3); const k = Math.max(0, u.hp / 100); m.scale.set(1 + (1 - k) * .35, .25 + .75 * k, 1 + (1 - k) * .35); if (Math.random() < .5) this.bl.add(m.position.clone().add(V(R() * .4, .9 * k + .1, .2)), [R(), 1.3, 0], .3, .45, 0, 1, 1.2, 2, 2); if (u.hp <= 0) m.visible = false; } }
+  // porot juoksevat lumiukkojen läpi
+  stamp(dt) { const H = this.deer ||= deerRow(this.s, 5), was = this.run; this.run += dt; H.set(L => { for (let i = 0; i < 5; i++) { const z = 3.5 + (i * 7 % 5) * .55 - Math.max(0, this.run - .45) * 7.2, q = Math.min(1, Math.max(0, (.6 - z) / 4.2)), x = -2.7 + i * .42 + q * 1.75; L.push([x, -1.02, z, q < 1 && q > 0 ? -.35 : 0, this.run * 15 + i * 2]); for (const m of this.men) if (m.visible && Math.abs(m.position.z - z + .8) < .35 && Math.abs(m.position.x - x) < .6) { this.hit(m, 999); this.sh = .05; } if (z < 2 && Math.random() < .3) this.bl.add(V(x, -.95, z + .4), [R(), 1.4, 1], .22, .6, 2, .85, 2, 2, -4); } }); }
   boom(p) { this.bl.boom(p, .42); this.flash.position.copy(p); this.flash.intensity = 90; this.sh = .12; for (const o of this.men) this.hit(o, 999); for (let i = 0; i < 26; i++) this.chunk(p, [R() * 9, 3 + Math.random() * 6, R() * 9], .05 + Math.random() * .1); }
   update(dt) {
     dt = Math.min(dt, .05); this.acc += dt; if (this.acc < 1 / 26 || !this.m) return; dt = this.acc; this.acc = 0; const i = this.gun, g = GUNS[i], t0 = this.t; this.t += dt; if (this.t > LOOP[i]) { this.start(); return this.draw(); } const P = PLAN[i];
     if (g.auto) { if (this.t > P[0] && this.t < P[1]) { this.next = this.next > this.t || this.next < t0 - .2 ? this.t : this.next ?? this.t; let q = 0; while (this.next <= this.t && q++ < 3) { this.shot(); this.next += g.rate; } } } else for (const p of P) if (t0 < p && this.t >= p) this.shot();
     this.kv += (-this.k * 190 - this.kv * 17) * dt; this.k += this.kv * dt; this.flash.intensity *= Math.exp(-22 * dt); this.sh = damp(this.sh || 0, 0, 5, dt);
-    if (this.fly) { const p = this.fly; p.z -= 11 * dt; p.y -= .5 * dt; this.rk.position.copy(p); for (let j = 0; j < 3; j++) this.bl.add(p.clone().add(V(0, 0, .25 + j * .1)), [R() * .4, .2, 1], .13, .9, 1, .6, 2.6, 2, .3); this.bl.add(p.clone().add(V(0, 0, .25)), [0, 0, 2], .16, .08, 0, 1, .6); if (p.z < -5.2) { this.fly = null; this.rk.visible = false; this.boom(p.clone().add(V(0, -.4, 0))); } }
+    if (this.run >= 0) this.stamp(dt); if (this.fly) { const p = this.fly; p.z -= 11 * dt; p.y -= .5 * dt; this.rk.position.copy(p); for (let j = 0; j < 3; j++) this.bl.add(p.clone().add(V(0, 0, .25 + j * .1)), [R() * .4, .2, 1], .13, .9, 1, .6, 2.6, 2, .3); this.bl.add(p.clone().add(V(0, 0, .25)), [0, 0, 2], .16, .08, 0, 1, .6); if (p.z < -5.2) { this.fly = null; this.rk.visible = false; this.boom(p.clone().add(V(0, -.4, 0))); } }
     for (const b of this.bits) if (b.visible) { b.v.y -= 9.8 * dt; b.position.addScaledVector(b.v, dt); b.rotation.x += dt * 5; if (b.position.y < -.95) { b.position.y = -.95; b.v.multiplyScalar(.3); b.v.y = 0; } } this.bl.update(dt); this.tr.update(dt); this.draw();
   }
   draw() {

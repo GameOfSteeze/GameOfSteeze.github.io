@@ -11,6 +11,8 @@ export const GUNS = [null,
   { id: 'minigun', eur: 20000, fi: 'Minigun', en: 'Minigun', dfi: 'Lumi pöllyää, kukaan ei jää pystyyn', den: 'Snow flies, nobody stands', rate: .05, auto: 1, dmg: 32, fall: .97, kick: .0075, spread: .02, two: .2, low: 1, muz: .86, snd: [240, 70, .07, .4, 3600] },
   { id: 'tarkkuus', eur: 10000, fi: 'Tarkkuuskivääri', en: 'Sniper rifle', dfi: 'Osuu rinteen toiseen päähän', den: 'Reaches the other end of the slope', rate: 1.3, dmg: 1000, fall: 1, kick: .07, spread: 0, two: .4, muz: 1.0, snd: [220, 30, .42, .95, 4200] },
   { id: 'sinko', eur: 30000, fi: 'Sinko', en: 'Bazooka', dfi: 'Raketti ja iso räjähdys', den: 'A rocket and a big bang', rate: 1.0, rocket: 1, dmg: 1000, kick: .16, spread: 0, two: .3, up: .13, muz: .7, snd: [130, 34, .5, .8, 1500] },
+  { id: 'lieska', eur: 12000, fi: 'Liekinheitin', en: 'Flamethrower', dfi: 'Lyhyt kantama, kaikki syttyy ja maa jää palamaan', den: 'Short reach, sets everything and the ground on fire', rate: .05, auto: 1, flame: 1, dmg: 13, bar: .7, range: 17, kick: .0012, spread: .05, two: .22, low: 1, hy: .165, muz: .82 },
+  { id: 'torvi', eur: 15000, fi: 'Porotorvi', en: 'Reindeer horn', dfi: 'Puhalla, niin porolauma jyrää kaikki alleen', den: 'Blow it and a reindeer herd flattens everyone', rate: 1.2, horn: 1, dmg: 1000, kick: 0, spread: 0, muz: .5 },
 ];
 const cache = {}; export function gunMesh(i) { const id = GUNS[i].id, L = cache[id] ||= Object.entries(GEO[id]()).map(([m, g]) => [m, mergeGeo(g)]), o = new THREE.Group(); for (const [m, g] of L) { const x = new THREE.Mesh(g, mats()[m]); x.castShadow = true; o.add(x); } o.userData.gun = i; return o; }
 
