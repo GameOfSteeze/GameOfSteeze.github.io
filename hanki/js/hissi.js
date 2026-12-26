@@ -44,5 +44,5 @@ export class Hissi extends Boss {
     this.eye.emissiveIntensity = Math.random() < .03 ? 1 : 6 + 1.6 * this.phase; this.halo.material.opacity = inn ? 0 : .1 * this.phase; }
   // kipinävaijerit: kaistalla kulkee virta
   laneFx(wild, p) { wild.fx.add(p, [R1(5), 3 + Math.random() * 4, R1(5)], .25, .22, 0, 1, .6, 1, -9); }
-  sing(dt, wild, L) { this.whT -= dt; if (this.whT < 0) { this.whT = 3.4 + Math.random() * 2; const v = .2 + .3 * Math.max(0, 1 - L / 60); wild.snd.roar?.(v * .5, 1.35); for (let i = 0; i < 3; i++) setTimeout(() => wild.snd.hit(420 - i * 70, 120, .25, v, .5, 2600), i * 140); } }
+  sing(dt, wild, L) { this.whT -= dt; if (this.whT < 0) { this.whT = 11 + Math.random() * 7; const v = .2 + .3 * Math.max(0, 1 - L / 60); wild.snd.roar?.(v * .5, 1.35); for (let i = 0; i < 3; i++) setTimeout(() => wild.snd.hit(420 - i * 70, 120, .25, v, .5, 2600), i * 140); } }
 }

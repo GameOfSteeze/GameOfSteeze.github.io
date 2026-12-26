@@ -49,5 +49,5 @@ export class Hallan extends Boss {
   dress() { this.gait = { f: .8, sw: .5, lean: -.2, arm: .4, wide: .24 }; this.eye0 = 7; }
   spikeMesh(h) { const m = new THREE.Mesh(this.spG[Math.random() * 5 | 0], this.ice); m.castShadow = true; m.rotation.y = Math.random() * 6; return m; }
   live(dt) { const k = 1 + .16 * Math.sin(this.st * 4.2) + .1 * this.phase; this.heart.scale.setScalar(k); this.heart.rotation.y += dt; this.core.color.set('#8fe4ff').multiplyScalar(2 + .8 * this.phase + .5 * Math.sin(this.st * 9)); }
-  sing(dt, wild, L) { this.whT -= dt; if (this.whT < 0) { this.whT = 6 + Math.random() * 3; wild.snd.roar?.(.16 + .2 * Math.max(0, 1 - L / 60), .34); wild.snd.breath?.(1.6, 420); } }
+  sing(dt, wild, L) { this.whT -= dt; if (this.whT < 0) { this.whT = 17 + Math.random() * 9; wild.snd.roar?.(.16 + .2 * Math.max(0, 1 - L / 60), .34); wild.snd.breath?.(1.6, 420); } }
 }

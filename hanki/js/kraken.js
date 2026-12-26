@@ -40,5 +40,5 @@ export class Kraken extends Boss {
   idleFx(dt, wild) { if (Math.random() < dt * 9) { const a = Math.random() * 6.28, q = 1.6 * this.S * Math.random(); wild.fx.add(V(this.pos.x + Math.sin(a) * q, this.pos.y + .3, this.pos.z + Math.cos(a) * q), [R1(2), 2 + Math.random() * 3, R1(2)], .9, .7, 2, .8, 1.8, 1.4, -7); } }
   lane(wild, off, d0, d1, w, T, dur, o = {}) { return super.lane(wild, off, d0, d1, w, T, dur + .5, { dark: 1, ...o }); }   // muste
   laneFx(wild, p) { wild.fx.add(p, [R1(2), 2.5 + Math.random() * 3, R1(2)], .8, .5, 1, .95, 1.4, 1.4, -8); }
-  sing(dt, wild, L) { this.whT -= dt; if (this.whT < 0) { this.whT = 5 + Math.random() * 3; wild.snd.roar?.(.18 + .25 * Math.max(0, 1 - L / 60), .3); wild.snd.breath?.(1.1, 260); } }
+  sing(dt, wild, L) { this.whT -= dt; if (this.whT < 0) { this.whT = 15 + Math.random() * 9; wild.snd.roar?.(.18 + .25 * Math.max(0, 1 - L / 60), .3); wild.snd.breath?.(1.1, 260); } }
 }

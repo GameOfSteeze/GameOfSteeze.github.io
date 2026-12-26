@@ -49,5 +49,5 @@ export class Lohi extends Boss {
   idleFx(dt, wild) { if (Math.random() < dt * 10) { const p = this.head.localToWorld(V(R1(.1), -.03, -.45)); wild.fx.add(p, [R1(1), 1.5, 2], .7, .6, Math.random() < .5 ? 1 : 0, .7, 1.8); } }
   // tuli lähtee suusta kaistalle
   laneHit(wild, h) { this.st2 = h; for (let i = 0; i < 26; i++) { const a = this.head.localToWorld(V(0, -.04, -.5)), d = lerp(h.d0 + 8, h.d1, i / 26), x = W.cx(d) + h.off, b = V(x, W.height(x, d), -d).sub(a); wild.fx.add(a, [b.x * 2.2, b.y * 2.2, b.z * 2.2], 1.1, .42, 0, .9, 2.4, 0); } wild.snd.breath?.(.7, 900); }
-  sing(dt, wild, L) { this.whT -= dt; if (this.whT < 0) { this.whT = 5 + Math.random() * 3; wild.snd.roar?.(.2 + .25 * Math.max(0, 1 - L / 60), .72); } }
+  sing(dt, wild, L) { this.whT -= dt; if (this.whT < 0) { this.whT = 15 + Math.random() * 9; wild.snd.roar?.(.2 + .25 * Math.max(0, 1 - L / 60), .72); } }
 }
