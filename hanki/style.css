@@ -207,3 +207,9 @@ body:has(#order:not([hidden])) :is(.quest,.gig){visibility:hidden}
 @media(max-width:560px) and (orientation:portrait){.touch .koulu .kbox{width:min(330px,88vw)}}
 .touch.tutor :is(.inv,.eur){display:none}.touch.tutor.armed .inv{display:block}.touch .koulu.lean .kbox>p:not(.msg){display:none}.touch .koulu .row button{min-height:36px}
 .tuthold .inv,.tuthold #kb{visibility:hidden}
+/* Aarre */
+#aarre{position:fixed;left:50%;top:11%;transform:translateX(-50%);z-index:3;pointer-events:none;text-align:center;color:#fff;text-shadow:0 2px 14px #000a;animation:aarre .5s cubic-bezier(.2,1.5,.4,1) both}#aarre.pois{opacity:0;transition:opacity .5s}@keyframes aarre{from{opacity:0;transform:translateX(-50%) scale(.6)}}
+#aarre span{display:inline-block;background:var(--puna);font:400 clamp(16px,2vw,24px)/1 "Archivo Black",Impact,sans-serif;padding:9px 16px;text-shadow:none}#aarre b{display:block;font:400 clamp(44px,8.4vw,104px)/1.05 "Archivo Black",Impact,sans-serif;color:#ffd23a;white-space:nowrap;letter-spacing:-.02em;font-variant-numeric:tabular-nums}#aarre i{display:block;font-style:normal;font-size:clamp(18px,2vw,26px)}#aarre small{font-size:17px;opacity:.9}
+.th{margin-top:34px}.goals+.th+.mini{margin-bottom:6px}
+.aarreon :is(.quest,.inv,#kb,#hint,#trick,#line,#spd,#way,.gig,#tc,.wh){visibility:hidden!important}
+.goals+.th~.mini,.th+.mini{font-size:16px}.saga li i{white-space:normal}.th~.saga li i{white-space:nowrap}

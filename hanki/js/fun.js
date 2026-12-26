@@ -45,7 +45,7 @@ export class Fun {
   // palkkapäivä: laskun rahat, ja kassa sekä pelien palkinnot täyttyvät
   payday(n) { this.tillT = 0; this.prizes = 3; if (n > 0) this.pay(n); }
   prize(n) { this.prizes ??= 3; if (this.prizes > 0) { this.prizes--; this.pay(n); } }
-  hud() { if (!this.eur) { this.eur = document.createElement('div'); this.eur.className = 'eur'; this.eur.append(document.createElement('b')); this.pan = document.createElement('div'); this.pan.className = 'fpan'; this.pan.hidden = true; this.pan.innerHTML = '<b></b><div><i></i><u></u></div>'; document.getElementById('wild').append(this.eur, this.pan); this.cash = this.W.store.get('cash', 40); } this.eur.firstChild.textContent = this.cash + ' €'; }
+  hud() { if (!this.eur) { this.eur = document.createElement('div'); this.eur.className = 'eur'; this.eur.append(document.createElement('b')); this.pan = document.createElement('div'); this.pan.className = 'fpan'; this.pan.hidden = true; this.pan.innerHTML = '<b></b><div><i></i><u></u></div>'; document.getElementById('wild').append(this.eur, this.pan); this.cash = this.W.store.get('cash', 40); } this.eur.firstChild.textContent = this.cash.toLocaleString('fi') + ' €'; }
   panel(txt, bar) { const p = this.pan; if (!p) return; p.hidden = !txt; document.body.classList.toggle('gaming', !!txt); if (!txt) return; if (p.firstChild.textContent !== txt) p.firstChild.textContent = txt; p.lastChild.hidden = bar == null; if (bar != null) p.querySelector('u').style.left = (50 + bar * 50).toFixed(1) + '%'; }
   // --- Rakennus ---
   build(h) {
