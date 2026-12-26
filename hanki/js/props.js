@@ -56,7 +56,7 @@ const LAMP = `vec3 lp = vec3(0.); { float d = -vWP.z, i = clamp(floor((d - 36.) 
 export const ctx0 = { all: false };   // kartta näyttää koko rinteen kerralla
 export function makeProps(scene, renderer, q) {
   U.uLX.value.fill(1e4); W.lamps.forEach((l, i) => { U.uLX.value[i] = l.x - l.side * 2.5; }); const MK = marks(), busy = (x, d, m = 0) => (Math.abs(x - W.SHOP.x) < 6 + m && Math.abs(d - W.SHOP.d) < 6 + m) || MK.some(k => Math.abs(x - k.x) < k.w + m && d > k.d - k.a - m && d < k.d + k.b + m);
-  const C = W.MAP.look, group = new THREE.Group(); scene.add(group); const upd = []; U.uFill.value = C.city ? .055 : 0; U.uRkA.value.set(C.rock[0]); U.uRkB.value.set(C.rock[1]); const R = rng(2024), dummy = new THREE.Object3D();
+  const C = W.MAP.look, group = new THREE.Group(); scene.add(group); const upd = []; U.uFill.value = C.city ? .055 : C.stadium ? .2 : 0; U.uRkA.value.set(C.rock[0]); U.uRkB.value.set(C.rock[1]); const R = rng(2024), dummy = new THREE.Object3D();
   const nightE = `if (uNight > .01) { ${LAMP} totalEmissiveRadiance += diffuseColor.rgb * lp * uNight * .55; }`, shade = 'totalEmissiveRadiance += diffuseColor.rgb * uShade * .07 * (1. - uNight);';
   const steel = (c, r = .5, m = .4) => std({ color: c, roughness: r, metalness: m }, { key: 'st', fEmis: nightE + shade });
   const snowCap = std({ color: '#dfe5ee', roughness: .85 }, { key: 'cap', fColor: 'diffuseColor.rgb *= .95 + .1 * texture2D(uNoise, vWP.xz * .4 + vWP.y * .3).r;', fNormal: 'vec3 cn = texture2D(uNoise, vWP.xz * .5 + vWP.yy * .37).gba - .5; normal = normalize(normal + (viewMatrix * vec4(cn.x, 0., cn.y, 0.)).xyz * .3);', fEmis: nightE, fOut: 'outgoingLight += uShade * .05 * (1. - uNight);' });
@@ -123,7 +123,7 @@ export function makeProps(scene, renderer, q) {
   const park = makePark({ mesh, inst, steel, black, upd, nightE, shade, q, mergeGeo, box, cyl, logo, snowCap, board, sign });
   // Loojis-taulut rinteen varrella, lähdössä ja maalissa
   const lsign = k => { const t = logo[k], im = t.image, w = im.width + 120, h = im.height + 110; return canvasTex(w, h, c => { c.fillStyle = RED; c.fillRect(0, 0, w, h); c.drawImage(im, 60, 55); }); }, LA = lsign('a'), LB = lsign('b');
-  board(sign(W.MAP.name.toUpperCase().replace(' ', '\n'), 768, 330, '#c80d15', '#ffffff', 118), -13, 33, 6.4, 2.75, 1, .25); board(LA, 13, 33, 6, 1.8, 1.2, -.25); board(LB, 0, W.LEN - 26, 7, 3.2, 7.2);
+  board(sign(W.MAP.name.toUpperCase().replace(' ', '\n'), 768, 330, '#c80d15', '#ffffff', Math.min(118, 1120 / Math.max(...W.MAP.name.split(' ').map(s => s.length)))), -13, 33, 6.4, 2.75, 1, .25); board(LA, 13, 33, 6, 1.8, 1.2, -.25); board(LB, 0, W.LEN - 26, 7, 3.2, 7.2);
   if (!C.forest) for (let d = 150, i = 0; d < W.LEN - 60; d += 155, i++) { const e = i % 2 ? 1 : -1; board(i % 2 ? LA : LB, e * (W.HALF - 1.5), d, 5, i % 2 ? 1.5 : 2.3, .7, e * -.55); }
   if (W.MAP.id === 'kaira') board(sign('LOOJIS XL', 768, 160, '#17181a', '#ffffff', 120), -17, W.MAP.D(687), 5, 1.1, 1, .3);
   board(sign('MAALI', 1024, 150, '#c80d15', '#ffffff', 120), 0, W.LEN - 26, 18, 2.2, 5);

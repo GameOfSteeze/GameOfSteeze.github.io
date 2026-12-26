@@ -10,7 +10,9 @@ export const LAMP_GAP = 72;         // valopylväiden väli
 export let MAP = MAPS[0], SEA = -1e4;
 
 const P0 = -400, PN = 5200, prof = new Float64Array(PN + 1);
-const slopeAt = d => { const S = MAP.sl; for (let i = 1; i < S.length; i++) if (d < S[i][0]) { const a = S[i - 1], b = S[i]; return lerp(a[1], b[1], clamp((d - a[0]) / (b[0] - a[0]))); } return 0; };
+const base = d => { const S = MAP.sl; for (let i = 1; i < S.length; i++) if (d < S[i][0]) { const a = S[i - 1], b = S[i]; return lerp(a[1], b[1], clamp((d - a[0]) / (b[0] - a[0]))); } return 0; };
+// Vuoren reuna: jyrkänne, jonka alla kaareva alastulo. b = [matka, pudotus, jyrkänteen pituus, alastulon pituus]
+export let BIG = null; const slopeAt = d => { let s = base(d); if (BIG) { const t = d - BIG.d; if (t > -60 && t < 0) s *= 1 - .55 * smooth(-60, -20, t); else if (t >= 0 && t < BIG.a) s = lerp(BIG.k, BIG.k * .9, t / BIG.a) * smooth(0, 1.5, t) + s * (1 - smooth(0, 1.5, t)); else if (t >= BIG.a && t < BIG.a + BIG.L) { const u = (t - BIG.a) / BIG.L; s = lerp(BIG.k * .9, s, 1 - (1 - u) * (1 - u) * (1 + .6 * u)); } } return s; };
 const profile = d => { const t = clamp(d - P0, 0, PN - 1.001), i = Math.floor(t); return lerp(prof[i], prof[i + 1], t - i); };
 // --- Rinteen kulku: keskilinja mutkittelee, leveys vaihtelee ja kaarteet kallistuvat ---
 const LN = 1800, CX = new Float32Array(LN), CK = new Float32Array(LN), HW = new Float32Array(LN), GU = new Float32Array(LN);
@@ -21,7 +23,7 @@ export const wx = (x, d) => tab(CX, d) + x + Math.sign(x) * (tab(HW, d) - HALF) 
 export const clampX = (x, d, m = 2) => clamp(x, cx(d) - hw(d) + m, cx(d) + hw(d) - m);
 export const yawAt = d => -Math.atan(tab(CX, d + 2) - tab(CX, d + 1));
 function lane() {
-  for (let d = 0; d < LN; d++) { let c = 0, w = MAP.hw || HALF, g = 0; for (const z of MAP.zones) { const u = clamp((d - z.d0 - 3) / (z.L - 17)), v = clamp((d - z.d0) / z.L), b = Math.sin(Math.PI * v) ** 2; c += z.X * u * u * (3 - 2 * u); if (z.type === 'gully') { w -= 6 * b; g = Math.max(g, smooth(0, .22, v) * smooth(1, .78, v)); } else if (z.type !== 'mutka') w += (z.type === 'split' ? 13 : 9) * b; } CX[d] = c; HW[d] = w; GU[d] = g; }
+  for (let d = 0; d < LN; d++) { let c = 0, w = MAP.hw || HALF, g = 0; for (const z of MAP.zones) { const u = clamp((d - z.d0 - 3) / (z.L - 17)), v = clamp((d - z.d0) / z.L), b = Math.sin(Math.PI * v) ** 2; c += z.X * u * u * (3 - 2 * u); if (z.type === 'gully') { w -= 6 * b; g = Math.max(g, smooth(0, .22, v) * smooth(1, .78, v)); } else if (z.type === 'vuori') w += 6 * b; else if (z.type !== 'mutka') w += (z.type === 'split' ? 13 : 9) * b; } CX[d] = c; HW[d] = w; GU[d] = g; }
   for (let d = 0; d < LN; d++) { let s = 0; for (let i = -5; i <= 5; i++) { const e = clamp(d + i, 1, LN - 2); s += CX[e + 1] - 2 * CX[e] + CX[e - 1]; } CK[d] = s / 11; }
 }
 export function macroRaw(x, d, oct = 8) {
@@ -62,10 +64,14 @@ function kicker(x, d, table, deg, name, w = 11, style = 'perus') {
   const f = { type: 'kicker', style, x, d0: half(d) - Lk, Lk, k, Hk, T: half(table * .86 * S.T), Hd: Math.max(.6, (Hk - .2) * S.D), Ll: half((25 + table * 2.1) * S.A), w, name, dip: S.dip || 0, two: S.two || 0, tilt: S.tilt ? (x > cx(d) ? 1 : -1) : 0 };
   f.lip = f.d0 + Lk; f.end = f.lip + f.T + f.Ll; f.r = w / 2 + 7; features.push(f); return f;
 }
+// Jättihyppyri: mitat annetaan metreinä sellaisenaan. T = tyhjä väli, Lk = nokan pituus, Ll = alastulo. Vauhtimäki on pitkä, joten kiihdytys tuntuu omalta.
+function mega(x, d, T, deg, name, w = 9, Lk = 19, Ll = 64, dip = .5) {
+  const k = Math.tan(deg * Math.PI / 180) + slopeAt(d), Hk = .5 * k * Lk, f = { type: 'kicker', style: 'mega', mega: 1, x, d0: half(d) - Lk, Lk, k, Hk, T, Hd: Hk * .96, Ll, w, name, dip, two: 0, tilt: 0, run: 78 }; f.lip = f.d0 + Lk; f.end = f.lip + T + Ll; f.r = w / 2 + 12; features.push(f); return f;
+}
 // Vauhti, jolla ponnistettu hyppy kantaa alastulon paraskohtaan. Fysiikka auttaa laskijan tähän vauhtiin ylämäessä.
 export const AIRG = 1.02;
-export function flight(f, v, pop = 3) { const m = f.k - slopeAt(f.lip), c = 1 / Math.hypot(1, m), s = m * c; let x = 0, vx = v * c - pop * s, vy = v * s + pop * c, y = height(f.x, f.lip - .05), t = 0; for (; t < 6; t += 1 / 60) { vy -= 9.81 * AIRG / 60; x += vx / 60; y += vy / 60; if (y < height(f.x, f.lip + x)) break; } return { x, t }; }
-function lipSpeeds() { for (const f of features) if (f.type === 'kicker') { const goal = f.T + f.Ll * .44; let v = 13; while (v < 22 && flight(f, v).x < goal) v += .25; f.v0 = v; } }
+export function flight(f, v, pop = 3) { const m = f.k - slopeAt(f.lip), c = 1 / Math.hypot(1, m), s = m * c; let x = 0, vx = v * c - pop * s, vy = v * s + pop * c, y = height(f.x, f.lip - .05), t = 0; for (; t < 8; t += 1 / 60) { vy -= 9.81 * AIRG / 60; x += vx / 60; y += vy / 60; if (y < height(f.x, f.lip + x)) break; } return { x, t }; }
+function lipSpeeds() { for (const f of features) if (f.type === 'kicker') { const goal = f.T + f.Ll * .44; let v = 13; while (v < (f.mega ? 36 : 22) && flight(f, v).x < goal) v += .25; f.v0 = v; } }
 // Alastulo saa jatkua vain seuraavaan paikkaan asti
 function trimLandings() {
   for (const f of features) if (f.type === 'kicker') { let e = f.end; const near = (x, w, d0) => Math.abs(x - f.x) < f.w / 2 + w + 1.5 && d0 > f.lip + f.T + 8 && d0 < e + 3;
@@ -133,9 +139,14 @@ function long(x, d, L, X, name, type) {
   L *= .74; X *= .85; const o = LONG[type], gap = 4.2, Lk = 10, H = 1.3; features.push({ type: 'lip', x, d0: d - gap - Lk, Lk, Hk: H, w: 6, r: 5.5, lip: d - gap, end: d - gap + 1.5 });
   rails.push({ kind: o.box ? 'box' : 'tube', x, d, raw: [...Array(41)].map((_, i) => { const u = i / 40, s = u * u * (3 - 2 * u); return [L * u, o.h(u), X * s + (o.side ? o.side(u) : 0)]; }), name, col: o.col, half: o.half, long: 1, flange: o.flange, run: gap + Lk + 14 });
 }
+// Jättireili: sama kuin pitkä erikoisreili, mutta metrit sellaisenaan ja kaari niin korkea kuin halutaan
+function giga(x, d, L, X, name, type, A = 0) {
+  const o = LONG[type], gap = 5, Lk = 12, H = 1.35; features.push({ type: 'lip', x, d0: d - gap - Lk, Lk, Hk: H, w: 6, r: 5.5, lip: d - gap, end: d - gap + 1.5 });
+  rails.push({ kind: o.box ? 'box' : 'tube', x, d, raw: [...Array(61)].map((_, i) => { const u = i / 60, s = u * u * (3 - 2 * u), a = Math.sin(Math.PI * u); return [L * u, o.h(u) + A * a * a, X * s + (o.side ? o.side(u) : 0)]; }), name, col: o.col, half: o.half * 1.25, long: 1, giga: 1, flange: o.flange, run: gap + Lk + 26 });
+}
 // --- Portaat tai kallionkieleke: tasanne ja jyrkkä pudotus, kaiteet kulkevat askelmien yli ---
-function stairs(x, d, H, run, up, name, xs, cols) {
-  const flat = 5; up *= .8; const f = { type: 'stairs', x, d0: d - up, up, flat, run, H, w: 26, r: 16, lip: d + flat, name, steps: xs.length > 0 }; f.end = d + flat + run; features.push(f);
+function stairs(x, d, H, run, up, name, xs, cols, w = 26) {
+  const flat = 5; up *= .8; const f = { type: 'stairs', x, d0: d - up, up, flat, run, H, w, r: w / 2 + 3, lip: d + flat, name, steps: xs.length > 0 }; f.end = d + flat + run; features.push(f);
   xs.forEach((o, i) => rails.push({ kind: 'tube', x: x + o, d: d + 1, raw: [[0, H + .28, 0], [flat, H + .75, 0], [flat + run, .85, 0], [flat + run + 11, .7, 0]], name: name + ' ' + 'ABC'[i], col: cols[i], half: .07, run: 30 }));
 }
 // --- Kontit ja rekat: leveä taso, jolle noustaan lumiluiskaa ---
@@ -145,7 +156,7 @@ export const fx = (f, d) => f.sk ? f.x + f.sk * (clamp(d, f.d0, f.end) - f.lip) 
 function cliff(x, d, w, H, up, k) { const run = 1.7, L = 28; H *= .8; features.push({ type: 'cliff', sk: k, x, d0: d - up, up, flat: 3.5, run, L, H, w, r: w / 2 + 8, lip: d + 3.5, end: d + 3.5 + run + L + 2, name: 'Kalliodroppi' }); }
 function bends() {
   for (const z of MAP.zones) {
-    if (z.type === 'mutka') continue;
+    if (z.type === 'mutka' || z.type === 'vuori') continue;
     if (z.type === 'gully') { for (let i = 0; i < 3; i++) { const d = z.d0 + z.L * (.2 + i * .2); features.push({ type: 'roller', x: cx(d + 6), d0: d, L: 15, H: 1.1, w: 9, end: d + 15, r: 10.5 }); } continue; }
     const d = Math.round(z.d0 + z.L * .47), x = Math.round(z.c0 + z.X * z.o), k = z.X * 1.5 / (z.L - 17) * (z.type === 'split' ? .8 : .45); cliff(x, d, z.w, z.H, 28, k); const cf = features[features.length - 1];
     // ohitusreitillä on oma reili tai lumityynyjä
@@ -155,6 +166,21 @@ function bends() {
   }
 }
 function pillow(x, d) { features.push({ type: 'roller', x, d0: d, L: 12, H: 1.15, w: 2.4, end: d + 12, r: 8.4 }); }
+
+// --- Hyppyrimäki: tornin vauhtimäki on oma pintansa maaston yläpuolella. Laskija on sillä vain noustuaan torniin (Rider.deck). ---
+export let TOWER = null;
+function tower() {
+  TOWER = null; if (MAP.id !== 'kaira') return; const z = MAP.zones[0], x = z.c0 + z.X - Math.sign(z.X) * (HALF + 17), d = z.d0 + z.L + 12, L = 94, H = 50, w = 1.7;
+  features.push({ type: 'hill', x, d0: d + L + 64, rise: 28, H: 10, L: 60, end: d + L + 152, w: 13, r: 14 });      // alastulomäki, joka johtaa takaisin rinteeseen
+  TOWER = { x, d, L, H, w, d1: d + L, lip: d + L, mega: 1, v0: 34 };
+}
+function towerShape() { if (!TOWER) return; const T = TOWER, g0 = T.g0 = height(T.x, T.d), yT = T.yT = g0 + T.H, drop = yT - height(T.x, T.d1) - 6.5; T.u = u => yT - drop * u * (1.5 + u * (.56 - 1.06 * u)); T.f = d => T.u((d - T.d) / T.L);
+  // portaikko tornin takana: kahdeksan lentoa vuorosuuntiin ja käytävä lähtöpuomille. [x, y, z] tornista katsoen
+  const P = []; for (let i = 0; i < 8; i++) { const s = i % 2 ? 1 : -1, z = i % 2 ? 11.4 : 10; P.push([s * 4, i * 6.25, z], [-s * 4, (i + 1) * 6.25, z]); } P.push([-4, 50, 12.2], [0, 50, 12.2], [0, 50, -.9]); T.path = P; const S = T.ps = [0]; for (let i = 1; i < P.length; i++) S.push(S[i - 1] + Math.hypot(...P[i].map((v, k) => v - P[i - 1][k])));
+  T.len = S.at(-1); T.s0 = 0; while (T.s0 < 20 && towerAt(T.s0).y < height(towerAt(T.s0).x, -towerAt(T.s0).z) + .05) T.s0 += .1; }
+// pinta, jonka päällä kohdassa y oleva suksi tai jalka on: vauhtimäki tai lumi
+export const surf = (x, d, y) => { const T = TOWER; if (T && d > T.d - .5 && d < T.d1 && Math.abs(x - T.x) < 3) { const f = T.f(d); if (y > f - 1.6) return f; } return height(x, d); };
+export function towerAt(s) { const T = TOWER, P = T.path, S = T.ps; let i = 1; while (i < P.length - 1 && s > S[i]) i++; const a = P[i - 1], b = P[i], t = clamp((s - S[i - 1]) / (S[i] - S[i - 1])); return { x: T.x + lerp(a[0], b[0], t), y: T.g0 + lerp(a[1], b[1], t), z: -T.d + lerp(a[2], b[2], t), yaw: Math.atan2(-(b[0] - a[0]), -(b[2] - a[2])) }; }
 
 const BIN = 20, bins = new Map();
 const binAll = () => features.forEach(f => { for (let b = Math.floor(f.d0 / BIN); b <= Math.floor(f.end / BIN); b++) (bins.get(b) || bins.set(b, []).get(b)).push(f); });
@@ -191,6 +217,7 @@ export function height(x, d) {
   const o = smooth(HALF - 2, HALF + 10, lat(x, d));
   if (d > LEN + 2 && d < LEN + 46 && LODGE) h += guide(x, d);
   if (o > 0 && Math.abs(x) < 260) h += o * (.42 * noise(x / 9, d / 12) + .05 * noise(x / 3.2, d / 4));
+  if (BIG && d > BIG.d + 2.5 && d < BIG.d + 34) { const t = d - BIG.d, m = smooth(2.5, 6, t) * smooth(34, 24, t), r = noise(x / 3.1, d / 9) + .5 * noise(x / 1.2 + 7, d / 3.4); h += m * (1.5 * r - .8); }   // kallioseinän rosot
   return h + f;
 }
 // Maalin jälkeen lumiharjanne jakaa rinteen: suoraan hissille, sivulle mökin ovelle
@@ -201,9 +228,10 @@ function guide(x, d) {
 }
 // Asekauppa piiloutuu rinteen reunan taakse sinne, missä on eniten tilaa
 function hideShop() {
-  let best = null, bs = -1; for (let d = LEN * .4; d < LEN * .64; d += 3) for (const s of [-1, 1]) { const x = cx(d) + s * (hw(d) + 8.5); if (Math.abs(height(x, d) - height(x - s * 8, d)) > 3.2 || tunnels.some(t => d > t.d - 12 && d < t.d + t.L + 12)) continue; let m = 14; for (const o of obstacles) m = Math.min(m, Math.hypot(o.x - x, o.d - d) - o.r); for (const f of features) if (d > f.d0 - 6 && d < f.end + 4) m = Math.min(m, Math.abs(f.x - x) - (f.w || 6) / 2); for (const r of rails) if (Math.abs(r.d - d) < 20) m = Math.min(m, Math.abs(r.x - x)); m -= Math.abs(d / LEN - .52) * 6; if (m > bs) { bs = m; best = { x, d, s }; } }
+  let best = null, bs = -1; for (let d = LEN * .4; d < LEN * .64; d += 3) for (const s of [-1, 1]) { const x = cx(d) + s * (hw(d) + 8.5); if (Math.abs(height(x, d) - height(x - s * 8, d)) > 3.2 || tunnels.some(t => d > t.d - 12 && d < t.d + t.L + 12)) continue; let m = 14; for (const o of obstacles) m = Math.min(m, Math.hypot(o.x - x, o.d - d) - o.r); for (const f of features) if (d > f.d0 - 6 && d < f.end + 4) m = Math.min(m, Math.abs(f.x - x) - (f.w || 6) / 2); for (const r of rails) if (Math.abs(r.d - d) < 20) m = Math.min(m, Math.abs(r.x - x)); m -= Math.abs(d / LEN - .52) * 6 + Math.abs(height(x, d + 2) - height(x, d - 2)) * 1.6 + Math.abs(height(x, d) - height(x - s * 4, d)) * 1.6; if (m > bs) { bs = m; best = { x, d, s }; } }
   return best || { x: cx(LEN / 2) + hw(LEN / 2) + 8, d: LEN / 2, s: 1 };
 }
+export const shopY = () => { const f = -SHOP.s; return Math.max(...[-1, 1].map(k => height(SHOP.x + f * 2.4, SHOP.d + k * 1.6))) + .05; };
 export function onFeature(x, d) { const b = bins.get(Math.floor(d / BIN)); let v = 0; if (b) for (const q of b) v = Math.max(v, featH(q, x, d)); return v; }
 export function normal(x, d, out, e = .14) {
   // z = -d, joten normaali (-dh/dx, 1, dh/dd)
@@ -246,17 +274,17 @@ const setTunnels = () => { for (const [type, o, d, L, w, name] of MAP.tun || [])
 export const inTunnel = (x, d, m = 0) => tunnels.find(t => d > t.d - m && d < t.d + t.L && Math.abs(x - t.x) < t.w / 2 + .3);
 // Vaihtaa mapin: kaikki taulukot täytetään uudelleen, joten muut moduulit näkevät uuden rinteen suoraan.
 export function loadMap(id) {
-  MAP = MAPS.find(m => m.id === id) || MAPS[0]; LEN = MAP.len; for (const a of [features, rails, obstacles, lamps, tunnels]) a.length = 0; bins.clear(); obBins.clear();
+  MAP = MAPS.find(m => m.id === id) || MAPS[0]; LEN = MAP.len; BIG = null; if (MAP.big) { const [at, k, a, L] = MAP.big; BIG = { d: MAP.D(at) + 60, k, a, L }; } for (const a of [features, rails, obstacles, lamps, tunnels]) a.length = 0; bins.clear(); obBins.clear();
   let y = 0; for (let i = 0; i <= PN; i++) { prof[i] = y; y -= slopeAt(P0 + i + .5); } const o = prof[-P0]; for (let i = 0; i <= PN; i++) prof[i] -= o; lane(); { let e = 0; for (let d = 20; d < LEN; d++) e = Math.max(e, CX[d] + HW[d]); LIFTX = e + 17; }
   SEA = MAP.look.sea ? profile(LEN + 60) - 16 : -1e4;
   for (let j = 0; j < ND; j++) for (let i = 0; i < NX; i++) grid[j * NX + i] = macroRaw(X0 + i * GS, D0 + j * GS);
-  MAP.build({ kicker, rail, cannon, gapRail, long, roller, quarter, stairs, ledge, pillow, cx }); bends(); trimLandings(); binAll(); clearings(); lipSpeeds(); LODGE = { s: LIFTX > 0 ? -1 : 1, d: LEN + 24, w: 11, l: 15 }; LODGE.x = cx(LODGE.d) + LODGE.s * 21;
+  MAP.build({ kicker, rail, cannon, gapRail, long, roller, quarter, stairs, ledge, pillow, cx, mega, giga }); bends(); trimLandings(); tower(); binAll(); clearings(); lipSpeeds(); LODGE = { s: LIFTX > 0 ? -1 : 1, d: LEN + 24, w: 11, l: 15 }; LODGE.x = cx(LODGE.d) + LODGE.s * 21;
   for (const r of rails) { // reilien pisteet maailmassa
     r.pts = r.raw.map(([a, h, o]) => ({ x: r.x + o, y: macro(r.x + o, r.d + a) + h, z: -(r.d + a) })); r.s = [0];
     for (let i = 1; i < r.pts.length; i++) { const a = r.pts[i - 1], b = r.pts[i]; r.s.push(r.s[i - 1] + Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z)); }
     r.len = r.s.at(-1); r.d1 = r.d + r.raw.at(-1)[0];
   }
-  setTunnels(); grow(); SHOP = hideShop();
+  towerShape(); setTunnels(); grow(); SHOP = hideShop();
   for (let i = 0; 36 + i * LAMP_GAP < LEN + 30; i++) lamps.push({ x: wx((i % 2 ? 1 : -1) * (HALF - .5), 36 + i * LAMP_GAP), d: 36 + i * LAMP_GAP, side: i % 2 ? 1 : -1 });
 }
 loadMap(globalThis.process?.env?.MAP || 'kaira');

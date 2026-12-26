@@ -21,7 +21,7 @@ export const FOODS = [
 // Joka mapissa oma keittiö. w = kuinka paljon juoma nousee päähän
 export const THEMES = {
   kaira: { name: 'HUIPPUTUPA', L: [0, 1, 2] }, neulat: { name: 'JÄÄBAARI', L: [11, 6, 2] }, betoni: { name: 'GRILLI 24', L: [8, 1, 7] }, kirsikka: { name: 'KIRSIKKA IZAKAYA', L: [3, 4, 5] },
-  vuono: { name: 'MAJAKKAKROUVI', L: [6, 10, 0] }, mini: { name: 'PARKKIKIOSKI', L: [8, 0, 2] }, metsa: { name: 'KELOKÄMPPÄ', L: [9, 10, 6] },
+  vuono: { name: 'MAJAKKAKROUVI', L: [6, 10, 0] }, jatti: { name: 'PARKKIKIOSKI', L: [8, 0, 2] }, metsa: { name: 'KELOKÄMPPÄ', L: [9, 10, 6] },
 };
 export const DRINKS = [
   { drink: 'olut', w: .22, fi: 'Iso olut', en: 'Large beer', dfi: 'Kylmä. Kolme on jo liikaa', den: 'Cold. Three is too many' },

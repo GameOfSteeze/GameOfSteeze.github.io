@@ -1,7 +1,7 @@
 // Temppujen nimet, pisteet, linjan kerroin ja haasteet.
 import { clamp, lerp } from './util.js';
 import { GRABS } from "./grabs.js";
-const MULT = ['', '', 'Double ', 'Triple ', 'Quad '];
+const MULT = ['', '', 'Double ', 'Triple ', 'Quad ', 'Quint ', 'Sext '];
 const spinName = (rot, fl, back) => { const m = MULT[Math.min(fl, 4)]; if (!fl) return rot >= 180 ? String(rot) : ''; if (rot < 180) return m + (back ? 'Backflip' : 'Frontflip'); return m + (back ? 'Cork ' : rot >= 540 ? 'Misty ' : 'Bio ') + rot; };
 const grabOf = g => { const l = Object.entries(g || {}).filter(([, t]) => t > .12).sort((a, b) => b[1] - a[1]); return { name: l.length ? GRABS[l[0][0]].name : '', n: l.length, hold: l.reduce((s, q) => s + q[1], 0) }; };
 const spinPts = (rot, fl) => { let p = rot ? 260 * Math.pow(rot / 180, 1.5) : 0; p += fl * 900 * Math.pow(Math.max(fl, 1), .35); return p; };

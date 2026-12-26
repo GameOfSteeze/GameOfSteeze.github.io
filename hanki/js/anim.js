@@ -65,7 +65,7 @@ export class Animator {
       let lift = 0; if (sk > .01) { const w = sway * sd, kick = Math.max(0, -w), side0 = smooth(-1, .4, -w); yaw += -sd * (.3 + .06 * kick) * sk; f.x += sd * (.06 + .2 * kick) * sk; f.z += (.2 * kick - .06 * side0) * sk; lift = kick * kick * .13 * sk; roll += sd * -.16 * kick * sk; pit += -.12 * kick * sk; }
       const sq = aa(Y, yaw).multiply(aa(Z, roll)).multiply(aa(X, pit)); j.sq[i].copy(bq).multiply(sq); const sw = toW(f.clone());
       if (gr) { // suksi lepää lumella koko pituudeltaan: korkeus ja kallistus luetaan kärjen, keskikohdan ja kannan alta
-        const fw = V(0, 0, -.62).applyQuaternion(j.sq[i]), hf = W.height(sw.x + fw.x, -(sw.z + fw.z)), hb = W.height(sw.x - fw.x, -(sw.z - fw.z)), hm = Math.max(W.height(sw.x, -sw.z), (hf + hb) / 2);
+        const fw = V(0, 0, -.62).applyQuaternion(j.sq[i]), hf = W.surf(sw.x + fw.x, -(sw.z + fw.z), sw.y), hb = W.surf(sw.x - fw.x, -(sw.z - fw.z), sw.y), hm = Math.max(W.surf(sw.x, -sw.z, sw.y), (hf + hb) / 2);
         const y0 = this['fy' + i], y1 = hm - r.pos.y, y = y0 === undefined || Math.abs(y0 - y1) > .5 ? y1 : damp(y0, y1, 22, dt); this['fy' + i] = y; sw.y = r.pos.y + clamp(Math.max(y, y1 - .02), -.35, .35) + .004 + Math.abs(Math.sin(roll)) * .035 + lift;
         const dp = clamp(Math.atan2(hf - hb, 1.24) - Math.asin(clamp(fw.y / .62, -1, 1)), -.3, .3), pk = this['fp' + i] = damp(this['fp' + i] || 0, dp, 14, dt); j.sq[i].multiply(aa(X, pk)); }
       if (ab > .01) { j.sq[i].multiply(aa(X, bp * (1 + .06 * sd * s.bs))); if (gr) sw.y += bLift; }
@@ -104,7 +104,7 @@ export class Animator {
       if (rail && side > .1) want.lerp(V(-s.side * .85 + sd * .1, -.5, sd * s.side > 0 ? -.45 : .3), side).normalize();
       if (sk > .02) want.lerp(V(sd * .1, -1, lerp(.95, .22, poleT)), sk).normalize();
       const pd = this.pd[i]; pd.lerp(want, 1 - Math.exp(-9 * dt)).normalize(); const wd = pd.clone().applyQuaternion(bq); j.pp[i].copy(j.wr[i]).addScaledVector(j.hd[i], .08);
-      if (gr) { const tip = j.pp[i].clone().addScaledVector(wd, .97), dy = W.height(tip.x, -tip.z) - tip.y; if (dy > 0) wd.y += dy / .97, wd.normalize(); }
+      if (gr) { const tip = j.pp[i].clone().addScaledVector(wd, .97), dy = W.surf(tip.x, -tip.z, tip.y) - tip.y; if (dy > 0) wd.y += dy / .97, wd.normalize(); }
       j.pq2[i].setFromUnitVectors(V(0, -1, 0), wd);
     }
     // Suksen taipuminen: kuorma, kaarre ja isku

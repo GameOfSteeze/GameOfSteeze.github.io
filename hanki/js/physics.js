@@ -3,6 +3,9 @@ import * as W from './world.js';
 import { clamp, lerp, damp, smooth, wrapPi } from './util.js';
 
 const G = 9.81, COM = .92, AIRG = W.AIRG;     // hyppyrin ilmalento on napakampi kuin pelkkä painovoima, reililtä ponnistus ei
+// Tornin vauhtimäki kulkee maaston yllä: DK on sen laskijan kansi, jota juuri lasketaan
+let DK = null; const onDeck = (x, d) => DK && d > DK.d - 3 && d < DK.d1 && Math.abs(x - DK.x) < 4;
+const WH = (x, d) => onDeck(x, d) ? DK.f(Math.max(d, DK.d)) : W.height(x, d), WN = (x, d, o, e) => { if (!onDeck(x, d)) return W.normal(x, d, o, e); const g = (DK.f(d + .2) - DK.f(d - .2)) / .4, l = 1 / Math.hypot(g, 1); o.x = 0; o.y = l; o.z = g * l; return o; };
 export class V3 { constructor(x = 0, y = 0, z = 0) { this.x = x; this.y = y; this.z = z; } set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; } copy(v) { return this.set(v.x, v.y, v.z); } add(v, s = 1) { this.x += v.x * s; this.y += v.y * s; this.z += v.z * s; return this; } dot(v) { return this.x * v.x + this.y * v.y + this.z * v.z; } len() { return Math.hypot(this.x, this.y, this.z); } scale(s) { return this.set(this.x * s, this.y * s, this.z * s); } norm() { return this.scale(1 / (this.len() || 1)); } }
 const cross = (a, b, o = new V3()) => o.set(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
 export const qRot = (q, x, y, z, o = new V3()) => { const tx = 2 * (q.y * z - q.z * y), ty = 2 * (q.z * x - q.x * z), tz = 2 * (q.x * y - q.y * x); return o.set(x + q.w * tx + q.y * tz - q.z * ty, y + q.w * ty + q.z * tx - q.x * tz, z + q.w * tz + q.x * ty - q.y * tx); };
@@ -24,8 +27,8 @@ export const TUNE = { rot: 1, spin: 1, flip: 1, pop: 1, grip: 1, assist: 1, grav
 
 export class Rider {
   constructor() { this.pos = new V3(); this.vel = new V3(); this.com = new V3(); this.n = new V3(0, 1, 0); this.q = { x: 0, y: 0, z: 0, w: 1 }; this.events = []; this.spot = { x: 0, d: 2, yaw: 0 }; this.reset(); }
-  reset(s = this.spot) {
-    this.pos.set(s.x, W.height(s.x, s.d), -s.d); this.vel.set(0, 0, 0); this.yaw = s.yaw || 0; this.mode = 'ground'; this.edge = 0; this.load = 0; this.loading = false; this.brake = 0; this.brakeSide = 1;
+  reset(s = this.spot) { DK = this.deck = s.deck || null;
+    this.pos.set(s.x, WH(s.x, s.d), -s.d); this.vel.set(0, 0, 0); this.yaw = s.yaw || 0; this.mode = 'ground'; this.edge = 0; this.load = 0; this.loading = false; this.brake = 0; this.brakeSide = 1;
     this.tuck = 0; this.comp = 0; this.compV = 0; this.wind = 0; this.slip = 0; this.latG = 0; this.spinR = 0; this.flipR = 0; this.airT = 0; this.coyote = 0; this.steer = 0; this.crashT = 0; this.grab = null; this.grabT = 0; this.yawRate = 0; this.carve = 0; this.rail = null; this.landT = 9; this.fallen = false; this.rush = 0; this.rushT = 9; this.tapT = 9; this.wWas = false; this.bt = 0; this.btV = 0; this.bu = null; this.baseA = null;
     this.orient(); this.vel.copy(this.fwd).scale(s.v || 0); this.events.push({ t: 'reset' });
   }
@@ -34,11 +37,11 @@ export class Rider {
   get d() { return -this.pos.z; }
   heading(o = new V3()) { return o.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)); }
   orient(dt) { // asento seuraa rinnettä pehmeästi, ei jokaista kokkaretta
-    W.normal(this.pos.x, -this.pos.z, this.n, .5); if (!this.sn || !dt) this.sn = new V3().copy(this.n); else this.sn.add(new V3().copy(this.n).add(this.sn, -1), 1 - Math.exp(-11 * dt)).norm();
+    WN(this.pos.x, -this.pos.z, this.n, .5); if (!this.sn || !dt) this.sn = new V3().copy(this.n); else this.sn.add(new V3().copy(this.n).add(this.sn, -1), 1 - Math.exp(-11 * dt)).norm();
     const n = this.sn, f = this.heading(); f.add(n, -f.dot(n)).norm();
     this.q = qBasis(f, new V3().copy(n)); this.fwd = f; this.com.copy(this.pos).add(n, COM);
   }
-  step(inp, dt) {
+  step(inp, dt) { DK = this.deck; if (DK) { if (this.d > DK.d1 + .3 || this.mode === 'crash') DK = this.deck = null; else { const o = this.pos.x - DK.x; if (Math.abs(o) > DK.w) { this.pos.x = DK.x + Math.sign(o) * DK.w; this.vel.x *= -.2; this.yaw *= .9; } if (this.d < DK.d + .3 && this.vel.z > 0) { this.vel.scale(0); this.pos.z = -DK.d - .3; } } }
     this.inY = inp.y; this.landT += dt; this.time = (this.time || 0) + dt; if (!inp.butter) this.taps(inp, dt); else this.wWas = inp.y > .6; if (this.mode !== 'ground') this.press(0, dt, 5.5); if (this.mode === 'rail' || this.mode === 'crash') this.bu = null;
     const st = clamp(inp.x, -1, 1); this.steer = damp(this.steer, st, 9, dt);
     if (this.mode === 'ground') this.ground(inp, dt); else if (this.mode === 'air') this.air(inp, dt); else if (this.mode === 'rail') this.onRail(inp, dt);
@@ -93,14 +96,15 @@ export class Rider {
     const N = g * n.y;
     const grip = (12 + 12 * Math.abs(Math.sin(this.edge))) * TUNE.grip * (1 - .35 * powder);
     if (bu) { if (sp > .5) v.add(v, -(.25 + 1.3 * Math.abs(vl) / sp) * dt / sp); } else v.add(r, -clamp(vl * 14, -grip, grip) * dt);      // butterissa suksi liukuu poikittainkin, kantti ei pure
-    const drag = lerp(SPD.cruise, SPD.tuck, inp.pop ? 1 : this.tuck) * sp * sp + N * (.018 + .05 * powder + .02 * Math.abs(this.edge)) + this.brake * 8.2 + (Math.abs(vl) > .6 && !bu ? .8 : 0);
+    const slow = W.MAP.pace || 1, drag = lerp(SPD.cruise * slow, SPD.tuck * (slow > 1 ? slow * 1.25 : 1), inp.pop ? 1 : this.tuck) * sp * sp + N * (.018 + .05 * powder + .02 * Math.abs(this.edge)) + this.brake * 8.2 + (Math.abs(vl) > .6 && !bu ? .8 : 0);
     if (sp > .05) v.add(v, -Math.min(drag * dt / sp, 1));
     if (iy > .2 && !inp.pop && this.brake < .1) v.add(h, dir * inp.y * (5.5 * (1 - smooth(11, 20, sp)) + 13 * (1 - smooth(4, 12, sp))) * dt);     // luisteluaskel ja sauvatyöntö, hiipuu vauhdin kasvaessa
-    if (this.rush && this.brake < .1) v.add(h, dir * this.rush * 15 * (1 - smooth(RUSH.top - 5, RUSH.top, sp)) * dt);
-    if (!bu && this.brake < .1 && dir * vf > 6) { const f = this.runIn(); if (f && sp < f.v0) v.add(h, dir * clamp((f.v0 - sp) * 5, 0, 11) * dt); else if (f && sp > f.v0 + 1) v.add(v, -(sp - f.v0 - 1) * 1.1 * dt / sp); }     // ylivauhti tasaantuu ennen huulta, ettei lento veny yli alastulon
+    if (this.rush && this.brake < .1) v.add(h, dir * this.rush * 15 * (1 - smooth(RUSH.top / Math.sqrt(slow) - 5, RUSH.top / Math.sqrt(slow), sp)) * dt);
+    if (!bu && this.brake < .1 && dir * vf > 6) { const f = this.runIn(); if (f?.mega && sp < f.v0) v.add(h, dir * clamp((f.v0 * f.v0 - sp * sp) / (2 * Math.max(4, f.lip - this.d)) * 1.15 + 9.81 * Math.max(0, h.y * dir), 0, 26) * dt); else if (f && sp < f.v0) v.add(h, dir * clamp((f.v0 - sp) * 5, 0, 11) * dt); else if (f && sp > f.v0 + 1) v.add(v, -(sp - f.v0 - 1) * 1.1 * dt / sp); }     // ylivauhti tasaantuu ennen huulta, ettei lento veny yli alastulon
+    if (slow > 1 && !bu && sp > 12 && !this.runIn()) v.add(v, -(sp - 12) * .75 * dt / sp);      // tiukoissa mutkissa vauhti tasaantuu hyppyjen jälkeen
     if (iy > .2 || bu) { /* potku yllä */ } else if (!inp.pop && this.brake < .05 && sp < 12 && h.y * dir < -.06) v.add(h, dir * 4.5 * (1 - smooth(6, 12, sp)) * dt);      // alamäkeen lähtö irtoaa ilman potkujakin
     if (bu) { if (v.y > 0 && sp > 6 && W.onFeature(this.pos.x, this.d) > .05) v.add(v, g * v.y / sp * .97 * dt / sp); } else if (h.y * dir > 0 && sp > 6 && W.onFeature(this.pos.x, this.d) > .05) v.add(h, dir * g * h.y * .97 * dt);      // hyppyrin nokka ei syö vauhtia kohtuuttomasti
-    if (sp < .5 && !inp.y && h.y > -.06) v.scale(1 - dt * 2);
+    if (this.deck && this.d < DK.d + 2.4 && iy <= 0 && sp < 2) { v.scale(0); } else if (sp < .5 && !inp.y && h.y > -.06) v.scale(1 - dt * 2);
     if (release) { this.pop(); return; }
     this.railGuide(dt);
     const px = this.pos.x, pz = this.pos.z;
@@ -109,9 +113,9 @@ export class Rider {
     if (this.obstacle()) return;
     if (this.tryRail()) return;
     // Suksi on pitkä: se ylittää pienet kuopat eikä painu niihin. Ilmaan lähdetään vasta, kun maa oikeasti jää alle.
-    const gh = this.snow(), on = new V3().copy(n), T = .17, ax = this.pos.x + v.x * T, ad = -(this.pos.z + v.z * T), fly = this.pos.y + v.y * T - .5 * g * AIRG * T * T - W.height(ax, ad);
-    const gap = this.pos.y - gh; W.normal(this.pos.x, -this.pos.z, n, fly > .3 ? .04 : .4);
-    if (sp > 2 && fly > lerp(.2, .42, powder) && (gap > .03 || (gap > -.02 && v.dot(n) > 1.2))) { n.copy(on); this.takeoff(0); return; }
+    const gh = this.snow(), on = new V3().copy(n), T = .17, ax = this.pos.x + v.x * T, ad = -(this.pos.z + v.z * T), fly = this.pos.y + v.y * T - .5 * g * AIRG * T * T - WH(ax, ad);
+    const gap = this.pos.y - gh; WN(this.pos.x, -this.pos.z, n, fly > .3 ? .04 : .4);
+    if (sp > 2 && fly > lerp(.2, .42, powder) && (gap > .03 || (gap > -.02 && v.dot(n) > 1.2) || (W.BIG && fly > .55 && Math.abs(this.d - W.BIG.d - 5) < 9))) { n.copy(on); this.takeoff(0); return; }
     this.pos.y = gh;
     const s0 = v.len(), vn = v.dot(n);
     v.add(n, -vn);
@@ -125,7 +129,7 @@ export class Rider {
     this.orient(dt);
   }
   snow() { // lumen pinta suksen matkalta: keskikohta tai kärjen ja kannan välinen silta, kumpi on ylempänä
-    const x = this.pos.x, d = -this.pos.z, fx = this.fwd.x * .7, fd = -this.fwd.z * .7, c = W.height(x, d), b = (W.height(x + fx, d + fd) + W.height(x - fx, d - fd)) / 2; return b > c ? Math.min(b, c + .09) : c;
+    const x = this.pos.x, d = -this.pos.z, fx = this.fwd.x * .7, fd = -this.fwd.z * .7, c = WH(x, d), b = (WH(x + fx, d + fd) + WH(x - fx, d - fd)) / 2; return b > c ? Math.min(b, c + .09) : c;
   }
   railGuide(dt) { // lähestyttäessä linja hakeutuu reilin keskelle, ellei pelaaja käännä selvästi pois
     if (this.speed < 3 || this.brake > .3) return; const d = this.d; let best = null;
@@ -135,16 +139,16 @@ export class Rider {
     if (Math.abs(this.steer) < .3 && !this.bu) this.yaw += this.slipAngle(this.fwd, this.vel) * k;
   }
   // hyppyri, jonka vauhtimäessä ollaan ja jota kohti lasketaan
-  runIn() { const d = this.d, x = this.pos.x; for (const f of W.features) if (f.type === 'kicker' && d > f.d0 - 26 && d < f.lip && Math.abs(x + this.vel.x / Math.max(3, -this.vel.z) * (f.lip - d) - f.x) < f.w / 2 + .6) return f; return null; }
+  runIn() { if (this.deck) return this.deck; const d = this.d, x = this.pos.x; for (const f of W.features) if (f.type === 'kicker' && d > f.d0 - (f.run || 26) && d < f.lip && Math.abs(x + this.vel.x / Math.max(3, -this.vel.z) * (f.lip - d) - f.x) < f.w / 2 + .6) return f; return null; }
   pop() {
     this.perfect = this.load > .6 && this.atLip(); const p = (SPD.pop + SPD.popL * this.load) * TUNE.pop * (this.perfect ? 1.08 : 1); const ld = this.load;
     this.vel.add(this.n, p); this.compV -= 3; this.events.push({ t: 'pop', p: ld });
     this.takeoff(ld);
   }
   atLip() { // täydellinen lähtö: ponnistus osuu viimeisiin metreihin ennen hyppyrin huulta
-    const d = this.d; for (const f of W.features) if (f.type === 'kicker' && Math.abs(this.pos.x - f.x) < f.w / 2 + .5) { const a = f.lip - d; if (a > -this.speed * .15 && a < Math.max(1.2, this.speed * .14)) return true; } return false;
+    const d = this.d; if (this.deck) return DK.d1 - d < this.speed * .14; for (const f of W.features) if (f.type === 'kicker' && Math.abs(this.pos.x - f.x) < f.w / 2 + .5) { const a = f.lip - d; if (a > -this.speed * .15 && a < Math.max(1.2, this.speed * .14)) return true; } return false;
   }
-  takeoff(ld) {
+  takeoff(ld) { this.fromDeck = !!this.deck;
     this.straight = 0; this.spinWas = false; this.spinTop = 0; this.takeQ = Math.min(1, .2 + .35 * ld + .4 * Math.abs(this.wind) + (this.perfect && ld ? .15 : 0) + Math.min(.2, Math.abs(this.yawRate) * .1));      // lähdön laatu: kierrevauhti otetaan lumesta, ilmassa sitä saa vain vähän lisää
     if (ld) { if (this.perfect) this.events.push({ t: 'perfect' }); } else this.perfect = false; this.swup = 0;
     this.mode = 'air'; this.airT = 0; this.takeSwitch = this.vel.dot(this.fwd) < -.4 * this.vel.len(); this.com.copy(this.pos).add(this.n, COM);
@@ -158,14 +162,14 @@ export class Rider {
   }
   predict() { // mihin kohtaan ja mihin aikaan laskeudutaan
     const p = new V3().copy(this.com), v = new V3().copy(this.vel), h = 1 / 30; let t = 0;
-    for (; t < 5; t += h) { v.y -= this.airG * h; p.add(v, h); if (p.y - COM * .95 < W.height(p.x, -p.z)) break; }
-    this.landIn = t; this.landN = W.normal(p.x, -p.z, new V3(), .8); this.landV = v;
+    for (; t < 9; t += h) { v.y -= this.airG * h; if (v.y < -27) v.y += (-27 - v.y) * 1.6 * h; p.add(v, h); if (p.y - COM * .95 < WH(p.x, -p.z)) break; }
+    this.landIn = t; this.landN = WN(p.x, -p.z, new V3(), .8); this.landV = v;
   }
   air(inp, dt) {
     const v = this.vel; this.airT += dt;
     if (this.loading) { if (!inp.pop) { if (this.coyote > 0 && this.airT < this.coyote) { this.perfect = this.load > .6 && this.atLip(); if (this.perfect) this.events.push({ t: 'perfect' }); v.add(this.n, (SPD.pop + SPD.popL * this.load) * TUNE.pop * .92); this.spinR = -this.wind * 3.4 * TUNE.spin * TUNE.rot; this.events.push({ t: 'pop', p: this.load }); } this.loading = false; this.load = 0; } else if (this.airT > .14) { this.loading = false; this.load = 0; } }
     if (!inp.pop) this.load = 0;
-    v.y -= this.airG * dt; const sp = v.len(); v.add(v, -.0012 * sp * dt);
+    v.y -= this.airG * dt; if (v.y < -27) v.y += (-27 - v.y) * Math.min(1, 1.6 * dt); const sp = v.len(); v.add(v, -.0012 * sp * dt);
     this.landIn -= dt; if ((this.predT -= dt) <= 0) { this.predict(); this.aim = this.railAim(); if (this.aim) this.landIn = Math.min(this.landIn, this.aim.t); this.predT = .06; }
     if (this.aim) { const a = this.aim, k = 1 - Math.exp(-6 * dt); v.x += clamp((a.vx - v.x) * k, -22 * dt, 22 * dt); v.y += a.lift * dt; }
     // Koura kiinni sukseen: tiiviimpi asento pyörii nopeammin (liikemäärämomentti säilyy)
@@ -181,7 +185,7 @@ export class Rider {
     this.spinWas = !!spinIn; if (this.fromRail && !back && this.straight && this.airT < .12 && !spinIn && !this.swup) { this.spinR = this.straight; this.straight = 0; }
     // Kierre kehon pituusakselin ympäri
     if (back) this.spinR = damp(this.spinR, clamp((this.swup - this.spinA) / Math.max(back.t - .12, .07), -13, 13), 24, dt);
-    else if (spinIn) { const Q = this.fromRail || this.aim ? 1 : this.takeQ, long = lerp(1, .72, smooth(1.2, 3, this.airT + this.landIn)); let t = -spinIn * (this.cork ? 3.4 : SPD.spin * long) * lerp(.52, 1, Q) * TUNE.spin * TUNE.rot / I, ac = (this.fromRail ? 14 : 8 * lerp(.4, 1, Q)) * dt;
+    else if (spinIn) { const Q = this.fromRail || this.aim ? 1 : this.takeQ, long = lerp(1, .72, smooth(1.2, 3, this.airT + this.landIn)) + .3 * smooth(3, 3.8, this.airT + this.landIn); let t = -spinIn * (this.cork ? 3.4 : SPD.spin * long) * lerp(.52, 1, Q) * TUNE.spin * TUNE.rot / I, ac = (this.fromRail ? 14 : 8 * lerp(.4, 1, Q)) * dt;
       // reilille tullessa ja reililtä lähtiessä nappi pohjassa hakee 270 astetta, jos ilma-aika riittää
       const on = this.aim && this.aim.r.kind === 'tube' && !this.fromRail, off = this.fromRail && !this.cork && Math.abs(Math.sin(this.relA)) > .7; if ((on || off) && this.landIn > .2) { const w = (-Math.sign(spinIn) * Math.PI * 1.5 - this.spinA) / Math.max(this.landIn - .05, .1); if (w * -spinIn > 0 && Math.abs(w) < 10.5) { t = w; ac = 40 * dt; this.goalA = -Math.sign(spinIn) * Math.PI * 1.5; } } this.spinR += clamp(t - this.spinR, -ac, ac) * (this.popped || this.fromRail ? 1 : smooth(.08, .3, this.airT)); }
     else this.spinR *= Math.exp(-dt * lerp(1.1, 3.5, near));      // kierre jatkuu irrotuksenkin jälkeen, kuten oikeasti
@@ -204,7 +208,7 @@ export class Rider {
     if (this.cork) {
       const need = this.corkN * Math.PI * 2 - Math.abs(this.flipA); this.corkT = flipIn ? this.corkT + dt : 0;
       // S pohjassa yli puoli sekuntia tai uusi painallus kesken = toinen (ja kolmas) kierros, jos ilma-aika riittää. Napautus = yksi.
-      if (flipIn && (this.corkT > .38 || (!this.flipWas && this.airT > .25)) && this.corkN < 3 && (need + Math.PI * 2) / Math.max(left - .05, .1) < lerp(5.6, 8, this.takeQ) * TUNE.flip) { this.corkN++; this.corkT = -.4; }
+      if (flipIn && (this.corkT > .38 || (!this.flipWas && this.airT > .25)) && this.corkN < (this.airT + this.landIn > 3.2 ? 5 : 3) && (need + Math.PI * 2) / Math.max(left - .05, .1) < lerp(5.6, 8, this.takeQ) * TUNE.flip) { this.corkN++; this.corkT = -.4; }
       const w = need > .02 ? clamp(need / Math.max(this.corkN > 1 ? left : this.perfect ? left - .1 : left, .1), 1.6, this.corkN > 1 ? 9 * TUNE.flip : 8) : 0;
       this.flipR = damp(this.flipR, w * this.cork, 9, dt); if (need <= .02) { this.cork = 0; this.flipR = 0; this.corkDone = this.corkHold = true; }
     } else this.flipR *= Math.exp(-dt * 4);
@@ -227,10 +231,10 @@ export class Rider {
     const rl = this.nearRail(2.4, 2.6); if (rl && v.y < 2.5 && rl.s < rl.r.len - .5) { const vs = v.dot(rl.side); v.add(rl.side, clamp(rl.off * 60 - vs * 14, -34, 34) * TUNE.assist * dt); if (Math.abs(rl.off) < 1 && rl.dy > .1) v.y -= 13 * TUNE.assist * dt; } // vauhdissakin laskeudutaan reilille eikä sen yli
     this.com.add(v, dt); const u = qRot(this.q, 0, 1, 0);
     this.pos.copy(this.com).add(u, -COM); this.fwd = qRot(this.q, 0, 0, -1);
-    const gh = W.height(this.pos.x, -this.pos.z); this.maxH = Math.max(this.maxH, this.pos.y - gh);
+    const gh = WH(this.pos.x, -this.pos.z); this.maxH = Math.max(this.maxH, this.pos.y - gh);
     if (this.obstacle()) return;
     if (v.y < 2 && this.airT > .08 && u.y > .4 && this.tryRail()) return;
-    const cg = this.com.y - W.height(this.com.x, -this.com.z);
+    const cg = this.com.y - WH(this.com.x, -this.com.z);
     if (this.pos.y <= gh || cg < .34) this.land(u, cg < .34 && this.pos.y > gh);
   }
   railAim() { // lentorata lasketaan etukäteen: jos se osuu lähelle reiliä, linja ohjautuu reilin päälle
@@ -252,11 +256,11 @@ export class Rider {
     const a = Math.atan2(-f.x, -f.z), b = Math.atan2(-v.x, -v.z); let e = wrapPi(b - a); if (e > Math.PI / 2) e -= Math.PI; else if (e < -Math.PI / 2) e += Math.PI; return e;
   }
   land(u, head) {
-    const n = W.normal(this.pos.x, -this.pos.z, new V3(), .3), v = this.vel, vn = -v.dot(n), tilt = Math.acos(clamp(u.dot(n), -1, 1)), e = this.slipAngle(this.fwd, v), sp = v.len();
+    const n = WN(this.pos.x, -this.pos.z, new V3(), .3), v = this.vel, vn = -v.dot(n), tilt = Math.acos(clamp(u.dot(n), -1, 1)), e = this.slipAngle(this.fwd, v), sp = v.len();
     const small = this.airT < .28;
-    if (!small && !this.flow && (head || tilt > .95 || (Math.abs(e) > 1.05 && sp > 6) || vn > 27)) { this.crash(tilt > .95 || head ? 'asento' : vn > 27 ? 'liian kova' : 'poikittain'); return; }
+    if (!small && !this.flow && (head || tilt > .95 || (Math.abs(e) > 1.05 && sp > 6) || vn > (this.d > W.BIG?.d && this.d < W.BIG.d + 220 || this.fromDeck ? 40 : 27))) { this.crash(tilt > .95 || head ? 'asento' : vn > 27 ? 'liian kova' : 'poikittain'); return; }
     const q = this.flow ? 1 : clamp(1 - Math.max(0, tilt - .22) * 1.1 - Math.max(0, Math.abs(e) - .2) * 1.1 - Math.max(0, vn - 17) * .08);
-    this.mode = 'ground'; this.pos.y = W.height(this.pos.x, -this.pos.z);
+    this.mode = 'ground'; this.pos.y = WH(this.pos.x, -this.pos.z);
     const f = this.fwd; this.yaw = Math.atan2(-f.x, -f.z); this.yawRate = 0; v.add(n, vn);
     this.compV += clamp(vn, 0, 9) * 1.5; this.edge = clamp(e * .6, -.5, .5); this.wind = 0; this.landT = 0; this.landVn = vn; this.grab = null; this.load = 0; this.loading = false;
     const pi = Math.PI, bu = this.bu, base = this.baseA != null ? this.baseA : this.fromRail ? Math.round(this.relA / (pi / 2)) * pi / 2 : Math.round(this.relA / pi) * pi, end = Math.round((this.relA + this.spinA) / pi) * pi, fl = Math.floor(Math.abs(this.flipA) / 6.283 + .32), turn = end - base + this.preS * fl * 2 * pi;

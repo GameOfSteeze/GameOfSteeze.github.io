@@ -1,7 +1,8 @@
 // Aseet ja tehosteet: aseiden mallit, valojuovat, räjähdykset ja savu.
 import * as THREE from 'three';
-import { std, U } from './shared.js';
-import { mergeGeo, box, cyl } from './props.js';
+import { U } from './shared.js';
+import { mergeGeo } from './props.js';
+import { GEO, mats } from './gunmodels.js';
 
 export const GUNS = [null,
   { id: 'pistooli', fi: 'Pistooli', en: 'Pistol', dfi: 'Kevyt ja tarkka', den: 'Light and accurate', rate: .17, dmg: 34, head: 90, fall: .85, kick: .012, spread: .004, muz: .2, snd: [420, 90, .13, .5, 2600] },
@@ -11,17 +12,6 @@ export const GUNS = [null,
   { id: 'tarkkuus', fi: 'Tarkkuuskivääri', en: 'Sniper rifle', dfi: 'Osuu rinteen toiseen päähän', den: 'Reaches the other end of the slope', rate: 1.3, dmg: 1000, fall: 1, kick: .07, spread: 0, two: .4, muz: 1.0, snd: [220, 30, .42, .95, 4200] },
   { id: 'sinko', fi: 'Sinko', en: 'Bazooka', dfi: 'Raketti ja iso räjähdys', den: 'A rocket and a big bang', rate: 1.0, rocket: 1, dmg: 1000, kick: .16, spread: 0, two: .3, up: .13, muz: .7, snd: [130, 34, .5, .8, 1500] },
 ];
-const zc = (a, b, h, x, y, z, s = 14) => new THREE.CylinderGeometry(a, b, h, s).rotateX(Math.PI / 2).translate(x, y, z);
-let M; const mats = () => M ||= { met: std({ color: '#23262a', roughness: .34, metalness: .75 }, { key: 'gun' }), pol: std({ color: '#17191b', roughness: .7 }, { key: 'gun' }), wood: std({ color: '#7a4522', roughness: .5 }, { key: 'gun' }), grn: std({ color: '#3f4a2c', roughness: .75 }, { key: 'gun' }), red: std({ color: '#c80d15', roughness: .45 }, { key: 'gun' }), brass: std({ color: '#b8862e', roughness: .3, metalness: .8 }, { key: 'gun' }) };
-// Mallit: kahvan kohta on nollassa, piippu osoittaa suuntaan -z
-const GEO = {
-  pistooli: () => ({ met: [box(.03, .036, .19, 0, .052, -.06), zc(.008, .008, .02, 0, .056, -.165), box(.006, .012, .01, 0, .076, -.145), box(.02, .01, .012, 0, .076, .025)], pol: [box(.028, .1, .044, 0, -.012, .01, 0, .2), box(.026, .02, .1, 0, .026, -.05), box(.006, .03, .006, 0, .004, -.045), box(.006, .006, .05, 0, -.01, -.05)] }),
-  rynkky: () => ({ met: [box(.036, .062, .26, 0, .055, -.1), zc(.011, .011, .36, 0, .062, -.44), zc(.016, .016, .06, 0, .062, -.61), box(.008, .05, .012, 0, .092, -.54), zc(.009, .009, .24, 0, .088, -.36), box(.014, .016, .22, 0, .094, -.08), zc(.018, .018, .1, 0, .125, -.08), box(.02, .02, .03, 0, .106, -.08)], pol: [box(.028, .1, .044, 0, -.02, .02, 0, .3), box(.032, .15, .05, 0, -.045, -.13, 0, -.28), box(.03, .03, .07, 0, -.11, -.105, 0, -.6)], wood: [box(.042, .046, .2, 0, .06, -.32), box(.034, .055, .1, 0, .042, .08, 0, .08), box(.034, .1, .2, 0, .018, .2, 0, .1)] }),
-  haulikko: () => ({ met: [zc(.014, .014, .62, .0145, .062, -.42), zc(.014, .014, .62, -.0145, .062, -.42), box(.046, .06, .16, 0, .046, -.06), box(.008, .01, .01, 0, .08, -.72)], brass: [box(.048, .03, .06, 0, .036, -.06)], wood: [box(.048, .036, .24, 0, .034, -.3), box(.036, .06, .13, 0, .012, .06, 0, .35), box(.038, .1, .22, 0, -.03, .2, 0, .16)] }),
-  minigun: () => ({ met: [...[0, 1, 2, 3, 4, 5].map(i => zc(.0115, .0115, .62, Math.cos(i * 1.047) * .036, .05 + Math.sin(i * 1.047) * .036, -.52, 8)), zc(.056, .056, .02, 0, .05, -.8, 20), zc(.056, .056, .03, 0, .05, -.5, 20), zc(.062, .062, .16, 0, .05, -.14, 20)], pol: [box(.13, .13, .22, 0, .05, .04), box(.03, .12, .04, 0, .16, .02), box(.03, .03, .2, 0, .22, -.03), box(.028, .11, .044, 0, -.05, .1, 0, .2)], brass: [...Array(9)].map((_, i) => box(.05, .016, .022, .08 + i * .012, .04 - i * i * .005, .03, 0, 0)), red: [box(.132, .02, .222, 0, .09, .04)] }),
-  tarkkuus: () => ({ met: [zc(.0105, .013, .7, 0, .062, -.62), zc(.019, .019, .09, 0, .062, -1.0), box(.036, .05, .3, 0, .054, -.14), zc(.02, .02, .2, 0, .13, -.12), zc(.028, .02, .06, 0, .13, -.25), zc(.024, .02, .05, 0, .13, 0), box(.014, .04, .02, 0, .1, -.06), box(.014, .04, .02, 0, .1, -.18), cyl(.004, .004, .22, .05, -.03, -.5, 6), cyl(.004, .004, .22, -.05, -.03, -.5, 6)], grn: [box(.044, .05, .42, 0, .03, -.24), box(.032, .1, .046, 0, -.03, .03, 0, .3), box(.036, .09, .3, 0, .02, .19, 0, .06), box(.03, .03, .12, 0, .08, .17)] }),
-  sinko: () => ({ grn: [zc(.062, .062, 1.0, 0, .11, -.1, 22), zc(.078, .062, .1, 0, .11, .44, 22), zc(.062, .074, .08, 0, .11, -.62, 22)], pol: [box(.03, .12, .044, 0, -.01, .02, 0, .2), box(.03, .1, .04, 0, 0, -.26, 0, .1), box(.03, .05, .3, 0, .045, -.1), box(.05, .07, .1, -.08, .15, -.2)], red: [zc(.064, .064, .05, 0, .11, -.4, 22)], met: [zc(.05, .05, .02, 0, .11, .48, 18)] }),
-};
 const cache = {}; export function gunMesh(i) { const id = GUNS[i].id, L = cache[id] ||= Object.entries(GEO[id]()).map(([m, g]) => [m, mergeGeo(g)]), o = new THREE.Group(); for (const [m, g] of L) { const x = new THREE.Mesh(g, mats()[m]); x.castShadow = true; o.add(x); } o.userData.gun = i; return o; }
 
 // --- Tuli, savu ja kipinät yhdessä piirrossa ---

@@ -55,7 +55,7 @@ export const MAPS = [
       kicker(-2, 1318, 19, 28, 'Loppuhyppyri', 16, 'iso'); rail('tube', 21, 1280, arc(12, .5, 1.2), 'Viimeinen kaari', 2); cannon(21, 1345, 18, 5, 2.6, 'Loppuputki', 1, [3.2, 15, 34]);
     } },
 
-  { id: 'neulat', tun: [['jaa', 12, 698, 24, 8.5, 'JÄÄRAILO'], ['lato', -8, 617, 18, 8, 'HEINÄLATO']], cut: [[921, 1050]], bends: [[90, 86, -30, 'gully'], [305, 90, 36, 'split', .45, 12, 6], [510, 90, -36, 'gully'], [762, 88, 32, 'drop', .1, 16, 7]], name: 'Jääränni', fi: 'Kapea ränni jäätikön ja hirsikylän läpi', en: 'A narrow gully through glacier and village', time: 'paiva', len: 1480,
+  { id: 'neulat', big: [1052, 2.9, 17, 96, 236], tun: [['jaa', 12, 698, 24, 8.5, 'JÄÄRAILO'], ['lato', -8, 617, 18, 8, 'HEINÄLATO']], cut: [[921, 1050]], bends: [[90, 86, -30, 'gully'], [305, 90, 36, 'split', .45, 12, 6], [510, 90, -36, 'gully'], [762, 88, 32, 'drop', .1, 16, 7]], name: 'Jääränni', fi: 'Kapea ränni jäätikön ja hirsikylän läpi', en: 'A narrow gully through glacier and village', time: 'paiva', len: 1480,
     sl: [[-400, .02], [-12, 0], [0, .1], [14, .32], [120, .27], [300, .25], [440, .22], [620, .27], [860, .24], [960, .27], [1120, .24], [1300, .26], ...END(1480)],
     look: { trees: .16, crown: 0, birch: 0, rocks: 1.5, lift: 1, hut: 0, cross: [[383, 1], [768, -1]], ice: 1, village: 1, rock: ['#1f222a', '#5e646e'] },
     land: (x, d, o, h) => range(x, d, o, h, { bank: 1.2, side: .16, cliff: 34, wide: 105, grow: .22, band: 640, sc: 830, base: 60, amp: 1080, pw: 1.7, needle: 520 }),
@@ -134,25 +134,24 @@ export const MAPS = [
       quarter(-27, 1050, 80, 5.6, -1); long(7, 1066, 60, 10, 'Laituri', 'laituri'); kicker(-7, 1130, 15, 25, 'Hylky', 13, 'tyrkky');
       kicker(-2, 1290, 24, 30, 'Mereen', 17, 'iso'); cannon(22, 1250, 18, 5, 2.6, 'Laivatykki', 2, [3.2, 15, 34]);
     } },
-  { id: 'mini', plain: 1, cut: [], bends: [], name: 'Miniparkki', fi: 'Suora perusparkki: reilit vierekkäin, kumpuja ja hyppyreitä', en: 'Straight basic park: rails side by side, rollers and jumps', time: 'paiva', len: 690,
-    sl: [[-400, .02], [-12, 0], [0, .1], [12, .3], [60, .24], [200, .23], [400, .235], [600, .23], ...END(690)],
-    look: { wood: 1.3, trees: 1, crown: 0, birch: 1.6, rocks: .25, lift: 1, hut: 1, rock: ['#25272b', '#5d6066'] },
+  // Jättiparkki: kaikki mitat suoraan metreinä. Neljä jättihyppyriä, pitkät vauhtimäet, korkeat reilit ja putki.
+  { id: 'jatti', plain: 1, cut: [], bends: [], name: 'Jättiparkki', fi: 'Valtavat hyppyrit, jättireilit ja putki. Täällä ehtii pyöriä.', en: 'Huge jumps, giant rails and a superpipe. Time to spin.', time: 'yo', len: 1240,
+    sl: [[-400, .02], [-12, 0], [0, .1], [12, .34], [100, .34], [135, .24], [250, .24], [270, .3], [330, .36], [395, .34], [425, .24], [560, .25], [620, .36], [690, .34], [715, .25], [860, .23], [1000, .26], [1040, .38], [1085, .36], [1110, .27], [1200, .22], ...END(1240)],
+    look: { wood: 1.1, trees: .8, crown: 0, birch: .6, rocks: .25, lift: 1, hut: 1, stadium: 1, rock: ['#25272b', '#5d6066'] },
     land: (x, d, o, h) => range(x, d, Math.min(o, 6), h, { bank: .8, side: .05, cliff: 0, wide: 260, grow: .1, band: 1500, sc: 2100, base: 14, amp: 190, pw: 1 }),
-    build({ kicker, rail, roller }) {
-      rail('box', -9, 44, line(8, .4, .5), 'Suora boksi', 0); rail('tube', 0, 46, line(10, .5, .55), 'Suora putki', 1); rail('tube', 9, 44, arc(9, .4, .9), 'Sateenkaari', 2);
-      for (let i = 0; i < 4; i++) roller(0, 88 + i * 13, .95, 13, 30);
-      kicker(-10, 168, 7, 18, 'Pikkuhyppyri'); kicker(6, 170, 11, 21, 'Keskihyppyri', 11, 'kaksois');
-      rail('tube', -10, 222, [[0, .55, 0], [6, .5, 0], [12, .9, 0], [15, .6, 0]], 'Kinkki', 2); rail('box', 0, 220, [[0, .45, 0], [5, .45, 0], [10, 1.1, 0]], 'Nousuboksi', 1); rail('tube', 10, 222, line(14, .55, .6), 'Pitkä putki', 0);
-      kicker(-10, 292, 10, 21, 'Kakkonen', 11, 'nousu'); kicker(6, 296, 14, 24, 'Kolmonen', 11, 'kuilu');
-      for (let i = 0; i < 3; i++) roller(0, 344 + i * 14, 1.05, 14, 30);
-      rail('box', -11, 402, line(11, .45, .5), 'Pitkä boksi', 0); rail('tube', -1, 404, arc(12, .5, 1.1), 'Iso kaari', 1); rail('tube', 10, 402, [[0, .55, 0], [5, .5, 0], [11, 1.3, 0], [16, 1.1, 0]], 'Porras', 2);
-      kicker(-10, 478, 12, 22, 'Nelonen', 11, 'iso'); kicker(6, 482, 19, 27, 'Miniparkin XL', 13, 'iso');
-      rail('tube', -10, 552, line(12, .5, .5), 'Kaksoset A', 0); rail('tube', -4, 552, line(12, .5, .5), 'Kaksoset B', 1); rail('box', 9, 550, arc(10, .45, .8), 'Kaariboksi', 2);
-      kicker(0, 622, 13, 23, 'Loppuhyppyri', 13, 'iso');
+    build({ rail, cannon, stairs, quarter, mega, giga }) {
+      rail('box', -15, 44, arc(9, .5, 1.1), 'Lämmittelyboksi', 0); rail('tube', 15, 44, line(12, .5, .6), 'Lämmittelyputki', 1);
+      mega(-8, 128, 17, 27, 'Avaus', 9, 16, 50); mega(8, 136, 24, 29, 'Avaus XL', 9, 18, 58);
+      giga(-14, 252, 78, 4, 'Jättikaari', 'kaari', 3.4); giga(0, 262, 70, 0, 'Teräspalkki', 'putki', 0); cannon(15, 256, 34, 9.5, 4.2, 'Jättitykki', 2, [7, 26, 60]);
+      mega(0, 420, 33, 31, 'Tornado', 12, 20, 74);
+      stairs(0, 566, 5.4, 17, 34, 'Jättiportaat', [-13, -5, 5, 13], [2, 3, 1, 2], 36);
+      mega(-9, 706, 28, 33, 'Kiertorata', 9, 19, 66); mega(9, 712, 38, 31, 'Kiertorata XL', 10, 21, 78);
+      for (const s of [-1, 1]) quarter(s * 9, 856, 118, 6.4, s); rail('box', 0, 866, line(11, .6, .7), 'Putken pohja', 0); giga(-20.5, 850, 96, 0, 'Reunareili', 'aalto', 1.6); giga(20.5, 850, 96, 0, 'Valoreili', 'kaari', 2.4);
+      mega(0, 1092, 44, 32, 'Jätti', 14, 23, 84);
     } },
 
   // Metsä: polut [matka, sivupaikka, puolileveys] kulkevat puiden seassa, muu alue on täynnä puita (world.js grow)
-  { id: 'metsa', plain: 1, hw: 22, cut: [], bends: [], wind: [[164, 66, 14], [310, 66, -17], [610, 66, 16], [760, 62, -13]], name: 'Kelohonka', fi: 'Tiivis metsä: polkuja, pujottelua, puureilejä ja hyppyjä puiden välistä', en: 'Tight forest: trails, slalom, wooden rails and jumps between trees', time: 'aamu', len: 940,
+  { id: 'metsa', plain: 1, pace: 1.6, hw: 22, cut: [], bends: [], wind: [[164, 66, 14], [310, 66, -17], [610, 66, 16], [760, 62, -13]], name: 'Kelohonka', fi: 'Tiivis metsä: polkuja, pujottelua, puureilejä ja hyppyjä puiden välistä', en: 'Tight forest: trails, slalom, wooden rails and jumps between trees', time: 'aamu', len: 940,
     sl: [[-400, .02], [-12, 0], [0, .1], [12, .3], [60, .24], [160, .215], [240, .24], [310, .21], [390, .24], [460, .205], [540, .24], [610, .21], [690, .245], [760, .215], [840, .235], ...END(940)],
     look: { wood: 1.6, trees: 1, crown: 0, birch: 1, rocks: .5, lift: 1, hut: 1, forest: 1, rock: ['#25272b', '#5d6066'] },
     open: [[180, 23, 5.5], [487, -20, 4]],
@@ -164,7 +163,7 @@ export const MAPS = [
     land: (x, d, o, h) => range(x, d, Math.min(o, 6), h, { bank: .9, side: .09, cliff: 0, wide: 230, grow: .16, band: 1400, sc: 1900, base: 20, amp: 260, pw: 1 }),
     build({ kicker, rail, cannon, roller, ledge, pillow, cx }) {
       const X = (o, d) => cx(d) + o, K = (o, d, ...a) => kicker(X(o, d), d, ...a), T = (k, o, d, ...a) => rail(k, X(o, d), d, ...a);
-      K(0, 92, 12, 22, 'Kantohyppy', 8, 'kuilu'); K(-3, 240, 14, 23, 'Puunväli', 8.5, 'iso'); K(3, 388, 15, 24, 'Purohyppy', 8, 'kuilu'); K(0, 540, 17, 25, 'Latvus', 9, 'iso'); K(-3, 690, 17, 24, 'Kelopudotus', 9, 'pudotus'); K(0, 826, 18, 26, 'Kelohongan XL', 9.5, 'iso');
+      K(0, 92, 9, 22, 'Kantohyppy', 8, 'kuilu'); K(-3, 240, 10, 23, 'Puunväli', 8.5, 'iso'); K(3, 388, 10.5, 24, 'Purohyppy', 8, 'kuilu'); K(0, 540, 12, 25, 'Latvus', 9, 'iso'); K(-3, 690, 12, 24, 'Kelopudotus', 9, 'pudotus'); K(0, 826, 13.5, 26, 'Kelohongan XL', 9.5, 'iso');
       T('tube', 13, 78, line(11, .5, .6), 'Kaatunut honka', 0); T('box', 13, 122, whip(8, .5, .6), 'Pitkospuut', 0);
       K(-13, 84, 6, 18, 'Mättäänreuna', 8, 'tyrkky'); T('tube', -13, 134, arc(7, .45, .9), 'Kaariranka', 0);
       ledge(X(11, 236), 236, 26, 1.7, 'Tukkisilta', 0); T('tube', 11, 280, line(8, .5, .55), 'Riuku', 0);
@@ -185,6 +184,7 @@ export const MAPS = [
 // KF tiivistää rataa edelleen: vauhti on noin 50 km/h, joten seuraava paikka tulee vastaan muutamassa sekunnissa.
 export const KD = .82, KX = .75, KF = .76, KL = .84;
 for (const m of MAPS) { if (m.plain) { m.D = d => d; let c = 0; m.zones = (m.wind || []).map(([d0, L, X]) => { const z = { d0, L, X, type: 'mutka', c0: c }; c += X; return z; }); m.side = c; continue; } for (const z of m.bends) { z[1] = Math.round(z[1] * KL); z[2] = Math.round(z[2] * 1.2); }
+  if (m.big) m.bends.push([m.big[0], m.big[4], 0, 'vuori']);
   const q = v => Math.round(v * 2) / 2, end = m.len, b = m.build, B = m.bends, cutIn = d => m.cut.some(([a, c]) => d >= a && d < c);
   // D: paikka vanhalla suoralla rinteellä -> paikka mutkittelevalla rinteellä
   const D = m.D = d => (d - m.cut.reduce((s, [a, c]) => s + Math.max(0, Math.min(d, c) - a), 0)) * KF + B.reduce((s, z) => s + (d > z[0] ? z[1] : 0), 0);
