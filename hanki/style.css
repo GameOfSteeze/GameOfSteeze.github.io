@@ -159,3 +159,5 @@ body.gaming .quest{display:none!important}
 
 #order .cell.has kbd,#order .cell.has u,#order .cell.has i{text-shadow:none}
 @media(max-height:560px) and (orientation:landscape){#order .gl kbd,#order .card2 kbd{display:none}}
+@media(max-width:1180px) and (min-height:421px) and (pointer:fine){#hint{bottom:118px}#kb{left:auto;right:150px;transform:none}}
+@media(pointer:fine){body.dance #hint{left:auto;right:24px;bottom:84px;transform:none;font-size:18px;padding:9px 14px}}

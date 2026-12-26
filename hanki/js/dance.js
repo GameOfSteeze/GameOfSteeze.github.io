@@ -1,22 +1,34 @@
-// Tanssit ravintolaan. b = tahti radiaaneina (yksi isku = PI). Palauttaa siirrot asentoon:
-// p lantio [x, y, z], pr lantion [kierto, kallistus], c rinta [kierto, kallistus, nyökkäys], h kädet kaulasta mitattuna, f jalat [x, y, z], k pää [kierto, nyökkäys]
-import { clamp, lerp, smooth } from './util.js';
-const S = Math.sin, C = Math.cos, snap = (v, k = 2.2) => clamp(v * k, -1, 1), up = v => Math.max(0, v), hop = b => Math.abs(S(b));
-const step = (b, L) => { const n = Math.floor(b / Math.PI), u = smooth(0, .28, b / Math.PI - n), a = L[(n % L.length + L.length) % L.length], o = L[((n - 1) % L.length + L.length) % L.length]; return a.map((v, i) => lerp(o[i], v, u)); };
+// Tanssit: oikeiden tanssijoiden tallennettua liikettä, sovitettu pelin luurankoon (24 ruutua sekunnissa, 65 lukua ruutua kohti).
+// Liikkeet: Carnegie Mellon University Motion Capture Database, mocap.cs.cmu.edu. The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+// Ruutu: lantio p q, kaula p q, pää p q, kyynärpäät, ranteet, käsien suunnat, polvet, nilkat, jalkaterät p q p q. yaw = kuinka paljon tanssija kääntyy yhden kierroksen aikana.
+import { clamp } from './util.js';
+const N = 65, FPS = 24, K = 1 / 8000; let data = null, busy = null;
 export const DANCES = [
-  { fi: 'Fiilistely', en: 'Groove', dfi: 'Rento keinunta', den: 'Easy sway' },
-  { fi: 'Flossi', en: 'Floss', dfi: 'Kädet heiluvat, lantio vastaan', den: 'Arms swing, hips oppose', f: b => {
-    const s = snap(S(b * 1.5)), q = Math.floor(b * 1.5 / Math.PI + .5) % 2 ? 1 : -1; return { p: [-s * .1, -.035, 0], pr: [0, s * .12], c: [s * .1, -s * .05, .04], h: [-1, 1].map(d => [s * .4 + d * .1, -.45 + .03 * Math.abs(s), d * q > 0 ? -.2 : .13]), f: [[-.05, 0, 0], [.05, 0, 0]], k: [0, .04] }; } },
-  { fi: 'Däbi', en: 'Dab', dfi: 'Pää kyynärtaipeeseen', den: 'Head to the elbow', f: b => {
-    const [s, d] = step(b / 1.5, [[1, 1], [1, 1], [-1, 1], [-1, 1]]), a = Math.abs(s) * d, r = up(s), l = up(-s); return { p: [s * .05, -.05 - .04 * (1 - a), 0], pr: [0, -s * .06], c: [s * .28, -s * .16, .12], h: [[lerp(-.25, -.5, l) + r * .43, lerp(-.2, .3, l) + r * .28, -.2 * r - .08], [lerp(.25, .5, r) - l * .43, lerp(-.2, .3, r) + l * .28, -.2 * l - .08]], f: [[-.07, 0, l * -.06], [.07, 0, r * -.06]], k: [-s * .5, -.62 * a] }; } },
-  { fi: 'Robotti', en: 'Robot', dfi: 'Jäykkää ja täsmällistä', den: 'Stiff and precise', f: b => {
-    const [y, l, r, n] = step(b, [[.4, 1, 0, .3], [.4, 0, 1, -.3], [0, 1, 1, 0], [-.4, 0, 1, -.4], [-.4, 1, 0, .4], [0, 0, 0, 0]]); return { p: [y * .06, -.02, 0], pr: [y * .4, 0], c: [y, 0, .02], h: [[-.27, lerp(-.52, .02, l), lerp(-.12, -.26, l) - .06], [.27, lerp(-.52, .02, r), lerp(-.12, -.26, r) - .06]], f: [[-.02, 0, 0], [.02, 0, 0]], k: [n - y * .6, 0] }; } },
-  { fi: 'Juoksumies', en: 'Running man', dfi: 'Juoksua paikallaan', den: 'Running on the spot', f: b => {
-    const s = S(b), l = up(s), r = up(-s); return { p: [0, -.05 + .05 * hop(b), -.02], pr: [s * .12, 0], c: [-s * .22, 0, .14], h: [[-.2, -.3 + .22 * r, -.18 - .2 * r + .12 * l], [.2, -.3 + .22 * l, -.18 - .2 * l + .12 * r]], f: [[0, .3 * l, -.2 * l + .2 * r], [0, .3 * r, -.2 * r + .2 * l]], k: [0, .06 * S(b * 2)] }; } },
-  { fi: 'Käsiaalto', en: 'Arm wave', dfi: 'Aalto kulkee kädestä käteen', den: 'A wave from hand to hand', f: b => {
-    const w = i => S(b * .9 - i * 1.15) * .2; return { p: [.05 * S(b * .9 - 1.6), -.03 - .03 * S(b * .9), 0], pr: [0, .07 * S(b * .9 - 1.6)], c: [0, .13 * S(b * .9 - 1.6), .03], h: [[-.5, -.04 + w(0), -.1], [.5, -.04 + w(3), -.1]], f: [[-.04, 0, 0], [.04, 0, 0]], k: [.35 * C(b * .45), .08 * S(b * .9)] }; } },
-  { fi: 'Kyykkypotku', en: 'Squat kick', dfi: 'Kädet puuskassa, jalat lentää', den: 'Arms folded, legs flying', f: b => {
-    const s = snap(S(b), 1.6), l = up(s), r = up(-s); return { p: [0, -.36 + .06 * hop(b), .12], pr: [0, 0], c: [0, s * .05, .22], h: [[.1, -.18, -.24], [-.1, -.13, -.26]], f: [[-.02, .16 * l, -.55 * l + .1 * r], [.02, .16 * r, -.55 * r + .1 * l]], k: [0, -.1] }; } },
-  { fi: 'Lassokäsi', en: 'Lasso', dfi: 'Yksi käsi pyörittää köyttä', den: 'One hand swings the rope', f: b => {
-    const j = hop(b); return { p: [.05 * S(b), -.08 + .05 * j, 0], pr: [.15 * S(b), .06 * S(b)], c: [.12 * S(b), 0, .04], h: [[-.17, -.42, -.12], [.2 + .15 * C(b * 2), .42, -.05 + .15 * S(b * 2)]], f: [[-.06, .05 * up(S(b)), -.05], [.06, .05 * up(-S(b)), .03]], k: [.2 * S(b), .1] }; } },
+  { id: 'fiilis', fi: 'Fiilistely', en: 'Groove', dfi: 'Rento liike musiikin tahtiin', den: 'Easy moves to the music', at: 0, n: 150, yaw: -5.1983 },
+  { id: 'maca', fi: 'Macarena', en: 'Macarena', dfi: 'Kaikki muistavat tämän', den: 'Everyone knows this one', at: 9750, n: 186, yaw: -1.549 },
+  { id: 'tipu', fi: 'Tipulanssi', en: 'Chicken dance', dfi: 'Nokka, siivet ja pyrstö', den: 'Beak, wings and tail', at: 21840, n: 143, yaw: 0.2462 },
+  { id: 'twist', fi: 'Twist', en: 'Twist', dfi: 'Lantio ja polvet vääntää', den: 'Hips and knees twist', at: 31135, n: 40, yaw: 0.0222 },
+  { id: 'charl', fi: 'Charleston', en: 'Charleston', dfi: 'Vanhan ajan nopeat jalat', den: 'Quick feet from the old days', at: 33735, n: 69, yaw: 0.0541 },
+  { id: 'robo', fi: 'Robotti', en: 'Robot', dfi: 'Jäykkää ja täsmällistä', den: 'Stiff and precise', at: 38220, n: 375, yaw: -4.0006 },
+  { id: 'ripa', fi: 'Ripaska', en: 'Squat kicks', dfi: 'Kyykyssä jalat lentää', den: 'Low squat, legs flying', at: 62595, n: 76, yaw: -0.1896 },
+  { id: 'salsa', fi: 'Salsa', en: 'Salsa', dfi: 'Lantio edellä', den: 'Hips first', at: 67535, n: 143, yaw: 5.7097 },
+  { id: 'katu', fi: 'Katutanssi', en: 'Street dance', dfi: 'Pyörähdys ja terävät pysäytykset', den: 'A spin and sharp stops', at: 76830, n: 161, yaw: -6.2074 },
+  { id: 'jalka', fi: 'Lattiatyö', en: 'Footwork', dfi: 'Breikkarin askeleet lattian tasossa', den: 'Breakdance steps near the floor', at: 87295, n: 491, yaw: 0.6524 },
+  { id: 'breikki', fi: 'Breikki', en: 'Breakdance', dfi: 'Koko setti: jäädytykset ja potkut', den: 'The full set: freezes and kicks', at: 119210, n: 575, yaw: -5.5749 }
 ];
+export const loadDances = () => busy ||= fetch(new URL('../img/dance.bin', import.meta.url)).then(r => { if (!r.ok) throw new Error('dance ' + r.status); return r.arrayBuffer(); }).then(b => { data = new Int16Array(b); }).catch(() => { busy = null; });
+const QI = [3, 10, 17, 54, 61], out = new Float32Array(N);
+export class Dancer {
+  constructor() { this.u = 0; this.turn = 0; this.beat = null; this.rate = 1.9; this.id = -1; }
+  start(id) { this.u = 0; this.turn = 0; this.id = id; }
+  // beat = musiikin tahti: yksi kierros kestää aina täyden määrän iskuja, mutta liike pysyy lähellä oikeaa nopeuttaan
+  step(id, dt, beat) {
+    const D = DANCES[id]; if (!data || !D) return null; if (id !== this.id) this.start(id);
+    if (this.beat !== null && dt > 0) { const v = (beat - this.beat) / dt; if (v > .4 && v < 5) this.rate += (v - this.rate) * Math.min(1, dt * 2); } this.beat = beat;
+    const T = D.n / FPS, k = clamp(T * this.rate / Math.max(1, Math.round(T * this.rate)), .85, 1.15); this.u += dt * FPS * k; if (this.u >= D.n) { this.u -= D.n; this.turn += D.yaw; }
+    const i = Math.floor(this.u) % D.n, w = this.u - Math.floor(this.u), last = i === D.n - 1, a = D.at + i * N, b = D.at + (last ? 0 : i + 1) * N;
+    if (last) { for (let j = 0; j < N; j++) out[j] = data[a + j] * K; return out; }
+    for (let j = 0; j < N; j++) out[j] = (data[a + j] + (data[b + j] - data[a + j]) * w) * K;
+    for (const q of QI) { const l = Math.hypot(out[q], out[q + 1], out[q + 2], out[q + 3]) || 1; for (let j = 0; j < 4; j++) out[q + j] /= l; } return out;
+  }
+}
