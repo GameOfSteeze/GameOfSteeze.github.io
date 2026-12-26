@@ -13,7 +13,7 @@ import { Animator, applyFrame, ik } from './anim.js';
 import { REST as R, LEN, mir } from './body.js';
 import { faceSync } from './rest.js';
 import { Silbon } from './silbon.js';
-import { LAST, levelOf } from './story.js';
+import { LAST, BOUNTY, levelOf } from './story.js';
 import { Raze } from './raze.js';
 import { Arms } from './arms.js';
 import { GUNS, gunMesh, Blasts, Tracers } from './guns.js';
@@ -128,7 +128,7 @@ export class Wild {
   // El Silbón: pää, vartalo ja jalat; räjähdys osuu vain vartaloon
   bossHit(add) { const s = this.silbon, S = s.S; if (!s.o.visible) return; const hit = (d, v, z) => s.shot(d, this, z), at = (o, x, y, z) => o.localToWorld(V(x, y, z)); add(at(s.top, 0, .3, 0), .4 * S, hit, { ghost: 1, boss: 1 }); add(at(s.head, 0, -.02, 0), .21 * S, d => s.shot(d * 1.6, this, 4), { ghost: 1, sub: 1 }); add(at(s.o, 0, .7, 0), .32 * S, hit, { ghost: 1, sub: 1 }); }
   get bossL() { return levelOf(W.MAP.id); }
-  won2() { const L = this.silbon?.L || 1, pr = this.story.won(L), v = 5000 * L; this.story.finish(); this.score(v, 'El Silbón'); this.ui.trick(this.t('won3'), v, pr); this.snd.cheer?.(.8); this.goal({ kind: 'silbon', lvl: L }); }
+  won2() { const L = this.silbon?.L || 1, pr = this.story.won(L), v = 5000 * L, eur = BOUNTY[L - 1]; this.story.finish(); this.rest.fun.pay(eur); this.score(v, 'El Silbón'); this.ui.trick(this.t('won3'), v, `+${eur.toLocaleString('fi')} €${pr ? '  ' + pr : ''}`); this.snd.cheer?.(.8); this.goal({ kind: 'silbon', lvl: L }); }
   near(p) { return Math.abs(p.out[2] - this.me[2]) < 12; }
   aim(cam, auto) { // hiiren kohta tai puhelimella lähin maali edessä
     const L = this.L = this.targets(), sc = this.scoped && this.sd, o = cam.position.clone(), d = sc ? this.sd.clone() : V(this.mx / innerWidth * 2 - 1, 1 - this.my / innerHeight * 2, .5).unproject(cam).sub(o).normalize(), me = V(this.me[14], this.me[15], this.me[16]); let best = null, bs = 1; const mt = sc ? .5 : me.clone().sub(o).dot(d);

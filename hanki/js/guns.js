@@ -5,12 +5,12 @@ import { mergeGeo } from './props.js';
 import { GEO, mats } from './gunmodels.js';
 
 export const GUNS = [null,
-  { id: 'pistooli', eur: 60, fi: 'Pistooli', en: 'Pistol', dfi: 'Kevyt ja tarkka', den: 'Light and accurate', rate: .17, dmg: 34, head: 90, fall: .85, kick: .012, spread: .004, muz: .2, snd: [420, 90, .13, .5, 2600] },
-  { id: 'rynkky', eur: 400, fi: 'Rynnäkkökivääri', en: 'Assault rifle', dfi: 'Sarjatuli, pidä nappi pohjassa', den: 'Full auto, hold the button', rate: .1, auto: 1, dmg: 36, fall: .98, kick: .011, spread: .012, two: .34, muz: .62, snd: [300, 60, .12, .5, 3200] },
-  { id: 'haulikko', eur: 250, fi: 'Haulikko', en: 'Shotgun', dfi: 'Kaataa läheltä koko porukan', den: 'Clears a crowd up close', rate: .8, dmg: 26, fall: .7, kick: .045, pellets: 9, spread: .055, range: 70, two: .36, muz: .74, snd: [170, 38, .3, .9, 1900] },
-  { id: 'minigun', eur: 1500, fi: 'Minigun', en: 'Minigun', dfi: 'Lumi pöllyää, kukaan ei jää pystyyn', den: 'Snow flies, nobody stands', rate: .05, auto: 1, dmg: 32, fall: .97, kick: .0075, spread: .02, two: .2, low: 1, muz: .86, snd: [240, 70, .07, .4, 3600] },
-  { id: 'tarkkuus', eur: 800, fi: 'Tarkkuuskivääri', en: 'Sniper rifle', dfi: 'Osuu rinteen toiseen päähän', den: 'Reaches the other end of the slope', rate: 1.3, dmg: 1000, fall: 1, kick: .07, spread: 0, two: .4, muz: 1.0, snd: [220, 30, .42, .95, 4200] },
-  { id: 'sinko', eur: 2500, fi: 'Sinko', en: 'Bazooka', dfi: 'Raketti ja iso räjähdys', den: 'A rocket and a big bang', rate: 1.0, rocket: 1, dmg: 1000, kick: .16, spread: 0, two: .3, up: .13, muz: .7, snd: [130, 34, .5, .8, 1500] },
+  { id: 'pistooli', eur: 500, fi: 'Pistooli', en: 'Pistol', dfi: 'Kevyt ja tarkka', den: 'Light and accurate', rate: .17, dmg: 34, head: 90, fall: .85, kick: .012, spread: .004, muz: .2, snd: [420, 90, .13, .5, 2600] },
+  { id: 'rynkky', eur: 5000, fi: 'Rynnäkkökivääri', en: 'Assault rifle', dfi: 'Sarjatuli, pidä nappi pohjassa', den: 'Full auto, hold the button', rate: .1, auto: 1, dmg: 36, fall: .98, kick: .011, spread: .012, two: .34, muz: .62, snd: [300, 60, .12, .5, 3200] },
+  { id: 'haulikko', eur: 3000, fi: 'Haulikko', en: 'Shotgun', dfi: 'Kaataa läheltä koko porukan', den: 'Clears a crowd up close', rate: .8, dmg: 26, fall: .7, kick: .045, pellets: 9, spread: .055, range: 70, two: .36, muz: .74, snd: [170, 38, .3, .9, 1900] },
+  { id: 'minigun', eur: 20000, fi: 'Minigun', en: 'Minigun', dfi: 'Lumi pöllyää, kukaan ei jää pystyyn', den: 'Snow flies, nobody stands', rate: .05, auto: 1, dmg: 32, fall: .97, kick: .0075, spread: .02, two: .2, low: 1, muz: .86, snd: [240, 70, .07, .4, 3600] },
+  { id: 'tarkkuus', eur: 10000, fi: 'Tarkkuuskivääri', en: 'Sniper rifle', dfi: 'Osuu rinteen toiseen päähän', den: 'Reaches the other end of the slope', rate: 1.3, dmg: 1000, fall: 1, kick: .07, spread: 0, two: .4, muz: 1.0, snd: [220, 30, .42, .95, 4200] },
+  { id: 'sinko', eur: 30000, fi: 'Sinko', en: 'Bazooka', dfi: 'Raketti ja iso räjähdys', den: 'A rocket and a big bang', rate: 1.0, rocket: 1, dmg: 1000, kick: .16, spread: 0, two: .3, up: .13, muz: .7, snd: [130, 34, .5, .8, 1500] },
 ];
 const cache = {}; export function gunMesh(i) { const id = GUNS[i].id, L = cache[id] ||= Object.entries(GEO[id]()).map(([m, g]) => [m, mergeGeo(g)]), o = new THREE.Group(); for (const [m, g] of L) { const x = new THREE.Mesh(g, mats()[m]); x.castShadow = true; o.add(x); } o.userData.gun = i; return o; }
 
