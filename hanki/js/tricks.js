@@ -34,7 +34,7 @@ export class RailRun {
 export class Line {
   constructor() { this.best = 0; this.total = 0; this.reset(); }
   reset() { this.pts = 0; this.n = 0; this.t = 0; this.items = []; this.hist = []; }
-  add(name, pts, key, q = 1) { const rep = this.hist.filter(k => k === key).length; this.hist.push(key); if (this.hist.length > 8) this.hist.shift(); const v = Math.round(pts * Math.pow(.6, rep) * lerp(.55, 1.12, q) / 10) * 10; if (!rep) this.n++; this.pts += v; this.items.push(name); this.t = 8; return v; }
+  add(name, pts, key, q = 1) { const rep = this.hist.filter(k => k === key).length; this.hist.push(key); if (this.hist.length > 8) this.hist.shift(); const v = Math.round(pts * Math.max(.35, Math.pow(.7, rep)) * lerp(.55, 1.12, q) / 10) * 10; if (!rep) this.n++; this.pts += v; this.items.push(name); this.t = 8; return v; }
   get mult() { return 1 + Math.max(0, this.n - 1) * .25; }
   get value() { return Math.round(this.pts * this.mult / 10) * 10; }
   tick(dt, busy) { if (!this.pts) return 0; if (!busy) this.t -= dt; if (this.t > 0) return 0; return this.bank(); }

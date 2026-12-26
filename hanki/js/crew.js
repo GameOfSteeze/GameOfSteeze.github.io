@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { makeBody, makeSkis } from './body.js';
 import { applyFrame } from './anim.js';
 import { STYLES } from './ui.js';
+import { ride } from './lift.js';
+import { shift } from './net.js';
 
 const COLORS = ['#25b5c9', '#f2b90f', '#1fd08a', '#ff7a1c', '#b27cff', '#ff6fb0', '#9fd0ff'];
 export class Crew {
@@ -16,10 +18,12 @@ export class Crew {
   }
   drop(p) { const c = this.m.get(p); if (!c) return; this.m.delete(p); this.scene.remove(c.all); c.tag.remove(); c.body.skeleton.dispose(); for (const m of Object.values(c.body.M)) m.dispose(); for (const o of c.gear.skis) o.traverse(x => { if (x.isMesh) { x.material.map?.dispose(); x.material.dispose(); } }); c.gear.skis[0].children[0].geometry.dispose(); }
   update(net, now, dt, map, spray, hideTags) {
-    const cam = this.cam, w = innerWidth, h = innerHeight; for (const [p, c] of this.m) {
-      if (p.map !== map) p.on = false; const F = p.map === map ? p.sample(now) : null, show = !!F && !(p.flags & 2); c.all.visible = show; if (!show) { c.tag.hidden = true; continue; }
+    const cam = this.cam, w = innerWidth, h = innerHeight; ride.peers.length = 0; let near = 0; for (const [p, c] of this.m) {
+      if (p.map !== map) p.on = false; const F = p.map === map ? p.sample(now) : null, show = !!F && !(p.flags & 8), up = show && !!(p.flags & 2); c.all.visible = show; if (!show) { c.tag.hidden = true; continue; }
+      if (up) { if (ride.on && Math.abs(p.s - ride.s) < 1.3) ride.beside(F, ++near, shift); else ride.peers.push(p.s); }
+      if (up !== c.up) { c.up = up; for (const o of [...c.gear.skis, ...c.gear.poles]) o.visible = !up || ride.skis; }
       const dist = this.v.set(F[0], F[1], F[2]).distanceTo(cam.position); if (dist > 420) { c.all.visible = false; c.tag.hidden = true; continue; } c.gear.loose = !!(p.flags & 1); applyFrame(F, c.body, c.gear);
-      const near = dist < 45; if (near !== c.near) { c.near = near; c.all.traverse(o => { if (o.isMesh) o.castShadow = near; }); }
+      const close = dist < 45; if (close !== c.near) { c.near = close; c.all.traverse(o => { if (o.isMesh) o.castShadow = close; }); }
       if (p.flags & 4 && dist < 90) { c.emit += dt * p.fx * 200; while (c.emit > 1) { c.emit--; const s = Math.random() < .5 ? 51 : 58; this.f.set(0, 0, (Math.random() - .25) * .8).applyQuaternion(c.gear.skis[s === 51 ? 0 : 1].quaternion); spray.emit(F[s] + this.f.x, F[s + 1] + .04, F[s + 2] + this.f.z, p.vx * .4 + (Math.random() - .5) * 2.4, .7 + Math.random() * 1.8, p.vz * .4 + (Math.random() - .5) * 2.4, .16 + Math.random() * .3, .45 + Math.random() * .6, .24, 2.1, 2.6); } }
       const v = this.v.set(F[14], F[15] + .42, F[16]).project(cam), vis = !hideTags && v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && dist < 260; c.tag.hidden = !vis; if (vis) c.tag.style.transform = `translate(${((v.x * .5 + .5) * w).toFixed(1)}px,${((.5 - v.y * .5) * h).toFixed(1)}px) translate(-50%,-100%) scale(${Math.max(.72, Math.min(1, 14 / dist)).toFixed(3)})`;
     }

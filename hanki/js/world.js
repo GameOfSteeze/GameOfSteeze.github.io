@@ -44,11 +44,28 @@ export function macro(x, d) {
 // --- Hyppyrit ---
 export const features = [], rails = [];
 const half = v => Math.round(v * 2) / 2;
-function kicker(x, d, table, deg, name, w = 11) {
+// Hyppyrityypit: kertoimet nokan pituudelle (L), jyrkkyydelle (k), pöydälle (T), alastulon korkeudelle (D) ja pituudelle (A)
+export const STYLE = {
+  perus: { L: 1, k: 1, T: 1, D: 1, A: 1.2 },
+  iso: { L: 1.22, k: 1.05, T: 1.15, D: 1, A: 1.32 },                 // iso pöytähyppyri
+  kuilu: { L: 1.12, k: 1.05, T: 1.2, D: 1.02, A: 1.25, dip: .62 },   // pöydän tilalla oikea kuilu
+  pudotus: { L: 1.05, k: .8, T: .5, D: 1.3, A: 1.5 },                // step-down: loiva nokka ja korkea alastulo alas
+  nousu: { L: .95, k: 1.16, T: 1.05, D: 1.32, A: 1.15 },             // step-up: alastulo nokkaa korkeammalla
+  tyrkky: { L: .72, k: 1.5, T: .72, D: .82, A: 1.1, w: .55 },        // lyhyt, kapea ja jyrkkä
+  hip: { L: 1, k: 1.12, T: .8, D: 1, A: 1.25, tilt: 1 },             // alastulo kaatuu sivulle
+  kaksois: { L: 1, k: 1, T: 1.05, D: 1, A: 1.25, w: 1.35, two: 1 },  // vierekkäin matala ja korkea nokka
+};
+function kicker(x, d, table, deg, name, w = 11, style = 'perus') {
   // Ponnistuksen jyrkkyys vaakatasoon nähden + rinteen kaltevuus = lumirakenteen jyrkkyys
-  w = Math.min(w, 13.5); deg *= .78; table *= .62; const k = Math.tan(deg * Math.PI / 180) + slopeAt(d), Lk = half(8 + table * .62), Hk = .5 * k * Lk;
-  const f = { type: 'kicker', x, d0: half(d) - Lk, Lk, k, Hk, T: half(table * .86), Hd: Math.max(.6, Hk - .35), Ll: half(15 + table * 1.45), w, name };
+  const S = STYLE[style]; w = Math.min(w, 13.5) * (S.w || 1); deg *= .78; table *= .62; const k = (Math.tan(deg * Math.PI / 180) + slopeAt(d)) * S.k, Lk = half((8 + table * .62) * S.L), Hk = .5 * k * Lk;
+  const f = { type: 'kicker', style, x, d0: half(d) - Lk, Lk, k, Hk, T: half(table * .86 * S.T), Hd: Math.max(.6, (Hk - .2) * S.D), Ll: half((17 + table * 1.5) * S.A), w, name, dip: S.dip || 0, two: S.two || 0, tilt: S.tilt ? (x > cx(d) ? 1 : -1) : 0 };
   f.lip = f.d0 + Lk; f.end = f.lip + f.T + f.Ll; f.r = w / 2 + 7; features.push(f); return f;
+}
+// Alastulo saa jatkua vain seuraavaan paikkaan asti
+function trimLandings() {
+  for (const f of features) if (f.type === 'kicker') { let e = f.end; const near = (x, w, d0) => Math.abs(x - f.x) < f.w / 2 + w + 1.5 && d0 > f.lip + f.T + 8 && d0 < e + 3;
+    for (const g of features) if (g !== f && near(g.x, (g.w || 6) / 2, g.d0)) e = Math.min(e, g.d0 - 3); for (const r of rails) if (near(r.x, 1.5, r.d - 6)) e = Math.min(e, r.d - 9);
+    f.Ll = Math.max(17, e - f.lip - f.T); f.end = f.lip + f.T + f.Ll; }
 }
 function ramp(x, d, H, w = 2) { const Lk = 7; const f = { type: 'ramp', x, d0: half(d) - Lk, Lk, k: 2 * H / Lk, Hk: H, w, r: w / 2 + 2 }; f.lip = f.d0 + Lk; f.end = f.lip + .5; features.push(f); }
 function roller(x, d, H, L, w) { features.push({ type: 'roller', x, d0: d, L, H, w, end: d + L, r: w / 2 + 6 }); }
@@ -59,11 +76,13 @@ function featH(f, x, d) {
   if (t < 0 || d > f.end || ax > f.r) return 0;
   if (f.type === 'kicker') {
     const sd = Math.max(2.6, f.Hk * .8);                 // ison hyppyrin kylki loivenee, ettei siihen törmää kuin seinään
-    if (t <= f.Lk) return .5 * f.k / f.Lk * t * t * (1 - smooth(f.w / 2, f.w / 2 + sd, ax));
-    const s = t - f.Lk, up = f.Hk * (1 - smooth(f.w / 2, f.w / 2 + sd, ax));
-    let deck;
-    if (s < f.T) deck = f.Hd; else { const u = (s - f.T) / f.Ll; deck = f.Hd * (1 - (.45 * u + .55 * u * u * (3 - 2 * u))) * (1 - smooth(.8, 1, u) * .0); if (u > .85) deck *= 1 - smooth(.85, 1, u); }
-    deck *= (1 - smooth(f.w / 2 + 1.5, f.w / 2 + 7, ax)) * lerp(1, smooth(0, 10, s), smooth(f.w / 2 + .4, f.w / 2 + sd, ax));   // olka nousee loivasti, ei seinää sivulta tulijalle
+    const lane = f.two ? lerp(.62, 1, smooth(-2.6, -1, x - f.x)) : 1;                        // kaksoisnokka: vasen matala, oikea korkea
+    if (t <= f.Lk) return lane * .5 * f.k / f.Lk * t * t * (1 - smooth(f.w / 2, f.w / 2 + sd, ax));
+    const s = t - f.Lk, up = lane * f.Hk * (1 - smooth(f.w / 2, f.w / 2 + sd, ax)); let deck, wide = f.w / 2 + 1.5;
+    if (s < f.T) { deck = f.Hd; if (f.dip) deck *= 1 - f.dip * smooth(0, f.T * .3, s) * smooth(f.T, f.T * .45, s); else if (f.Hd > f.Hk) deck = lerp(f.Hk - .3, f.Hd, smooth(0, f.T, s)); }
+    else { const u = (s - f.T) / f.Ll, kn = .05; deck = f.Hd * (u < kn ? 1 - 1.75 * u * u / (2 * kn) : Math.pow(1 - (u - kn / 2) / (1 - kn / 2), 1.75) ); if (u > .97) deck *= smooth(1, .97, u); }      // pyöreä knuckle, jyrkkä alastulo ja loiveneva ulosajo
+    deck *= lane; if (f.tilt) deck *= 1 - .42 * smooth(-f.w / 2, f.w / 2, (x - f.x) * -f.tilt) * smooth(0, f.T + 4, s);
+    deck *= (1 - smooth(wide, wide + 5.5, ax)) * lerp(1, smooth(0, 10, s), smooth(f.w / 2 + .4, f.w / 2 + sd, ax));   // olka nousee loivasti, ei seinää sivulta tulijalle
     return s < .5 ? lerp(up, deck, s * 2) : deck;
   }
   if (f.type === 'ramp') { const m = 1 - smooth(f.w / 2, f.w / 2 + 1.5, ax); return m * (t <= f.Lk ? f.Hk * smooth(0, f.Lk, t) : f.Hk * (1 - (t - f.Lk) * 2)); }
@@ -167,7 +186,7 @@ export function loadMap(id) {
   let y = 0; for (let i = 0; i <= PN; i++) { prof[i] = y; y -= slopeAt(P0 + i + .5); } const o = prof[-P0]; for (let i = 0; i <= PN; i++) prof[i] -= o; lane(); { let e = 0; for (let d = 20; d < LEN; d++) e = Math.max(e, CX[d] + HW[d]); LIFTX = e + 17; }
   SEA = MAP.look.sea ? profile(LEN + 60) - 16 : -1e4;
   for (let j = 0; j < ND; j++) for (let i = 0; i < NX; i++) grid[j * NX + i] = macroRaw(X0 + i * GS, D0 + j * GS);
-  MAP.build({ kicker, rail, cannon, gapRail, cable, roller, quarter, stairs, ledge, pillow }); bends(); binAll();
+  MAP.build({ kicker, rail, cannon, gapRail, cable, roller, quarter, stairs, ledge, pillow }); bends(); trimLandings(); binAll();
   for (const r of rails) { // reilien pisteet maailmassa
     r.pts = r.raw.map(([a, h, o]) => ({ x: r.x + o, y: macro(r.x + o, r.d + a) + h, z: -(r.d + a) })); r.s = [0];
     for (let i = 1; i < r.pts.length; i++) { const a = r.pts[i - 1], b = r.pts[i]; r.s.push(r.s[i - 1] + Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z)); }

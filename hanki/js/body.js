@@ -114,8 +114,15 @@ function strap2F(x, y, z) { return Math.max(ell(x, y - HC - .03, z - .006, .1125
 
 const pat = `uniform vec3 cA, cB, cC; uniform float uPat, uLg; uniform sampler2D uLogo; varying vec3 vR;
 float hsh(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
-vec3 cloth(vec3 a, vec3 b, float side){ vec3 c = a;
-  if (uPat > 4.5) { float y = vR.y + vR.x * .35; c = mix(a, b, smoothstep(.0, .003, y - 1.16) * step(y, 1.27)); }
+float ln(float d, float w){ return smoothstep(w + .0018, w, abs(d)); }
+vec3 cloth(vec3 a, vec3 b, float side){ vec3 c = a; float X = abs(vR.x);
+  if (uPat > 9.5) { float n = texture2D(uNoise, vR.xy * .7).r - .5, w = vR.y + .16 * sin(vR.x * 7. + vR.z * 5. + n * 5.) + n * .3; c = mix(a, b, smoothstep(.95, 1.12, w)); c = mix(c, cC, smoothstep(.09, .0, abs(w - 1.22)) * .85); c = mix(c, a, smoothstep(1.34, 1.5, w)); }                        // revontuli
+  else if (uPat > 8.5) { vec2 q = vec2(vR.x + .05, vR.y - 1.12); float r = length(q * vec2(1., .9)), t = atan(q.y, q.x), n = texture2D(uNoise, vR.xy * 1.7 + vR.z).r; float k = sin((r * 26. + t * 1.9 + n * 3.2)); c = mix(a, b, smoothstep(-.35, .35, k)); c = mix(c, cC, smoothstep(.55, .95, sin(r * 13. - t * 1.9 + n * 4.)) * .8); }      // batiikki
+  else if (uPat > 7.5) { float n = texture2D(uNoise, vec2(vR.x + vR.z * .7, vR.y) * .55).r * 13.; float e = abs(fract(n) - .5), f = fwidth(n); c = mix(b, a, smoothstep(f * .6, f * 1.5 + .05, e)); }                                  // korkeuskäyrät
+  else if (uPat > 6.5) { float y = vR.y - X * .42; c = mix(a, b, step(1.13, y)); c = mix(c, cC, step(1.075, y) * step(y, 1.13)); c = mix(c, vec3(.9), ln(y - 1.06, .006)); if (vR.y < .8) c = mix(a, b, step(.0, vR.z * .6 + vR.y - .42)); }        // retrolohkot
+  else if (uPat > 5.5) { float al = (X - .185) * .707 - (vR.y - 1.405) * .707, fr = step(vR.z, 0.); c = mix(a, b, max(step(1.3 + X * .1, vR.y) * step(al, .2), step(.16, X) * step(vR.y, 1.12) * step(al, .16) * step(.8, vR.y)));
+    float s = ln(vR.y - 1.3 - X * .1, .0025) * step(al, .2) + ln(X - .1 - (vR.y - 1.1) * .12, .0035) * fr * step(1.05, vR.y) * step(vR.y, 1.24) + ln(al - .2, .003) + ln(vR.y - .9 + X * .5, .003) * fr * step(.05, X) * step(X, .16); if (vR.y < .8) s = ln(vR.z + .02, .004) * step(.17, X) + ln(vR.y - .56 + vR.z * .3, .0035) * step(.12, X); c = mix(c, cC, clamp(s, 0., 1.)); }                       // kuoritakin saumat ja vetoketjut
+  else if (uPat > 4.5) { float y = vR.y + vR.x * .35; c = mix(a, b, smoothstep(.0, .003, y - 1.16) * step(y, 1.27)); }
   else if (uPat > 3.5) { float y = vR.y; c = mix(b, a, smoothstep(.75, 1.3, y + (texture2D(uNoise, vR.xy * 1.3).r - .5) * .25)); }
   else if (uPat > 2.5) { vec2 q = vec2(vR.x + vR.z * .8, vR.y); float n = texture2D(uNoise, q * .9).r, m = texture2D(uNoise, q * 1.5 + .4).r; c = mix(a, b, smoothstep(.5, .515, n)); c = mix(c, a * .32, smoothstep(.57, .585, m)); }
   else if (uPat > 1.5) { vec2 q = vec2(atan(vR.x, vR.z) * .16 + vR.x * .4, vR.y) * 14.; vec2 s = step(.5, fract(q)); c = mix(a, b, abs(s.x - s.y)); }

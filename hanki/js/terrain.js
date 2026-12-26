@@ -35,7 +35,7 @@ const SNOW_F = {
     float band = sin(px * 6.98) * .5 + .5; n.x -= cos(px * 6.98) * .035 * gf; float lt = (mod(li, 2.) < .5 ? 1. : -1.) * .03 + (hsh - .5) * .03;
     // suksien jäljet: parit, jotka kaartelevat rinnettä alas
     float trk = 0., tg = 0.; for (int j = 0; j < 4; j++) { float fj = float(j), o = -15. + fj * 9.6 + sin(vWP.z * .017 + fj * 2.) * 4., f0 = .085 + fj * .017, am = 2.1 + sin(fj * 4.) * .9, w0 = vAux.w - o - am * sin(vWP.z * f0 + fj * 1.7); float on = smoothstep(.4, .5, texture2D(uNoise, vec2(vWP.z * .0022 + fj * .31, .17 + fj * .23)).r); for (int k = 0; k < 2; k++) { float u = (w0 - (k == 0 ? -.17 : .17)) * 13.; float e = exp(-u * u) * on; trk += e; tg += u * e; } }
-    float tf = (1. - smoothstep(25., 85., dist)) * vAux.x * step(vAux.y, .1); trk = min(trk, 1.) * tf; n.x += tg * .55 * tf;
+    float tf = (1. - smoothstep(25., 85., dist)) * vAux.x * step(abs(vAux.y), .1); trk = min(trk, 1.) * tf; n.x += tg * .55 * tf;
     // kallio
     vec3 rn = wn; rn += (r0 * 2.1 * smoothstep(60., 400., dist) + r1 * 2.3 * (1. - .6 * smoothstep(300., 1400., dist)) + r2 * 1.1 * (1. - smoothstep(30., 180., dist)));
     gN = normalize(mix(n, rn, gRock));
@@ -48,7 +48,7 @@ const SNOW_F = {
     // betoniportaat: askelmat ja lumi kulmissa
     if (vAux.z > .01) { float sd = fract(-vWP.z / .7), st = smoothstep(.0, .07, sd) * (1. - smoothstep(.93, 1., sd)); vec3 cc = vec3(.24, .25, .26) * (.8 + .4 * a.r) * mix(.35, 1., st); cc = mix(cc, snow, smoothstep(.72, .9, texture2D(uNoise, vWP.xz * vec2(.21, .5)).r + .3 * sd) * .9); float cm = smoothstep(.35, .65, vAux.z); diffuseColor.rgb = mix(diffuseColor.rgb, cc, cm); gN = normalize(mix(gN, vec3(0., 1., mix(-.7, .25, st)), cm * .6)); }
     // hyppyrin nokan väriviiva, ruiskutettu ja kulunut
-    float pn = texture2D(uNoise, vWP.xz * 1.7).r * .6 + texture2D(uNoise, vWP.xz * 6.).r * .4; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93, .33, .05), smoothstep(.25, .6, vAux.y - pn * .55) * .85);
+    float pn = texture2D(uNoise, vWP.xz * 1.7).r * .6 + texture2D(uNoise, vWP.xz * 6.).r * .4; diffuseColor.rgb = mix(diffuseColor.rgb, vAux.y > 0. ? vec3(.93, .33, .05) : vec3(.02, .3, .72), smoothstep(.25, .6, abs(vAux.y) - pn * .55) * .85);
     gSp = 0.; if (dist < 42.) { vec3 vd = normalize(cameraPosition - vWP); vec2 cell = floor(vWP.xz * 85.); float h1 = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5); float h2 = fract(h1 * 517.3 + dot(vd, vec3(17., 9., 13.)));
       gSp = uGlit * step(1. - .015 * uGlit, h1) * smoothstep(.93, 1., h2) * (1. - smoothstep(6. * uGlit, 14. + 12. * uGlit, dist)) * (1. - gRock); }
   }`,
@@ -74,7 +74,7 @@ export function makeTerrain(scene, q) {
       const gx = (hs[c + 1] - hs[c - 1]) / (2 * s), gd = (hs[c + nx + 3] - hs[c - nx - 3]) / (2 * s), l = 1 / Math.hypot(gx, 1, gd); nor[k] = -gx * l; nor[k + 1] = l; nor[k + 2] = gd * l;
       const A = (j * (nx + 1) + i) * 4, ax = W.lat(x, d); aux[A + 3] = x - W.cx(d); if (ax < 44 && d > -20 && d < W.LEN + 60) {
         const f = W.onFeature(x, d); let g = (1 - smooth(W.HALF - 4, W.HALF + 1, ax)) * smooth(.8, .93, l); aux[A] = g;
-        let p = 0; for (const q of W.features) if (q.type === 'kicker' || q.type === 'lip') { const t = d - q.lip; if (t > -1.1 && t <= .01 && Math.abs(x - q.x) < q.w / 2 + .3) p = 1; else if (Math.abs(t - q.T) < .8 && Math.abs(x - q.x) < q.w / 2 + 1.5) p = .72; } else if (q.steps) { const t = d - q.d0 - q.up; if (t > 2 && t < q.flat + q.run + .3 && Math.abs(x - q.x) < q.w / 2) aux[A + 2] = 1; } else if (q.type === 'cliff' && d > q.d0 - 1 && d < q.lip + 5 && Math.abs(x - W.fx(q, d)) < q.w / 2 + 5) aux[A + 2] = -smooth(.88, .72, l) * smooth(.6, .85, (d - q.d0) / q.up); aux[A + 1] = p;
+        let p = 0; for (const q of W.features) if (q.type === 'kicker' || q.type === 'lip') { const t = d - q.lip; const bl = ['nousu', 'hip', 'tyrkky', 'pudotus'].includes(q.style) ? -1 : 1, X = Math.abs(x - q.x); if (t > (q.style === 'tyrkky' ? -3.2 : -1.1) && t <= .01 && X < q.w / 2 + .3) p = bl; else if (q.style === 'iso' && t > -9 && t < 0 && Math.abs(X - q.w * .3) < .3) p = .8; else if (q.two && t > -6 && t < 0 && Math.abs(x - q.x + 1.8) < .4) p = -.9; else if (Math.abs(t - q.T) < .8 && Math.abs(x - q.x) < q.w / 2 + 1.5) p = .72; } else if (q.steps) { const t = d - q.d0 - q.up; if (t > 2 && t < q.flat + q.run + .3 && Math.abs(x - q.x) < q.w / 2) aux[A + 2] = 1; } else if (q.type === 'cliff' && d > q.d0 - 1 && d < q.lip + 5 && Math.abs(x - W.fx(q, d)) < q.w / 2 + 5) aux[A + 2] = -smooth(.88, .72, l) * smooth(.6, .85, (d - q.d0) / q.up); aux[A + 1] = p;
       }
     }
     for (let j = 0; j < nd; j++) for (let i = 0; i < nx; i++) { if (skip && skip(x0 + (i + .5) * s, d0 + (j + .5) * s)) continue; const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, e = c + 1; if ((i + j) & 1) idx.push(a, b, c, b, e, c); else idx.push(a, b, e, a, e, c); }

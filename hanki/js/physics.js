@@ -19,7 +19,7 @@ export function qBasis(f, u) { // eteenpäin = -z
   return qNorm(q);
 }
 export const SPD = { cruise: .0102, tuck: .0068, pop: .8, popL: 2.5, spin: 5 };      // ilmanvastus rajaa vauhdin: vapaalla noin 45 km/h, kyykyssä noin 60 km/h
-export const RUSH = { top: 21, lip: f => clamp(16.5 * Math.sqrt((f.T + f.Ll || 34) / 36), 14.4, 17.3) };      // W-tuplapainallus: huippu noin 75 km/h, hyppyrin nokalla alastulon pituuden mukaan 52–62 km/h
+export const RUSH = { top: 20 };      // W-tuplapainallus: huippu noin 72 km/h, vauhti säilyy nokalle asti
 export const TUNE = { rot: 1, spin: 1, flip: 1, pop: 1, grip: 1, assist: 1, gravity: 1 };
 
 export class Rider {
@@ -63,7 +63,6 @@ export class Rider {
   }
   endButter() { const b = this.bu; this.bu = null; if (b) this.events.push({ t: 'butter', ...this.butterInfo(b), rot: Math.round(Math.abs(b.turn) / Math.PI) * 180, time: b.t, left: b.turn > 0 }); }
   butterInfo(b) { return { butter: b.two ? 'Nose to Tail' : b.k > 0 ? 'Nose' : 'Tail', sw: Math.cos(b.rel0) < -.4 }; }
-  lipCap(m) { const d = this.d; let c = 99; for (const f of W.features) if (f.lip) { const a = f.lip - d; if (a > -.5 && a < m && Math.abs(this.pos.x - f.x) < f.w / 2 + 2) c = Math.min(c, RUSH.lip(f)); } return c; }
   ground(inp, dt) {
     const v = this.vel, sp = v.len(), f = this.fwd, n = this.n, bu = this.butter(inp, dt, sp), iy = bu || inp.butter ? 0 : inp.y;
     const vf = v.dot(f), dir = vf >= 0 ? 1 : -1;              // dir -1 = switch
@@ -97,10 +96,9 @@ export class Rider {
     const drag = lerp(SPD.cruise, SPD.tuck, this.tuck) * sp * sp + N * (.018 + .05 * powder + .02 * Math.abs(this.edge)) + this.brake * 8.2 + (Math.abs(vl) > .6 && !bu ? .8 : 0);
     if (sp > .05) v.add(v, -Math.min(drag * dt / sp, 1));
     if (iy > .2 && !inp.pop && this.brake < .1) v.add(h, dir * inp.y * (5.5 * (1 - smooth(9, 16, sp)) + 13 * (1 - smooth(4, 12, sp))) * dt);     // luisteluaskel ja sauvatyöntö, hiipuu vauhdin kasvaessa
-    if (this.rush && this.brake < .1) v.add(h, dir * this.rush * 15 * (1 - smooth(RUSH.top - 5, RUSH.top, sp)) * (this.lipCap(36) < sp + 1 ? 0 : 1) * dt);
-    if (this.rushT < 5 && sp > 14.4) { const c = this.lipCap(36); if (sp > c) v.scale(1 - (Math.min(1, (sp - c) * 3 / sp) + .16) * dt); }      // hyppyriin ei tulla niin lujaa, että lento menisi alastulon yli
+    if (this.rush && this.brake < .1) v.add(h, dir * this.rush * 15 * (1 - smooth(RUSH.top - 5, RUSH.top, sp)) * dt);
     if (iy > .2 || bu) { /* potku yllä */ } else if (!inp.pop && this.brake < .05 && sp < 12 && h.y * dir < -.06) v.add(h, dir * 4.5 * (1 - smooth(6, 12, sp)) * dt);      // alamäkeen lähtö irtoaa ilman potkujakin
-    if (bu) { if (v.y > 0 && sp > 6 && W.onFeature(this.pos.x, this.d) > .05) v.add(v, g * v.y / sp * .6 * dt / sp); } else if (h.y * dir > 0 && sp > 6 && W.onFeature(this.pos.x, this.d) > .05) v.add(h, dir * g * h.y * .6 * dt);      // hyppyrin nokka ei syö vauhtia kohtuuttomasti
+    if (bu) { if (v.y > 0 && sp > 6 && W.onFeature(this.pos.x, this.d) > .05) v.add(v, g * v.y / sp * .97 * dt / sp); } else if (h.y * dir > 0 && sp > 6 && W.onFeature(this.pos.x, this.d) > .05) v.add(h, dir * g * h.y * .97 * dt);      // hyppyrin nokka ei syö vauhtia kohtuuttomasti
     if (sp < .5 && !inp.y && h.y > -.06) v.scale(1 - dt * 2);
     if (release) { this.pop(); return; }
     this.railGuide(dt);
