@@ -24,11 +24,17 @@ export const THEMES = {
   vuono: { name: 'MAJAKKAKROUVI', L: [6, 10, 0] }, jatti: { name: 'PARKKIKIOSKI', L: [8, 0, 2] }, metsa: { name: 'KELOKÄMPPÄ', L: [9, 10, 6] },
 };
 export const DRINKS = [
-  { drink: 'olut', w: .22, fi: 'Iso olut', en: 'Large beer', dfi: 'Kylmä. Kolme on jo liikaa', den: 'Cold. Three is too many' },
-  { drink: 'shotti', w: .4, fi: 'Minttushotti', en: 'Mint shot', dfi: 'Vahvaa. Menee suoraan jalkoihin', den: 'Strong. Goes straight to your legs' },
-  { drink: 'angel', w: 0, fi: 'Angel shot', en: 'Angel shot', dfi: 'Tilaat omalla vastuulla', den: 'Order at your own risk' },
+  { drink: 'olut', eur: 5, w: .22, fi: 'Iso olut', en: 'Large beer', dfi: 'Kylmä. Kolme on jo liikaa', den: 'Cold. Three is too many' },
+  { drink: 'shotti', eur: 4, w: .4, fi: 'Minttushotti', en: 'Mint shot', dfi: 'Vahvaa. Menee suoraan jalkoihin', den: 'Strong. Goes straight to your legs' },
+  { drink: 'angel', eur: 10, w: 0, fi: 'Angel shot', en: 'Angel shot', dfi: 'Tilaat omalla vastuulla', den: 'Order at your own risk' },
 ];
-export const menuOf = id => [...(THEMES[id] || THEMES.kaira).L.map(k => ({ ...FOODS[k], k })), ...DRINKS];
+// mukaan reppuun: parantaa kesken laskun tai taistelun
+export const SNACKS = [
+  { drink: 'evas', eur: 12, fi: 'Eväsburgeri', en: 'Burger to go', dfi: 'Reppuun. Parantaa 60 elämää', den: 'For the backpack. Heals 60' },
+  { drink: 'kaakao', eur: 7, fi: 'Kuuma kaakao', en: 'Hot cocoa', dfi: 'Reppuun. Parantaa 35 elämää', den: 'For the backpack. Heals 35' },
+];
+const FEUR = [8, 7, 7, 9, 8, 5, 8, 9, 6, 11, 8, 5];
+export const menuOf = id => [...(THEMES[id] || THEMES.kaira).L.map(k => ({ ...FOODS[k], k, eur: FEUR[k] })), ...SNACKS, ...DRINKS];
 let G2; export function makeDrink(id) { const M = G2 ||= { glass: std({ color: '#dfeaf0', roughness: .05, transparent: true, opacity: .32 }, { key: 'pl0' }), beer: std({ color: '#d98a12', roughness: .2 }, { key: 'pl0' }), foam: std({ color: '#f6f1e4', roughness: .9 }, { key: 'pl0' }), mint: std({ color: '#1e9a5a', roughness: .15, emissive: '#0c4a28' }, { key: 'pl0' }), angel: std({ color: '#e9e4f6', roughness: .1, emissive: '#8a86b8', emissiveIntensity: .7 }, { key: 'pl0' }) }, g = new THREE.Group(), add = (x, m) => g.add(new THREE.Mesh(x, m)); if (id === 'olut') { add(cyl(.041, .035, .17, 0, .03, 0, 20), M.glass); add(cyl(.037, .032, .13, 0, .015, 0, 20), M.beer); add(cyl(.039, .037, .025, 0, .092, 0, 20), M.foam); } else { add(cyl(.026, .02, .075, 0, .02, 0, 16), M.glass); add(cyl(.022, .018, .055, 0, .013, 0, 16), id === 'angel' ? M.angel : M.mint); } return g; }
 let M; const mats = () => M ||= (() => { const m = (c, r = .7, o = {}) => std({ color: c, roughness: r, ...o }, { key: 'food', fColor: 'diffuseColor.rgb *= .78 + .44 * texture2D(uNoise, (vWP.xy + vWP.zz) * 9.).r;' }); return {
   bun: m('#b8651f', .45), patty: m('#3a1d10', .8), cheese: m('#f0a21a', .4), leaf: m('#4f8a24', .6), tomato: m('#b8200f', .35), fry: m('#dfa030', .55), saus: m('#a33a1c', .32), cut: m('#d98a66', .5), ketch: m('#a80c05', .22), must: m('#d9a008', .3), relish: m('#5f8f2a', .4), chick: m('#b06a20', .75), dip: m('#e9e0c4', .3), seed: m('#ead9ae', .6), paper: m('#e8e2d4', .9, { side: THREE.DoubleSide }), wick: m('#9a6a35', .8), board: m('#7a5230', .6), tray: m('#1d1f22', .5), red: m('#c80d15', .5), white: m('#ecebe6', .5), drink: m('#2c120a', .15) }; })();
