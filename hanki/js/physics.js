@@ -2,7 +2,7 @@
 import * as W from './world.js';
 import { clamp, lerp, damp, smooth, wrapPi } from './util.js';
 
-const G = 9.81, COM = .92, AIRG = 1.3;     // hyppyrin ilmalento on napakampi kuin pelkkä painovoima, reililtä ponnistus ei
+const G = 9.81, COM = .92, AIRG = W.AIRG;     // hyppyrin ilmalento on napakampi kuin pelkkä painovoima, reililtä ponnistus ei
 export class V3 { constructor(x = 0, y = 0, z = 0) { this.x = x; this.y = y; this.z = z; } set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; } copy(v) { return this.set(v.x, v.y, v.z); } add(v, s = 1) { this.x += v.x * s; this.y += v.y * s; this.z += v.z * s; return this; } dot(v) { return this.x * v.x + this.y * v.y + this.z * v.z; } len() { return Math.hypot(this.x, this.y, this.z); } scale(s) { return this.set(this.x * s, this.y * s, this.z * s); } norm() { return this.scale(1 / (this.len() || 1)); } }
 const cross = (a, b, o = new V3()) => o.set(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
 export const qRot = (q, x, y, z, o = new V3()) => { const tx = 2 * (q.y * z - q.z * y), ty = 2 * (q.z * x - q.x * z), tz = 2 * (q.x * y - q.y * x); return o.set(x + q.w * tx + q.y * tz - q.z * ty, y + q.w * ty + q.z * tx - q.x * tz, z + q.w * tz + q.x * ty - q.y * tx); };
@@ -18,8 +18,8 @@ export function qBasis(f, u) { // eteenpäin = -z
   else { const s = Math.sqrt(1 + z.z - x.x - y.y) * 2; q = { w: (x.y - y.x) / s, x: (z.x + x.z) / s, y: (z.y + y.z) / s, z: s / 4 }; }
   return qNorm(q);
 }
-export const SPD = { cruise: .0102, tuck: .0068, pop: .8, popL: 2.5, spin: 5 };      // ilmanvastus rajaa vauhdin: vapaalla noin 45 km/h, kyykyssä noin 60 km/h
-export const RUSH = { top: 20 };      // W-tuplapainallus: huippu noin 72 km/h, vauhti säilyy nokalle asti
+export const SPD = { cruise: .0088, tuck: .0046, pop: .8, popL: 2.5, spin: 5 };      // ilmanvastus rajaa vauhdin: vapaalla noin 45 km/h, kyykyssä noin 60 km/h
+export const RUSH = { top: 24 };      // W-tuplapainallus: huippu noin 86 km/h, vauhti säilyy nokalle asti
 export const TUNE = { rot: 1, spin: 1, flip: 1, pop: 1, grip: 1, assist: 1, gravity: 1 };
 
 export class Rider {
@@ -93,10 +93,11 @@ export class Rider {
     const N = g * n.y;
     const grip = (12 + 12 * Math.abs(Math.sin(this.edge))) * TUNE.grip * (1 - .35 * powder);
     if (bu) { if (sp > .5) v.add(v, -(.25 + 1.3 * Math.abs(vl) / sp) * dt / sp); } else v.add(r, -clamp(vl * 14, -grip, grip) * dt);      // butterissa suksi liukuu poikittainkin, kantti ei pure
-    const drag = lerp(SPD.cruise, SPD.tuck, this.tuck) * sp * sp + N * (.018 + .05 * powder + .02 * Math.abs(this.edge)) + this.brake * 8.2 + (Math.abs(vl) > .6 && !bu ? .8 : 0);
+    const drag = lerp(SPD.cruise, SPD.tuck, inp.pop ? 1 : this.tuck) * sp * sp + N * (.018 + .05 * powder + .02 * Math.abs(this.edge)) + this.brake * 8.2 + (Math.abs(vl) > .6 && !bu ? .8 : 0);
     if (sp > .05) v.add(v, -Math.min(drag * dt / sp, 1));
-    if (iy > .2 && !inp.pop && this.brake < .1) v.add(h, dir * inp.y * (5.5 * (1 - smooth(9, 16, sp)) + 13 * (1 - smooth(4, 12, sp))) * dt);     // luisteluaskel ja sauvatyöntö, hiipuu vauhdin kasvaessa
+    if (iy > .2 && !inp.pop && this.brake < .1) v.add(h, dir * inp.y * (5.5 * (1 - smooth(11, 20, sp)) + 13 * (1 - smooth(4, 12, sp))) * dt);     // luisteluaskel ja sauvatyöntö, hiipuu vauhdin kasvaessa
     if (this.rush && this.brake < .1) v.add(h, dir * this.rush * 15 * (1 - smooth(RUSH.top - 5, RUSH.top, sp)) * dt);
+    if (!bu && this.brake < .1 && dir * vf > 6) { const f = this.runIn(); if (f && sp < f.v0) v.add(h, dir * clamp((f.v0 - sp) * 5, 0, 11) * dt); }
     if (iy > .2 || bu) { /* potku yllä */ } else if (!inp.pop && this.brake < .05 && sp < 12 && h.y * dir < -.06) v.add(h, dir * 4.5 * (1 - smooth(6, 12, sp)) * dt);      // alamäkeen lähtö irtoaa ilman potkujakin
     if (bu) { if (v.y > 0 && sp > 6 && W.onFeature(this.pos.x, this.d) > .05) v.add(v, g * v.y / sp * .97 * dt / sp); } else if (h.y * dir > 0 && sp > 6 && W.onFeature(this.pos.x, this.d) > .05) v.add(h, dir * g * h.y * .97 * dt);      // hyppyrin nokka ei syö vauhtia kohtuuttomasti
     if (sp < .5 && !inp.y && h.y > -.06) v.scale(1 - dt * 2);
@@ -133,6 +134,8 @@ export class Rider {
     const t = Math.max(best.a / -this.vel.z, .18), k = 1 - Math.exp(-7 * TUNE.assist * dt); this.vel.x += (clamp(best.off / t * 1.7, -7, 7) - this.vel.x) * k;
     if (Math.abs(this.steer) < .3 && !this.bu) this.yaw += this.slipAngle(this.fwd, this.vel) * k;
   }
+  // hyppyri, jonka vauhtimäessä ollaan ja jota kohti lasketaan
+  runIn() { const d = this.d, x = this.pos.x; for (const f of W.features) if (f.type === 'kicker' && d > f.d0 - 26 && d < f.lip && Math.abs(x + this.vel.x / Math.max(3, -this.vel.z) * (f.lip - d) - f.x) < f.w / 2 + .6) return f; return null; }
   pop() {
     this.perfect = this.load > .6 && this.atLip(); const p = (SPD.pop + SPD.popL * this.load) * TUNE.pop * (this.perfect ? 1.08 : 1); const ld = this.load;
     this.vel.add(this.n, p); this.compV -= 3; this.events.push({ t: 'pop', p: ld });
@@ -250,8 +253,8 @@ export class Rider {
   land(u, head) {
     const n = W.normal(this.pos.x, -this.pos.z, new V3(), .3), v = this.vel, vn = -v.dot(n), tilt = Math.acos(clamp(u.dot(n), -1, 1)), e = this.slipAngle(this.fwd, v), sp = v.len();
     const small = this.airT < .28;
-    if (!small && (head || tilt > .95 || (Math.abs(e) > 1.05 && sp > 6) || vn > 22)) { this.crash(tilt > .95 || head ? 'asento' : vn > 22 ? 'liian kova' : 'poikittain'); return; }
-    const q = clamp(1 - Math.max(0, tilt - .22) * 1.1 - Math.max(0, Math.abs(e) - .2) * 1.1 - Math.max(0, vn - 14.5) * .08);
+    if (!small && (head || tilt > .95 || (Math.abs(e) > 1.05 && sp > 6) || vn > 27)) { this.crash(tilt > .95 || head ? 'asento' : vn > 27 ? 'liian kova' : 'poikittain'); return; }
+    const q = clamp(1 - Math.max(0, tilt - .22) * 1.1 - Math.max(0, Math.abs(e) - .2) * 1.1 - Math.max(0, vn - 17) * .08);
     this.mode = 'ground'; this.pos.y = W.height(this.pos.x, -this.pos.z);
     const f = this.fwd; this.yaw = Math.atan2(-f.x, -f.z); this.yawRate = 0; v.add(n, vn);
     this.compV += clamp(vn, 0, 9) * 1.5; this.edge = clamp(e * .6, -.5, .5); this.wind = 0; this.landT = 0; this.landVn = vn; this.grab = null; this.load = 0; this.loading = false;

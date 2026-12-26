@@ -8,7 +8,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THR
 const aa = (ax, a) => Q().setFromAxisAngle(ax, a);
 export const FR = 7 + 7 + 7 + 6 * 5 + 28 + 4;    // yhden tallennetun ruudun koko
 // Kaksiosainen raaja (käsi tai jalka)
-function ik(a, t, l1, l2, pole, mid, end) {
+export function ik(a, t, l1, l2, pole, mid, end) {
   const d = V().subVectors(t, a); let L = d.length(); const mx = (l1 + l2) * .998, mn = Math.abs(l1 - l2) + .06; d.divideScalar(L || 1); L = clamp(L, mn, mx);
   const c = clamp((l1 * l1 + L * L - l2 * l2) / (2 * l1 * L), -1, 1), p = pole.clone().addScaledVector(d, -pole.dot(d)); if (p.lengthSq() < 1e-6) p.set(0, 0, 1); p.normalize();
   mid.copy(a).addScaledVector(d, l1 * c).addScaledVector(p, l1 * Math.sqrt(1 - c * c)); end.copy(a).addScaledVector(d, L);

@@ -55,7 +55,7 @@ export const MAPS = [
       kicker(-2, 1318, 19, 28, 'Loppuhyppyri', 16, 'iso'); rail('tube', 21, 1280, arc(12, .5, 1.2), 'Viimeinen kaari', 2); cannon(21, 1345, 18, 5, 2.6, 'Loppuputki', 1, [3.2, 15, 34]);
     } },
 
-  { id: 'neulat', tun: [['jaa', 3, 206, 24, 8.5, 'JÄÄRAILO'], ['lato', -8, 617, 18, 8, 'HEINÄLATO']], cut: [[921, 1050]], bends: [[90, 86, -30, 'gully'], [305, 90, 36, 'split', .45, 12, 6], [510, 90, -36, 'gully'], [762, 88, 32, 'drop', .1, 16, 7]], name: 'Auriksen Ränni', fi: 'Kapea ränni jäätikön ja hirsikylän läpi', en: 'A narrow gully through glacier and village', time: 'paiva', len: 1480,
+  { id: 'neulat', tun: [['jaa', 12, 698, 24, 8.5, 'JÄÄRAILO'], ['lato', -8, 617, 18, 8, 'HEINÄLATO']], cut: [[921, 1050]], bends: [[90, 86, -30, 'gully'], [305, 90, 36, 'split', .45, 12, 6], [510, 90, -36, 'gully'], [762, 88, 32, 'drop', .1, 16, 7]], name: 'Auriksen Ränni', fi: 'Kapea ränni jäätikön ja hirsikylän läpi', en: 'A narrow gully through glacier and village', time: 'paiva', len: 1480,
     sl: [[-400, .02], [-12, 0], [0, .1], [14, .32], [120, .27], [300, .25], [440, .22], [620, .27], [860, .24], [960, .27], [1120, .24], [1300, .26], ...END(1480)],
     look: { trees: .16, crown: 0, birch: 0, rocks: 1.5, lift: 1, hut: 0, cross: [[383, 1], [768, -1]], ice: 1, village: 1, rock: ['#1f222a', '#5e646e'] },
     land: (x, d, o, h) => range(x, d, o, h, { bank: 1.2, side: .16, cliff: 34, wide: 105, grow: .22, band: 640, sc: 830, base: 60, amp: 1080, pw: 1.7, needle: 520 }),
@@ -73,7 +73,7 @@ export const MAPS = [
       kicker(2, 1334, 18, 28, 'Laaksohyppy', 16, 'iso'); cannon(23, 1296, 18, 5, 2.6, 'Laaksotykki', 1, [3.2, 15, 34]); rail('tube', -22, 1290, udf(20, .5, 1.2), 'Kotiinpaluu', 2);
     } },
 
-  { id: 'betoni', tun: [['halli', -4, 444, 16, 8, 'VERSTAS'], ['alikulku', -11, 524, 24, 9, 'ALIKULKU']], cut: [], bends: [[145, 84, 24, 'split', .5, 11, 4], [388, 86, -28, 'drop', .1, 14, 4.5], [625, 84, 26, 'gully'], [731, 84, -24, 'split', .5, 12, 4.5]], name: 'Takarinne', fi: 'Yöllinen kaupunki, portaat, kontit ja katuvalot', en: 'Night city, stair sets, containers, street lights', time: 'yo', len: 1200,
+  { id: 'betoni', tun: [['halli', -4, 444, 16, 8, 'VERSTAS'], ['alikulku', -10, 546, 12, 9, 'ALIKULKU']], cut: [], bends: [[145, 84, 24, 'split', .5, 11, 4], [388, 86, -28, 'drop', .1, 14, 4.5], [625, 84, 26, 'gully'], [731, 84, -24, 'split', .5, 12, 4.5]], name: 'Takarinne', fi: 'Yöllinen kaupunki, portaat, kontit ja katuvalot', en: 'Night city, stair sets, containers, street lights', time: 'yo', len: 1200,
     sl: [[-400, .02], [-12, 0], [0, .12], [14, .3], [90, .25], [300, .235], [520, .25], [760, .24], [980, .25], ...END(1200)],
     look: { trees: 0, crown: 0, birch: .5, rocks: 0, lift: 0, hut: 0, city: 1, rock: ['#26282c', '#5d6066'] },
     land: (x, d, o, h) => range(x, d, o, h, { bank: .25, side: 0, cliff: 0, wide: 460, grow: .1, band: 1100, sc: 1700, base: 10, amp: 330, pw: 1.4 }),
@@ -91,7 +91,7 @@ export const MAPS = [
       gapRail('box', 14, 1022, 2.6, 14, 10, 54, 3, 3.2, 'Katonharja', 0); kicker(-10, 1040, 15, 26, 'Viimeinen kortteli', 13, 'kaksois');
     } },
 
-  { id: 'kirsikka', tun: [['temppeli', -2, 218, 22, 8, 'TEMPPELISALI'], ['luola', 10, 309, 22, 8.5, 'LOHIKÄÄRMEEN LUOLA']], cut: [], bends: [[107, 86, -30, 'drop', .1, 15, 5], [430, 88, 34, 'split', .45, 13, 6], [699, 88, -34, 'gully'], [806, 86, 28, 'split', .5, 14, 6]], name: 'Auriksen Snowpark', fi: 'Puuteria, lumihirviöitä, punaisia portteja ja kirsikkapuita', en: 'Powder, snow monsters, red gates, cherry trees', time: 'aamu', len: 1320,
+  { id: 'kirsikka', tun: [['temppeli', 13, 632, 22, 8, 'TEMPPELISALI'], ['luola', 13, 1010, 22, 8.5, 'LOHIKÄÄRMEEN LUOLA']], cut: [], bends: [[107, 86, -30, 'drop', .1, 15, 5], [430, 88, 34, 'split', .45, 13, 6], [699, 88, -34, 'gully'], [806, 86, 28, 'split', .5, 14, 6]], name: 'Auriksen Snowpark', fi: 'Puuteria, lumihirviöitä, punaisia portteja ja kirsikkapuita', en: 'Powder, snow monsters, red gates, cherry trees', time: 'aamu', len: 1320,
     sl: [[-400, .02], [-12, 0], [0, .1], [14, .3], [120, .24], [320, .26], [520, .23], [700, .26], [900, .24], [1100, .25], ...END(1320)],
     look: { trees: .3, crown: 170, birch: 1.3, rocks: .35, lift: 1, hut: 0, cross: [[343, -1], [815, 1]], japan: 1, rock: ['#211d1d', '#594e4a'] },
     land: (x, d, o, h) => {
@@ -101,7 +101,7 @@ export const MAPS = [
     build({ kicker, rail, cannon, gapRail, cable, roller, quarter, pillow }) {
       rail('box', -9, 74, saw(12, .5, 1.1), 'Teehuone', 1); rail('tube', 9, 76, arc(11, .4, 1.1), 'Kaarisilta', 4); for (const [x, d] of [[-24, 70], [-20, 84], [-25, 98], [22, 88], [26, 104]]) pillow(x, d);
       kicker(-12, 160, 8, 20, 'Lyhty', 11, 'tyrkky'); kicker(10, 172, 12, 22, 'Kurki', 11, 'kaksois'); 
-      cannon(24, 226, 17, 4.6, 2.4, 'Bambutykki', 4, [3, 14, 32]); rail('tube', -20, 238, hook(17, .55, 2.4), 'Joki', 2);
+      cannon(27, 226, 17, 4.6, 2.4, 'Bambutykki', 4, [3, 14, 32]); rail('tube', -20, 238, hook(17, .55, 2.4), 'Joki', 2);
       kicker(0, 312, 14, 25, 'Punainen portti', 13, 'iso'); for (const [x, d] of [[-22, 320], [-25, 336], [-20, 352], [-24, 368]]) pillow(x, d);
       rail('tube', -12, 432, wave(18, .5, 1, 2), 'Lohikäärme', 4); rail('box', 3, 436, hook(17, .55, -1.9), 'Polku', 1); gapRail('tube', 20, 446, 1.6, 11, 7, 52, 2.2, 2.4, 'Köysisilta', 4);
       kicker(-9, 560, 17, 21, 'Pagodi', 14, 'nousu'); cannon(17, 560, 22, 6.4, 3, 'Gongi', 1, [4.6, 20, 46]); 

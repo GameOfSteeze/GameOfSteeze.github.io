@@ -43,7 +43,7 @@ class Peer {
 }
 
 export class Net {
-  constructor(h) { this.h = h; this.peers = new Map(); this.state = 'off'; this.code = ''; this.open = false; this.me = {}; this.sendT = 0; this.run = 0; this.error = ''; }
+  constructor(h) { this.h = h; this.peers = new Map(); this.state = 'off'; this.code = ''; this.open = false; this.me = {}; this.sendT = 0; this.run = 0; this.best = 0; this.line = 0; this.count = 0; this.error = ''; }
   get on() { return this.state !== 'off'; }
   static get blocked() { try { return self.top !== self; } catch { return true; } }      // upotettuna toiselle sivulle yhteydet ovat estettyjä
   async join(code, open = false, n = 1) {
@@ -68,7 +68,7 @@ export class Net {
   // Huoneen pisteet kertyvät koko ajan: jokainen temppu heti, linjan kerroin kun linja päättyy. Kaatuminen tai hissi ei nollaa.
   fell() { this.line = 0; }
   hit(p) { this.bump?.send(1, { target: p.id })?.catch?.(() => 0); }
-  scored(trick, pts, bank) { if (!this.room) return; if (trick) { this.trick = trick; this.count++; } if (bank) { this.best += Math.max(0, pts - this.line); this.line = 0; } else { this.best += pts || 0; this.line += pts || 0; } this.tell(); this.h.change(); }
+  scored(trick, pts, bank) { if (trick) { this.trick = trick; this.count++; } if (bank) { this.best += Math.max(0, pts - this.line); this.line = 0; } else { this.best += pts || 0; this.line += pts || 0; } if (this.room) this.tell(); this.h.change(); }
   // oma asento muille: liikkeessä 15 kertaa sekunnissa, paikallaan harvemmin
   send(f, now, flags, fx, moving, s) { if (!this.pose || !this.peers.size || now - this.sendT < (moving ? 64 : 240)) return; this.sendT = now; this.pose.send(pack(f, now, flags, fx, s)).catch(() => { /* vastaanottaja ehti lähteä */ }); }
 }

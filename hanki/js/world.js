@@ -57,10 +57,14 @@ export const STYLE = {
 };
 function kicker(x, d, table, deg, name, w = 11, style = 'perus') {
   // Ponnistuksen jyrkkyys vaakatasoon nähden + rinteen kaltevuus = lumirakenteen jyrkkyys
-  const S = STYLE[style]; w = Math.min(w, 13.5) * (S.w || 1); deg *= .78; table *= .62; const k = (Math.tan(deg * Math.PI / 180) + slopeAt(d)) * S.k, Lk = half((8 + table * .62) * S.L), Hk = .5 * k * Lk;
-  const f = { type: 'kicker', style, x, d0: half(d) - Lk, Lk, k, Hk, T: half(table * .86 * S.T), Hd: Math.max(.6, (Hk - .2) * S.D), Ll: half((17 + table * 1.5) * S.A), w, name, dip: S.dip || 0, two: S.two || 0, tilt: S.tilt ? (x > cx(d) ? 1 : -1) : 0 };
+  const S = STYLE[style]; w = Math.min(w, 13.5) * (S.w || 1); deg *= .84; table *= .62; const k = (Math.tan(deg * Math.PI / 180) + slopeAt(d)) * S.k, Lk = half((8 + table * .62) * S.L), Hk = .5 * k * Lk;
+  const f = { type: 'kicker', style, x, d0: half(d) - Lk, Lk, k, Hk, T: half(table * .86 * S.T), Hd: Math.max(.6, (Hk - .2) * S.D), Ll: half((25 + table * 2.1) * S.A), w, name, dip: S.dip || 0, two: S.two || 0, tilt: S.tilt ? (x > cx(d) ? 1 : -1) : 0 };
   f.lip = f.d0 + Lk; f.end = f.lip + f.T + f.Ll; f.r = w / 2 + 7; features.push(f); return f;
 }
+// Vauhti, jolla ponnistettu hyppy kantaa alastulon paraskohtaan. Fysiikka auttaa laskijan tähän vauhtiin ylämäessä.
+export const AIRG = 1.02;
+export function flight(f, v, pop = 3) { const m = f.k - slopeAt(f.lip), c = 1 / Math.hypot(1, m), s = m * c; let x = 0, vx = v * c - pop * s, vy = v * s + pop * c, y = height(f.x, f.lip - .05), t = 0; for (; t < 6; t += 1 / 60) { vy -= 9.81 * AIRG / 60; x += vx / 60; y += vy / 60; if (y < height(f.x, f.lip + x)) break; } return { x, t }; }
+function lipSpeeds() { for (const f of features) if (f.type === 'kicker') { const goal = f.T + f.Ll * .44; let v = 13; while (v < 22 && flight(f, v).x < goal) v += .25; f.v0 = v; } }
 // Alastulo saa jatkua vain seuraavaan paikkaan asti
 function trimLandings() {
   for (const f of features) if (f.type === 'kicker') { let e = f.end; const near = (x, w, d0) => Math.abs(x - f.x) < f.w / 2 + w + 1.5 && d0 > f.lip + f.T + 8 && d0 < e + 3;
@@ -186,7 +190,7 @@ export function loadMap(id) {
   let y = 0; for (let i = 0; i <= PN; i++) { prof[i] = y; y -= slopeAt(P0 + i + .5); } const o = prof[-P0]; for (let i = 0; i <= PN; i++) prof[i] -= o; lane(); { let e = 0; for (let d = 20; d < LEN; d++) e = Math.max(e, CX[d] + HW[d]); LIFTX = e + 17; }
   SEA = MAP.look.sea ? profile(LEN + 60) - 16 : -1e4;
   for (let j = 0; j < ND; j++) for (let i = 0; i < NX; i++) grid[j * NX + i] = macroRaw(X0 + i * GS, D0 + j * GS);
-  MAP.build({ kicker, rail, cannon, gapRail, cable, roller, quarter, stairs, ledge, pillow }); bends(); trimLandings(); binAll();
+  MAP.build({ kicker, rail, cannon, gapRail, cable, roller, quarter, stairs, ledge, pillow }); bends(); trimLandings(); binAll(); lipSpeeds();
   for (const r of rails) { // reilien pisteet maailmassa
     r.pts = r.raw.map(([a, h, o]) => ({ x: r.x + o, y: macro(r.x + o, r.d + a) + h, z: -(r.d + a) })); r.s = [0];
     for (let i = 1; i < r.pts.length; i++) { const a = r.pts[i - 1], b = r.pts[i]; r.s.push(r.s[i - 1] + Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z)); }
