@@ -12,24 +12,28 @@ export class MapView {
     this.cv.addEventListener('pointerdown', e => { P.set(e.pointerId, xy(e)); moved = P.size > 1 ? 99 : 0; pinch = 0; this.cv.setPointerCapture(e.pointerId); });
     this.cv.addEventListener('pointermove', e => { const a = xy(e), o = P.get(e.pointerId); if (!o) { this.hot = this.pick(...a); return; } P.set(e.pointerId, a); if (P.size === 2) { const [u, v] = [...P.values()], l = Math.hypot(u[0] - v[0], u[1] - v[1]); if (pinch) this.zoom(pinch / l); pinch = l; return; } const dx = a[0] - o[0], dy = a[1] - o[1]; moved += Math.hypot(dx, dy); if (moved > 6) { const k = this.mpp(); this.pan(this.tall ? -dy * k : -dx * k, this.tall ? -dx * k : dy * k); this.hot = null; } });
     const up = e => { const o = P.get(e.pointerId); P.delete(e.pointerId); if (!o || moved > 6 || e.type === 'pointercancel') return; const p = this.pick(...xy(e)); if (!p) return; this.show(false); h.goto(p.d, p.x); }; this.cv.addEventListener('pointerup', up); this.cv.addEventListener('pointercancel', up); this.cv.addEventListener('pointerleave', () => { this.hot = null; });
-    this.cv.addEventListener('wheel', e => { e.preventDefault(); const a = xy(e), p = this.pick(...a, true); if (p) { const f = clamp(e.deltaY, -120, 120) * .0012; if (f < 0) this.pan((p.d - this.c) * -f * 1.2, (p.x - W.cx(this.c) - this.x) * -f * 1.2); this.zoom(1 + f); } }, { passive: false });
+    this.cv.addEventListener('wheel', e => { e.preventDefault(); const a = xy(e), p = this.pick(...a, true); if (p) { const f = clamp(e.deltaY, -120, 120) * (e.deltaY > 0 ? .0032 : .0018); if (f < 0) this.pan((p.d - this.c) * -f * 1.2, (p.x - W.cx(this.c) - this.x) * -f * 1.2); this.zoom(1 + f); } }, { passive: false });
     addEventListener('keydown', e => { if (!this.open) return; const s = { KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0], KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1] }[e.code]; if (s) { this.pan(s[0] * this.dist * .12, s[1] * this.dist * .03); e.preventDefault(); } });
+    // napit: huipulle yhdellä painalluksella, koko rinne näkyviin, lähemmäs ja kauemmas
+    const z = this.z = document.createElement('div'); z.className = 'mapz'; this.zb = [['top', () => { this.show(false); h.goto(3, W.cx(3)); }], ['all', () => this.whole()], ['+', () => this.zoom(.6)], ['\u2212', () => this.zoom(1.7)]].map(([k, f]) => { const b = document.createElement('button'); b.dataset.k = k; b.onclick = f; z.append(b); return b; }); $('#map').append(z);
+    addEventListener('keydown', e => { if (this.open && ['+', '-'].includes(e.key)) this.zoom(e.key === '+' ? .7 : 1.45); });
     addEventListener('resize', () => { if (this.open) this.layout(); });
   }
   mpp() { return 2 * this.dist * Math.tan(this.cam.fov * Math.PI / 360) / this.H; }
   pan(d, x) { const m = Math.min(W.LEN / 2, this.dist / this.max * W.LEN * .4); this.c = clamp(this.c + d, m, W.LEN - m * .8); this.x = clamp(this.x + x, -60, 60); }
   // ohjain: tatti siirtää, ruudun keskellä on kohta, johon A vie
   pad(p, dt) { if (!p.cur) { const k = this.dist * dt * .9; if (p.lx || p.ly) this.pan(this.tall ? -p.ly * k : p.lx * k, this.tall ? p.lx * k * .5 : -p.ly * k * .5); if (p.rt - p.lt) this.zoom(1 - (p.rt - p.lt) * dt * 1.2); if (p.used) this.hot = this.pick(this.w / 2, this.H / 2); if (p.down(0) && this.hot) { const h = this.hot; p.mute = true; this.show(false); this.h.goto(h.d, h.x); } } }
+  whole() { this.dist = this.dist > this.max * .97 ? this.near0 : this.max; this.pan(0, 0); }
   zoom(k) { this.dist = clamp(this.dist * k, 60, this.max); this.pan(0, 0); }
   show(on, r) {
     this.open = on; $('#map').hidden = !on; document.body.classList.toggle('mapping', on); if (!on) return; if (r) { this.me = { x: r.x, d: r.d, yaw: r.yaw }; this.c = r.d + 60; this.x = 0; }
     $('#mapn').textContent = W.MAP.name; $('#maph').textContent = this.ui.t(this.ui.isTouch ? 'maptouch' : 'maphint'); const x = $('#mapx'); x.textContent = this.ui.t('close'); x.onclick = () => this.h.close();
     mapCards($('#maps'), W.MAP.id, this.ui.o.lang, id => { if (id === W.MAP.id) this.h.close(); else { if (this.ui.story && !this.ui.story.open(id)) return this.ui.story.locked(id, i => { this.show(false); if (i !== W.MAP.id) this.h.load(i); }); this.show(false); this.h.load(id); } }, this.ui.story);
-    this.layout(true);
+    const fi = this.ui.o.lang === 'fi'; for (const b of this.zb) { const k = b.dataset.k; b.textContent = k === 'top' ? (fi ? 'Huipulle' : 'To the top') : k === 'all' ? (fi ? 'Koko rinne' : 'Whole slope') : k; if (k === '+') b.ariaLabel = fi ? 'Lähemmäs' : 'Closer'; if (k === '\u2212') b.ariaLabel = fi ? 'Kauemmas' : 'Further'; } this.layout(true);
   }
   layout(fit) {
     const r = this.cv.getBoundingClientRect(), k = Math.min(2, devicePixelRatio || 1); this.w = r.width; this.H = r.height; this.cv.width = r.width * k; this.cv.height = r.height * k; this.k = k; this.tall = r.height > r.width; this.cam.aspect = r.width / r.height;
-    const across = this.tall ? 1 : r.width / r.height, t = Math.tan(this.cam.fov * Math.PI / 360) * across; this.max = (W.LEN * .5 + 60) / t; if (fit) this.dist = Math.min(this.max, 210 / t); this.pan(0, 0); this.aim();
+    const across = this.tall ? 1 : r.width / r.height, t = Math.tan(this.cam.fov * Math.PI / 360) * across; this.max = (W.LEN * .5 + 60) / t; this.near0 = Math.min(this.max, 210 / t); if (fit) this.dist = this.near0; this.pan(0, 0); this.aim();
   }
   // kamera seisoo rinteen sivulla korkealla ja kallistuu niin, että rinne kulkee kuvassa suoraan
   aim() {
