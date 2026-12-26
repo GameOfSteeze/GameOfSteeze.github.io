@@ -161,3 +161,6 @@ body.gaming .quest{display:none!important}
 @media(max-height:560px) and (orientation:landscape){#order .gl kbd,#order .card2 kbd{display:none}}
 @media(max-width:1180px) and (min-height:421px) and (pointer:fine){#hint{bottom:118px}#kb{left:auto;right:150px;transform:none}}
 @media(pointer:fine){body.dance #hint{left:auto;right:24px;bottom:84px;transform:none;font-size:18px;padding:9px 14px}}
+
+/* Keikka: käynnissä oleva tehtävä tarinalistan vieressä */
+.gig{position:fixed;right:28px;top:22px;width:250px;z-index:1;pointer-events:none;color:#fff;font:600 17px/1.25 "Archivo Narrow","Arial Narrow",sans-serif;background:linear-gradient(270deg,#141416d0 60%,#14141600);border-right:5px solid #ffd23a;padding:10px 14px 11px 26px;text-align:right}.gig[hidden],body:not(.playing) .gig,.inlift .gig,.gaming .gig{display:none}.gig b{display:block;font:400 15px/1 "Archivo Black",Impact,sans-serif;letter-spacing:.05em;margin-bottom:6px}.gig span{display:block}.gig u{display:block;text-decoration:none;color:#ffd23a;font:400 18px/1 "Archivo Black",Impact,sans-serif;margin-top:6px}.touch .gig{right:14px;top:14px;width:200px;font-size:14px;padding:7px 10px 8px 18px}
