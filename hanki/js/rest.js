@@ -1,6 +1,6 @@
 // Rinneravintola: oma sisätila, jossa kävellään, tilataan tiskiltä ja syödään pöydässä. Muut asiakkaat elävät omaa elämäänsä.
 import * as THREE from 'three';
-import { std, canvasTex, U } from './shared.js';
+import { std, canvasTex, U, ambient } from './shared.js';
 import { LOGO } from './logo.js';
 import { RED } from './park.js';
 import { mergeGeo, box, cyl } from './props.js';
@@ -91,7 +91,7 @@ export class Restaurant {
     // valot
     const key = new THREE.DirectionalLight(st0.key || '#ffe6c4', st0.kl || 1.5); key.position.set(-3, 9, -8); key.target.position.set(0, 0, .5); key.castShadow = true; key.shadow.mapSize.set(q.low ? 1024 : 2048, q.low ? 1024 : 2048); Object.assign(key.shadow.camera, { left: -11, right: 11, top: 9, bottom: -9, near: 1, far: 22 }); key.shadow.bias = -.0006; key.shadow.normalBias = .02; S.add(key, key.target); this.key = key;
     for (const [x, y, z, i, c] of [[-3.8, 2.1, -3.9, 7, st0.pl[0]], [1.8, 2.1, -3.8, 6, st0.pl[1]], [cx - .8, 2.2, -2, 8, '#ffd9a8'], [-1.6, 2.2, 2.2, 7, st0.pl[0]], [7.7, 2.6, -2.4, 5, '#fff0dc']]) { const p = new THREE.PointLight(c, i, 9, 1.7); p.position.set(x, y, z); S.add(p); } const fl = this.fl = new THREE.PointLight('#ff7a28', 9, 8, 1.6); fl.position.set(-7.6, .8, 0); S.add(fl);
-    const es = new THREE.Scene(); es.background = new THREE.Color(st0.amb); es.add(new THREE.Mesh(new THREE.PlaneGeometry(14, 5).translate(0, 1, -7), new THREE.MeshBasicMaterial({ color: new THREE.Color('#cfe2f5').multiplyScalar(1.7) })), new THREE.Mesh(new THREE.PlaneGeometry(12, 12).rotateX(Math.PI / 2).translate(0, 4, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffc98a').multiplyScalar(.75) }))); const pm = new THREE.PMREMGenerator(this.renderer); S.environment = pm.fromScene(es, .05).texture; S.environmentIntensity = 1.05; S.background = new THREE.Color('#20140c'); pm.dispose();
+    const es = new THREE.Scene(); es.background = new THREE.Color(st0.amb); es.add(new THREE.Mesh(new THREE.PlaneGeometry(14, 5).translate(0, 1, -7), new THREE.MeshBasicMaterial({ color: new THREE.Color('#cfe2f5').multiplyScalar(1.7) })), new THREE.Mesh(new THREE.PlaneGeometry(12, 12).rotateX(Math.PI / 2).translate(0, 4, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffc98a').multiplyScalar(.75) }))); const pm = new THREE.PMREMGenerator(this.renderer); S.environment = pm.fromScene(es, .05).texture; S.environmentIntensity = 1.05; S.background = new THREE.Color('#20140c'); pm.dispose(); if (q.bare) { const h = new THREE.HemisphereLight(); S.add(h); ambient(this.renderer, S.environment, S.environmentIntensity, h); }
     decor(MAP.id, { S, mesh, plain, dark, beam, top, red, steel, wood, T, RX, RZ, RH, AC, wall, cx, q });
     washroom({ S, mesh, plain, dark, steel, red, wall, beam, wood, RZ, sign, sg, AC });
     { const g = this.gunW = gunMesh(2); g.rotation.set(0, 0, -.06); g.position.set(-8.2, 2.42, .1); S.add(g); mesh(mergeGeo([box(.1, .05, .05, -8.26, 2.4, -.35), box(.1, .05, .05, -8.26, 2.33, .3)]), dark); }

@@ -51,7 +51,22 @@ const FINE = `{ vec3 wn = normalize(vWN); vec2 su = abs(wn.y) > .6 ? vWP.xz : ab
 const WEAR = { fColor: '{ vec3 wn = abs(normalize(vWN)); vec2 su = wn.y > .6 ? vWP.xz : wn.x > wn.z ? vWP.zy : vWP.xy; float a = texture2D(uNoise, su * .9).r, b = texture2D(uNoise, su * 4.7).r; diffuseColor.rgb *= .8 + .26 * a + .14 * b; }',
   fRough: '{ vec3 wn = abs(normalize(vWN)); vec2 su = wn.y > .6 ? vWP.xz : wn.x > wn.z ? vWP.zy : vWP.xy; float a = texture2D(uNoise, su * 1.3).r, b = texture2D(uNoise, su * vec2(9., .7)).r; roughnessFactor = clamp(roughnessFactor + (a - .5) * .5 + (b - .5) * .22, .05, 1.); }',
   fNormal: '{ vec3 wn = abs(normalize(vWN)); vec2 su = wn.y > .6 ? vWP.xz : wn.x > wn.z ? vWP.zy : vWP.xy; vec2 g = texture2D(uNoise, su * 2.6).gb - .5; normal = normalize(normal + vec3(g * .07, 0.)); }' };
-export const std = (p, o) => patch(new THREE.MeshStandardMaterial(p), o.key === 'st' && !o.fColor ? { ...o, fColor: FINE } : o.key === 'pl0' && !p.transparent ? { ...WEAR, ...o, key: 'pl0w' } : o);
+// Kevyt tila: pinnat lasketaan yksinkertaisella valaistuksella, ilman heijastuksia, hienorakennetta ja varjokarttaa
+let bare = false; export const setBare = v => { bare = v; }; export const isBare = () => bare;
+const KEEP = ['color', 'map', 'transparent', 'opacity', 'alphaTest', 'side', 'emissive', 'emissiveMap', 'emissiveIntensity', 'depthWrite', 'depthTest', 'vertexColors', 'polygonOffset', 'polygonOffsetFactor', 'polygonOffsetUnits', 'blending'];
+const CAP = '{ float a = texture2D(uNoise, vWP.xz * .8).r; diffuseColor.rgb *= .92 + .16 * a; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .89, .94), .85 * smoothstep(.75, .97, normalize(vWN).y) * smoothstep(.42, .58, a + .06)); }';
+const lean = (p, o) => {
+  const P = {}; for (const k of KEEP) if (p[k] !== undefined) P[k] = p[k]; if (p.metalness > .5) { const c = new THREE.Color(p.color ?? '#fff'); P.color = c.multiplyScalar(.75); }
+  const r = { ...o, key: 'L' + (o.key || ''), matte: false }; if (o.key === 'st' && !o.fColor) r.fColor = CAP; if (/^av/.test(o.key || '')) r.fOut = ''; if (r.fHead) r.fHead = r.fHead.replace(ROCK_FN, ROCK_B);
+  return patch(new THREE.MeshLambertMaterial(P), r);
+};
+// taivaan tai huoneen hajavalo kahtena värinä: ylhäältä ja alhaalta
+export function ambient(renderer, env, k, light) {
+  const S = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 4); cam.position.z = 2; const mt = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }), gs = [1, -1].map((s, i) => { const g = new THREE.PlaneGeometry(1, 2).translate(i - .5, 0, 0), n = g.attributes.normal; for (let j = 0; j < 4; j++) n.setXYZ(j, 0, s, .02); S.add(new THREE.Mesh(g, mt)); return g; });
+  S.environment = env; S.environmentIntensity = k; const rt = new THREE.WebGLRenderTarget(2, 1, { type: THREE.HalfFloatType }), T = renderer.getRenderTarget(), tm = renderer.toneMapping, D = new Uint16Array(8); renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(rt); renderer.clear(); renderer.render(S, cam); renderer.readRenderTargetPixels(rt, 0, 0, 2, 1, D); renderer.setRenderTarget(T); renderer.toneMapping = tm;
+  const f = i => { const v = THREE.DataUtils.fromHalfFloat(D[i]); return isFinite(v) ? v * Math.PI : .5; }; light.color.setRGB(f(0), f(1), f(2)); light.groundColor.setRGB(f(4), f(5), f(6)); light.intensity = 1; rt.dispose(); mt.dispose(); gs.forEach(g => g.dispose());
+}
+export const std = (p, o) => bare ? lean(p, o) : patch(new THREE.MeshStandardMaterial(p), o.key === 'st' && !o.fColor ? { ...o, fColor: FINE } : o.key === 'pl0' && !p.transparent ? { ...WEAR, ...o, key: 'pl0w' } : o);
 
 export function canvasTex(w, h, draw, o = {}) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
@@ -86,4 +101,11 @@ vec3 triN(sampler2D t, vec3 p, vec3 n, float s, out float h, out float tone){
   h = X.r * b.x + Y.r * b.y + Z.r * b.z; tone = X.a * b.x + Y.a * b.y + Z.a * b.z;
   vec3 r = vec3(0.); X.gb -= .5; Y.gb -= .5; Z.gb -= .5;
   r.zy += X.gb * b.x; r.xz += Y.gb * b.y; r.xy += Z.gb * b.z; return r;
+}`;
+// kevyt versio: yksi suunta kolmen sijaan
+const ROCK_B = `uniform vec3 uRkA, uRkB; uniform float uFill;
+vec3 triN(sampler2D t, vec3 p, vec3 n, float s, out float h, out float tone){
+  vec3 b = abs(n); float l = log2(max(length(p - cameraPosition) * s * 2.6, 1.)); vec4 X; vec3 r = vec3(0.);
+  if (b.x > b.y && b.x > b.z) { X = textureLod(t, p.zy * s, l); r.zy = X.gb - .5; } else if (b.y > b.z) { X = textureLod(t, p.xz * s, l); r.xz = X.gb - .5; } else { X = textureLod(t, p.xy * s, l); r.xy = X.gb - .5; }
+  h = X.r; tone = X.a; return r;
 }`;

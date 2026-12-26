@@ -1,7 +1,7 @@
 // Valmiit ihmismallit (Microsoft Rocketbox, MIT, ks. people/LICENSE-ROCKETBOX.md) pelin omilla liikkeillä.
 // Malli ladataan vasta, kun sitä tarvitaan. Siihen asti näkyy pelin oma hahmo.
 import * as THREE from 'three';
-import { std, U } from './shared.js';
+import { std, U, isBare } from './shared.js';
 import { boneOrg, LEN, mir } from './body.js';
 import { clamp, smooth, damp } from './util.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), one = V(1, 1, 1);
@@ -17,7 +17,7 @@ export const load = id => { let p = files.get(id); if (!p) { p = fetch(new URL(`
 async function build(ab) {
   const n = new DataView(ab).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 4, n))), o = 4 + n, at = ([a, l], T) => new T(ab.slice(o + a, o + a + l));
   const B = h.bones, id = {}; B.forEach((b, i) => { id[b.n] = i; b.v = V(...b.t); }); const leg = id['L Thigh'], k = clamp((LEN.th + LEN.sh) / (B[leg].v.distanceTo(B[id['L Calf']].v) + B[id['L Calf']].v.distanceTo(B[id['L Foot']].v)), .96, 1.035); B.forEach(b => b.v.multiplyScalar(k));
-  const tex = {}; await Promise.all(Object.keys(h.tex).map(async t => { const s = LOW || (MID && !/^(head|body)_c$/.test(t)) ? 512 : 0, b = new Blob([new Uint8Array(ab, o + h.tex[t][0], h.tex[t][1])], { type: 'image/webp' }), im = await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none', ...(s ? { resizeWidth: s, resizeHeight: s, resizeQuality: 'high' } : {}) }), x = tex[t] = new THREE.Texture(im); x.flipY = false; x.onUpdate = () => { x.onUpdate = null; im.close(); }; x.anisotropy = 8; if (t.endsWith('_c')) x.colorSpace = THREE.SRGBColorSpace; x.needsUpdate = true; }));
+  const tex = {}; await Promise.all(Object.keys(h.tex).map(async t => { const s = isBare() ? 256 : LOW || (MID && !/^(head|body)_c$/.test(t)) ? 512 : 0, b = new Blob([new Uint8Array(ab, o + h.tex[t][0], h.tex[t][1])], { type: 'image/webp' }), im = await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none', ...(s ? { resizeWidth: s, resizeHeight: s, resizeQuality: 'high' } : {}) }), x = tex[t] = new THREE.Texture(im); x.flipY = false; x.onUpdate = () => { x.onUpdate = null; im.close(); }; x.anisotropy = 8; if (t.endsWith('_c')) x.colorSpace = THREE.SRGBColorSpace; x.needsUpdate = true; }));
   let top = 0; const CUT = { uCut: { value: new THREE.Vector2(1.07, 0) } }, M = {
     head: std({ map: tex.head_c, normalMap: tex.head_n, roughnessMap: tex.head_r }, { key: 'avh', fOut: SSS, fRough: 'roughnessFactor = clamp(roughnessFactor * .95, .3, 1.);', fEmis: 'totalEmissiveRadiance += diffuseColor.rgb * vec3(.055, .042, .036);' }),
     body: std({ map: tex.body_c, normalMap: tex.body_n, roughnessMap: tex.body_r }, { key: 'avb', fRough: 'roughnessFactor = max(roughnessFactor, .45);', fEmis: 'totalEmissiveRadiance += diffuseColor.rgb * .035;' }),

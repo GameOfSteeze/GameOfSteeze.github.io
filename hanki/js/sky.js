@@ -1,6 +1,6 @@
 // Taivas, valaistus ja neljä vuorokaudenaikaa.
 import * as THREE from 'three';
-import { U } from './shared.js';
+import { U, ambient } from './shared.js';
 const C = h => new THREE.Color(h);
 // gr: [kylläisyys, varjojen sävy, valojen sävy]
 export const TIMES = {
@@ -42,7 +42,7 @@ export class Sky {
         if (env > .5 && h < 0.) c = snow * 1.;
         gl_FragColor = vec4(c, 1.); }` });
     const m = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), this.mat); m.frustumCulled = false; m.renderOrder = -10; scene.add(m); this.mesh = m;
-    this.sun = new THREE.DirectionalLight('#fff', 3); this.sun.castShadow = true; this.setShadow(q); this.sun.shadow.bias = -.0004; this.sun.shadow.normalBias = .05; scene.add(this.sun, this.sun.target);
+    this.sun = new THREE.DirectionalLight('#fff', 3); this.sun.castShadow = !q.bare; if (q.bare) { this.hemi = new THREE.HemisphereLight('#fff', '#fff', 1); scene.add(this.hemi); } this.setShadow(q); this.sun.shadow.bias = -.0004; this.sun.shadow.normalBias = .05; scene.add(this.sun, this.sun.target);
     this.pm = new THREE.PMREMGenerator(renderer); this.envS = new THREE.Scene(); const e = new THREE.Mesh(m.geometry, this.mat); e.frustumCulled = false; this.envS.add(e);
   }
   wide(on) { if (!!this.isW === on) return; this.isW = on; if (on) this.q0 ??= { shadow: this.sm, shadowR: this.sr }; this.setShadow(on ? { shadow: Math.max(2048, this.q0.shadow), shadowR: 260 } : this.q0); this.sun.shadow.normalBias = on ? .4 : this.nb ?? .05; }
@@ -54,7 +54,7 @@ export class Sky {
     U.uFogCol.value.set(t.fog); U.uFogSun.value.set(t.fogS); U.uFogD.value = t.fd; U.uMist.value.set(...t.mist, 0); U.uShade.value.set(t.shade);
     this.sun.shadow.bias = t.el < 10 ? -.0011 : -.0004; this.nb = t.el < 10 ? .16 : .05; if (!this.isW) this.sun.shadow.normalBias = this.nb; this.sun.color.set(t.sun); this.sun.intensity = t.si; this.r.toneMappingExposure = t.exp;
     u.snow.value.set(t.mid).lerp(C('#fff'), .25).multiplyScalar(t.night === 1 ? 1 : .75); u.env.value = 1; u.sunDisc.value = 0;
-    if (this.rt) this.rt.dispose(); this.rt = this.pm.fromScene(this.envS, .04); this.scene.environment = this.rt.texture; this.scene.environmentIntensity = t.amb * (t.night === 1 ? 3 : 1); u.env.value = 0; u.sunDisc.value = t.storm ? 0 : 1;
+    if (this.rt) this.rt.dispose(); this.rt = this.pm.fromScene(this.envS, .04); this.scene.environment = this.rt.texture; this.scene.environmentIntensity = t.amb * (t.night === 1 ? 3 : 1); u.env.value = 0; u.sunDisc.value = t.storm ? 0 : 1; if (this.hemi) ambient(this.r, this.rt.texture, this.scene.environmentIntensity, this.hemi);
   }
   update(p) { // varjoalue seuraa laskijaa tekselin tarkkuudella, ettei reuna väreile
     const s = U.uSun.value, st = this.sr * 2 / this.sm; const q = v => Math.round(v / st) * st;

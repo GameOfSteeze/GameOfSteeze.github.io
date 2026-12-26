@@ -74,8 +74,23 @@ const LITE = (() => {
   sw('fColor', 'if (vAux.z < -.02) rock *=', 'if (rk && dist < 50.) { float rh4, rt4; vec3 r4 = triN(uRock, vWP, wn, .71, rh4, rt4); float nk = 1. - smoothstep(14., 50., dist); rock *= mix(1., .45 + 1.1 * rh4, nk); gN = normalize(gN + r4 * 1.5 * nk * gRock); } if (vAux.z < -.02) rock *=');
   return S;
 })();
+// Kevyt tila: lumi, rinnekoneen ura ja kallio muutamalla kuvahaulla
+const BARE = {
+  key: 'snowB', vHead: SNOW_F.vHead, vPos: SNOW_F.vPos,
+  fHead: SNOW_F.fHead.replace('int j = -2; j <= 2', 'int j = -1; j <= 1'),
+  fColor: `{ vec3 wn = normalize(vWN); float dist = length(vWP - cameraPosition); float nz = texture2D(uNoise, vWP.xz * .011).r; vec4 a = texture2D(uNoise, vWP.xz * .19); float loose = 1. - vAux.x, near = 1. - smoothstep(40., 200., dist);
+    gRock = 0.; vec3 rock = vec3(0.), rn = vec3(0.); if (vAux.x < .995 || abs(vAux.z) > .001) { float rh, rt, rs, r2; rn = triN(uRock, vWP, wn, dist < 90. ? .11 : .021, rh, rt); triN(uRock, vWP, wn, .006, rs, r2); float steep = 1. - wn.y, th = .31 - (rs - .5) * .6 + (nz - .5) * .25;
+      gRock = smoothstep(th, th + .06, steep) * loose * smoothstep(${W.HALF + 5}., ${W.HALF + 18}., abs(vAux.w) + max(0., -vWP.z - 1540.) + max(0., vWP.z)); gRock = max(gRock, smoothstep(.25, .6, -vAux.z + (nz - .5) * .5) * smoothstep(.14, .3, steep));
+      rock = mix(uRkA * 8., uRkB * 3.6, clamp(mix(rt, r2, .5) * 1.1, 0., 1.)) * (.25 + 1.1 * rh) * (vAux.z < -.02 ? mix(1., .3, min(1., -vAux.z)) : 1.); }
+    vec3 n = wn; n.xz -= (a.gb - .5) * mix(.1, .34, loose) * near; float px = vAux.w + (a.r - .5) * .05, fd = (1. - smoothstep(10., 45., dist)) * vAux.x, gf = (1. - smoothstep(60., 220., dist)) * vAux.x; n.x -= cos(px * 26.2) * .3 * fd + cos(px * 6.98) * .04 * gf;
+    float lf = fract((vAux.w + nz * 2.) / 5.4) - .5; n.x -= lf * 28. * exp(-lf * lf * 790.) * .4 * gf;
+    gN = normalize(mix(n, wn + rn * 1.8, gRock)); vec3 snow = vec3(.875, .9, .94) * (.965 + .05 * a.r + .03 * fd * sin(px * 26.2)); diffuseColor.rgb = mix(snow, rock, gRock);
+    if (vAux.z > .01) { float sd = fract(-vWP.z / .7); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.24, .25, .26) * mix(.35, 1., smoothstep(0., .07, sd)), smoothstep(.35, .65, vAux.z)); }
+    diffuseColor.rgb = mix(diffuseColor.rgb, vAux.y > 0. ? vec3(.93, .33, .05) : vec3(.02, .3, .72), smoothstep(.25, .6, abs(vAux.y) - a.r * .4) * .85); }`,
+  fNormal: SNOW_F.fNormal, fEmis: SNOW_F.fEmis, fOut: 'outgoingLight += uShade * .055 * (1. - gRock) * (1. - uNight) * (1. - smoothstep(.0, .5, dot(reflectedLight.directDiffuse, vec3(.33))));',
+};
 export function makeTerrain(scene, q) {
-  const mat = std({ roughness: .8, metalness: 0 }, q.fit ? LITE : SNOW_F); const group = new THREE.Group(); scene.add(group);
+  const mat = std({ roughness: .8, metalness: 0 }, q.bare ? BARE : q.fit ? LITE : SNOW_F); const group = new THREE.Group(); scene.add(group);
   const v = { x: 0, y: 0, z: 0 };
   // yleinen ruudukko: [x0,x1] × [d0,d1], askel s, helma reunoille
   function patchGeo(x0, d0, nx, nd, s, fn, skirt, skip) {
@@ -100,9 +115,12 @@ export function makeTerrain(scene, q) {
   for (let x = X0; x < X1; x += S) for (let d = D0; d < D1; d += S) chunks.push({ x, d, cx: x + S / 2, cd: d + S / 2, core: Math.abs(x + S / 2) < 100, lod: [null, null, null], cur: -1 });
   const steps = [.5, 2, 4];
   const need = (c, l) => c.lod[l] || (c.lod[l] = add(patchGeo(c.x, c.d, S / steps[l], S / steps[l], steps[l], W.height, .6 + steps[l] * .5), true));
-  for (const c of chunks) { need(c, 2); }
+  if (q.bare) { // kaukaiset ruudut yhdellä piirtokutsulla: säästää suoritinta
+    const G = chunks.map(c => patchGeo(c.x, c.d, S / 4, S / 4, 4, W.height, 2.6)), nv = G.reduce((a, g) => a + g.attributes.position.count, 0), ni = G.reduce((a, g) => a + g.index.count, 0), B = new THREE.BatchedMesh(chunks.length, nv, ni, mat), I = new THREE.Matrix4(); B.sortObjects = false; B.matrixAutoUpdate = false;
+    chunks.forEach((c, i) => { const id = B.addInstance(B.addGeometry(G[i])); B.setMatrixAt(id, I); c.lod[2] = { set visible(v) { B.setVisibleAt(id, v); } }; G[i].dispose(); }); group.add(B);
+  } else for (const c of chunks) { need(c, 2); }
   const inA = (x, d) => x > X0 && x < X1 && d > D0 && d < D1, B = [-912, 912, -768, 2448], inB = (x, d) => x > B[0] + 48 && x < B[1] - 48 && d > B[2] + 48 && d < B[3] - 48;
-  if (q.low) add(patchGeo(B[0], B[2], 114, 201, 16, W.height, 60, inA)); else add(patchGeo(B[0], B[2], 228, 402, 8, W.height, 60, inA)); add(patchGeo(-7680, -3840, 320, 294, 48, (x, d) => W.macroRaw(x, d, 5), 0, inB));
+  if (q.low) add(patchGeo(B[0], B[2], 114, 201, 16, W.height, 60, inA)); else add(patchGeo(B[0], B[2], 228, 402, 8, W.height, 60, inA)); add(patchGeo(-7680, -3840, q.bare ? 160 : 320, q.bare ? 147 : 294, q.bare ? 96 : 48, (x, d) => W.macroRaw(x, d, 5), 0, inB));
   const L0 = q.lod0, L1 = q.lod1; let queue = [];
   return {
     mat, group, dispose() { scene.remove(group); group.traverse(o => o.geometry?.dispose()); },
