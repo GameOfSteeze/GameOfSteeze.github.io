@@ -87,3 +87,4 @@ h2{font:400 clamp(26px,4vh,36px)/1.1 "Archivo Black",Impact,sans-serif;letter-sp
 .touch.gun5 .tz{position:fixed;right:128px;bottom:186px;top:auto;left:auto;width:74px;height:74px;padding:0;border-radius:50%;border:2px solid #f4f0e68c;background:#141416d9;color:var(--lumi);text-align:center;font:600 15px/1 "Archivo Narrow","Arial Narrow",sans-serif}
 .foot #tc :is(#tg1,#tg2,#tg3){display:none}
 @media(max-width:560px) and (orientation:portrait){#tc #tr,#tc #tk,#tc #tb,#tc #tw,#tc #tm{padding:0 9px;font-size:14px}#tc #tr{left:62px}#tc #tk{left:118px}#tc #tb{left:172px}#tc #tw{left:229px}:is(.armed,.holding) #tc #tj{left:284px;padding:0 9px;font-size:14px}.touch #spd{left:22px;bottom:184px}.touch .wh{left:22px;bottom:236px}.acts .cta,.acts .alt{padding:0 14px}.acts .alt{font-size:16px}}
+p.mini{margin:.9em 0 0;font-size:.72rem;opacity:.6}

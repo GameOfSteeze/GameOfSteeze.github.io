@@ -54,7 +54,7 @@ export const GOALS = [
   { id: 'g13', fi: 'Tee Nose tai Tail Butter 360', en: 'Do a Nose or Tail Butter 360', f: a => (a.kind === 'butter' || a.butter) && a.rot >= 360 },
   { id: 'g7', fi: 'Kolme reiliä samaan linjaan', en: 'Three rails in one line', f: a => a.kind === 'rail' && a.rails >= 3 },
   { id: 'g14', fi: 'Syö kolme eri annosta ravintoloissa', en: 'Eat three different dishes at the restaurants', f: a => a.kind === 'ate' && a.n >= 3 },
-  { id: 'g15', fi: 'Pakene poliisia hissin huipulle asti: saat helikopterin', en: 'Escape the police to the top of the lift: get the helicopter', f: a => a.kind === 'escape' },
+  { id: 'g15', fi: 'Pakene ski patrollia hissin huipulle asti: saat helikopterin', en: 'Escape ski patrol to the top of the lift: get the helicopter', f: a => a.kind === 'escape' },
   { id: 'g16', fi: 'Hyppää helikopterista ja laskeudu temppu', en: 'Jump out of the helicopter and land a trick', f: a => a.kind === 'air' && a.heli },
   { id: 'g17', fi: 'Aja El Silbón pois', en: 'Drive El Silbón away', f: a => a.kind === 'silbon' },
   { id: 'g8', fi: '20 000 pisteen linja', en: 'A 20,000 point line', f: a => a.kind === 'bank' && a.v >= 20000 },

@@ -59,7 +59,7 @@ const LAMP = `vec3 lp = vec3(0.); { float d = -vWP.z, i = clamp(floor((d - 36.) 
 export const ctx0 = { all: false };   // kartta näyttää koko rinteen kerralla
 export function makeProps(scene, renderer, q) {
   U.uLX.value.fill(1e4); W.lamps.forEach((l, i) => { U.uLX.value[i] = l.x - l.side * 2.5; }); const MK = marks(), busy = (x, d, m = 0) => (Math.abs(x - W.SHOP.x) < 6 + m && Math.abs(d - W.SHOP.d) < 6 + m) || MK.some(k => Math.abs(x - k.x) < k.w + m && d > k.d - k.a - m && d < k.d + k.b + m);
-  crisp(q.low); const C = W.MAP.look, group = new THREE.Group(); scene.add(group); const upd = []; U.uFill.value = C.city ? .055 : C.stadium ? .2 : 0; U.uRkA.value.set(C.rock[0]); U.uRkB.value.set(C.rock[1]); const R = rng(2024), dummy = new THREE.Object3D();
+  crisp(q.low && !q.soft); const C = W.MAP.look, group = new THREE.Group(); scene.add(group); const upd = []; U.uFill.value = C.city ? .055 : C.stadium ? .2 : 0; U.uRkA.value.set(C.rock[0]); U.uRkB.value.set(C.rock[1]); const R = rng(2024), dummy = new THREE.Object3D();
   const nightE = `if (uNight > .01) { ${LAMP} totalEmissiveRadiance += diffuseColor.rgb * lp * uNight * .55; }`, shade = 'totalEmissiveRadiance += diffuseColor.rgb * uShade * .07 * (1. - uNight);';
   const steel = (c, r = .5, m = .4) => std({ color: c, roughness: r, metalness: m }, { key: 'st', fEmis: nightE + shade });
   const snowCap = std({ color: '#dfe5ee', roughness: .85 }, { key: 'cap', fColor: 'diffuseColor.rgb *= .95 + .1 * texture2D(uNoise, vWP.xz * .4 + vWP.y * .3).r;', fNormal: 'vec3 cn = texture2D(uNoise, vWP.xz * .5 + vWP.yy * .37).gba - .5; normal = normalize(normal + (viewMatrix * vec4(cn.x, 0., cn.y, 0.)).xyz * .3);', fEmis: nightE, fOut: 'outgoingLight += uShade * .05 * (1. - uNight);' });

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { std, U } from './shared.js';
 import { surf, skin, cone, smin, ell, crease, REST as R, boneOrg, pat } from './body.js';
 import { smooth, noise, lerp, clamp } from './util.js';
+import { wear, strip } from './avatar.js';
 
 const S = (y, x = 0, z = 0) => new THREE.Vector3(x, y, z), smax = (a, b, k) => -smin(-a, -b, k), sph = (x, y, z, r) => Math.sqrt(x * x + y * y + z * z) - r;
 const EY = 1.6435, EX = .0315, EZ = -.0745, ER = .0122;
@@ -157,7 +158,7 @@ const HEADGEAR = ['lens', 'frame', 'strap', 'strap2', 'helmet', 'ears', 'buff', 
 // Pukee laskijan rungolle kasvot, hiukset ja kädet. civil = myös arkivaatteet.
 export function faceOn(body, seed = 0, on = true, civil = false) {
   const m = body.mesh, P = FOLK[seed % FOLK.length]; let f = body.face; const orig = body.orig ||= { skin: m.skin.geometry, skinM: m.skin.material, glove: m.glove.geometry, gloveM: m.glove.material, jacketM: m.jacket.material, pantsM: m.pants.material, boot: m.boot.geometry, bootM: m.boot.material };
-  if (!on) { if (!f) return; f.visible = false; m.skin.geometry = orig.skin; m.skin.material = orig.skinM; m.glove.geometry = orig.glove; m.glove.material = orig.gloveM; for (const k of ['lens', 'frame', 'buff']) m[k].visible = true; return; }
+  if (!on) { strip(body); if (!f) return; f.visible = false; m.skin.geometry = orig.skin; m.skin.material = orig.skinM; m.glove.geometry = orig.glove; m.glove.material = orig.gloveM; for (const k of ['lens', 'frame', 'buff']) m[k].visible = true; return; }
   if (f && (f.seed !== seed || f.hat !== (m.beanie.visible || m.bucket.visible))) { f.removeFromParent(); f = null; }
   if (!f) {
     f = body.face = new THREE.Group(); f.seed = seed; f.hat = m.beanie.visible || m.bucket.visible; f.matrixAutoUpdate = false; const c = x => ({ value: new THREE.Color(x) }), u = f.u = { uHair: c(HAIR[P.hc]), uLip: c(new THREE.Color(P.sk).multiply(new THREE.Color(P.mk ? '#e8807c' : '#dd9a90')).getStyle()), uStub: { value: P.st || 0 }, uBrow: { value: P.br }, uMake: { value: P.mk || 0 }, uAge: { value: Math.max(FACES[P.f].age, P.tired ? 1.5 : 0) }, uIris: c(P.ey), uSkin: c(P.sk), uBlink: { value: 0 }, uGaze: { value: new THREE.Vector2() }, uLong: { value: P.h === 'pitka' ? 1 : 0 } };
@@ -167,7 +168,8 @@ export function faceOn(body, seed = 0, on = true, civil = false) {
   }
   f.visible = true; m.skin.geometry = head(P.f); m.skin.material = f.skinM; m.glove.geometry = get('hand'); m.glove.material = f.handM; for (const k of HEADGEAR) m[k].visible = false;
   if (civil) { const T = P.top; ['cA', 'cB', 'cC'].forEach((k, i) => body.cols[k].value.set(T[2 + i])); m.jacket.geometry = get('shirt' + T[0]); m.jacket.material = topM(body.cols, T[5]); m.pants.geometry = get('jeans'); m.pants.material = denimM(P.jean); m.boot.geometry = get('shoe'); m.boot.material = std({ color: P.h === 'pitka' ? '#5a3a22' : '#26211d', roughness: .6 }, { key: 'pl0' }); }
+  wear(body, 'g' + seed % FOLK.length, !civil, !civil && (m.beanie.visible || m.bucket.visible));
 }
 // silmät räpsyvät ja katse vaeltaa
-export const faceSync = body => { const f = body.face; if (!f?.visible) return; f.matrix.multiplyMatrices(body.bones[2].matrixWorld, f.inv); f.matrixWorldNeedsUpdate = true; const t = U.uTime.value + f.t0, k = t % 3.7; f.u.uBlink.value = f.dead ? .62 : k < .17 ? Math.sin(k / .17 * Math.PI) : 0; const g = Math.floor(t * .7), n = Math.sin(g * 12.9898) * 43758.5; f.u.uGaze.value.set(((n % 1) * .22) || 0, ((n * 7 % 1) * .08) || 0); };
+export const faceSync = body => { const f = body.face; if (!f?.visible) return; f.matrix.multiplyMatrices(body.bones[2].matrixWorld, f.inv); f.matrixWorldNeedsUpdate = true; if (body.av) { body.av.face(1 / 60, f.dead, body.talk || 0, body.mood ?? .15); return; } const t = U.uTime.value + f.t0, k = t % 3.7; f.u.uBlink.value = f.dead ? .62 : k < .17 ? Math.sin(k / .17 * Math.PI) : 0; const g = Math.floor(t * .7), n = Math.sin(g * 12.9898) * 43758.5; f.u.uGaze.value.set(((n % 1) * .22) || 0, ((n * 7 % 1) * .08) || 0); };
 export const TEST = { headF, line };
