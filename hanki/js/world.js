@@ -30,6 +30,7 @@ export function macroRaw(x, d, oct = 8) {
   const u = x - tab(CX, d), w = tab(HW, d), au = Math.abs(u), sg = u < 0 ? -1 : 1; let h = MAP.land(sg * Math.max(0, au - w + HALF), d, oct, profile(d), SEA);
   const k = tab(CK, d), g = tab(GU, d); if (au < w + 60 && (Math.abs(k) > .0005 || g > 0)) { const f = 1 - smooth(w + 8, w + 58, au), uc = clamp(u, -w - 4, w + 4), out = -sg * Math.sign(k);
     h += f * (-uc * k * 5 + (out > 0 ? 2.6 * smooth(w - 11, w + 3, au) * smooth(0, .02, Math.abs(k)) : 0) + g * 5.5 * smooth(5, w + 5, au)); }
+  const t = onTrack(x, d); if (t) h = lerp(h, profile(d) + track.c, t);
   return h;
 }
 
@@ -71,7 +72,31 @@ function mega(x, d, T, deg, name, w = 9, Lk = 19, Ll = 64, dip = .5) {
 // Vauhti, jolla ponnistettu hyppy kantaa alastulon paraskohtaan. Fysiikka auttaa laskijan tähän vauhtiin ylämäessä.
 export const AIRG = 1.02;
 export function flight(f, v, pop = 3) { const m = f.k - slopeAt(f.lip), c = 1 / Math.hypot(1, m), s = m * c; let x = 0, vx = v * c - pop * s, vy = v * s + pop * c, y = height(f.x, f.lip - .05), t = 0; for (; t < 8; t += 1 / 60) { vy -= 9.81 * AIRG / 60; x += vx / 60; y += vy / 60; if (y < height(f.x, f.lip + x)) break; } return { x, t }; }
-function lipSpeeds() { for (const f of features) if (f.type === 'kicker') { const goal = f.T + f.Ll * .44; let v = 13; while (v < (f.mega ? 36 : 22) && flight(f, v).x < goal) v += .25; f.v0 = v; } }
+// --- Hissin vaijeri: sama muoto kuin lift.js piirtää. Laskija pääsee sen päälle omasta hyppyristään. ---
+export const cables = [], cableNow = { side: 0, d: 0 };      // cableNow: missä pelaaja liukuu, tuolit väistävät siitä
+export const LIFTS = { kaira: 'tuoli', neulat: 'gondoli', betoni: 'ilmarata', kirsikka: 'tuoli', vuono: 'koysirata', jatti: 'ankkuri', metsa: 'ankkuri' };
+export const ropeOf = () => { const kind = LIFTS[MAP.id] || 'tuoli', big = kind === 'koysirata', T = kind === 'ankkuri', top = 14, bot = LEN + 20; return { kind, big, T, top, bot, H: big ? 15 : kind === 'gondoli' ? 11 : T ? 5.4 : 9.5, n: Math.max(4, Math.round((bot - top) / (big ? 190 : T ? 62 : 88))), side: T ? 2.9 * .55 : 2.9 }; };
+let track = null; const onTrack = (x, d) => track && d > track.a - 25 && d < track.b + 25 ? (1 - smooth(6, 15, Math.abs(x - track.x))) * smooth(track.a - 25, track.a, d) * (1 - smooth(track.b, track.b + 25, d)) : 0; export const groomed = onTrack;
+function cableSpot() { // hyppyrin paikka ja sen sileä vauhtilinja hissin vieressä
+  const o = ropeOf(), mono = o.kind === 'ilmarata'; track = null; const L = o.bot - o.top, seg = L / o.n; let best = null, bs = 1e9;
+  for (let d = 130; d < LEN * .6; d += 2) { let e = mono ? Math.abs(cx(d + 45) - cx(d - 25)) * 3 + d * .01 : LIFTX - cx(d) - hw(d) + d * .012 + ([...Array(o.n + 1)].some((_, i) => { const p = o.top + i * seg; return p > d - 41 && p < d + 14; }) ? 9 : 0); if (mono) { const x = wx(HALF - 1.5, d), near = (X, w, a, b) => Math.abs(X - x) < w + 5 && b > d - 45 && a < d + 60; for (const f of features) if (near(f.x, (f.w || 4) / 2, f.d0, f.end)) e += 20; for (const r of rails) if (near(r.x + r.raw.at(-1)[2] / 2, 1, r.d, r.d + r.raw.at(-1)[0])) e += 20; } if (e < bs) { bs = e; best = d; } }
+  const x = mono ? wx(HALF - 1.5, best) : LIFTX + (o.T ? 1 : -1) * o.side, f = { type: 'kicker', style: 'iso', cable: 1, x, d0: best - 17, Lk: 17, T: 12, Ll: 34, w: 5.5, name: 'Vaijerihyppyri', dip: 0, two: 0, tilt: 0, run: 60 };
+  f.lip = f.d0 + f.Lk; f.end = f.lip + f.T + f.Ll; f.r = f.w / 2 + 6; shape(f, mono ? 22 : [5.4, 9.5, 11, 15].indexOf(o.H) * 5 + 17);
+  if (!mono) { let c = 0, n = 0; const a = f.lip - 95, b = f.end + 8; for (let d = a; d <= b; d += 4) { c += macroRaw(x, d) - profile(d); n++; } track = { x, a, b, c: c / n + .3 }; }
+  return f;
+}
+const shape = (f, deg) => { f.k = Math.tan(deg * Math.PI / 180) + slopeAt(f.lip); f.Hk = .5 * f.k * f.Lk; f.Hd = f.Hk * .8; };
+function buildCables() {
+  const o = ropeOf(), add = (pts, name, x) => { const r = { kind: 'tube', cable: 1, x, col: 0, half: .035, name, pts, s: [0] }; for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i]; r.s.push(r.s[i - 1] + Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z)); } r.len = r.s.at(-1); r.d = -pts[0].z; r.d1 = -pts.at(-1).z; cables.push(r); return r; };
+  if (o.kind === 'ilmarata') { const N = 300, lx = d => wx(HALF + 3.2, d), D = i => lerp(o.bot, o.top, i / N), raw = [...Array(N + 1)].map((_, i) => height(lx(D(i)), D(i)));
+    for (const e of [-.75, .75]) { const p = []; for (let i = N - 10; i > 24; i--) { let y = 0; for (let k = -6; k <= 6; k++) y += raw[clamp(i + k, 0, N)]; p.push({ x: lx(D(i)) + e, y: y / 13 + 5.6, z: -D(i) }); } add(p, 'Ilmarata', p[0].x); }
+  } else { const L = o.bot - o.top, Y = [...Array(o.n + 1)].map((_, i) => height(LIFTX, o.top + L * i / o.n)), sag = Math.min(2.6, L / o.n * .028);
+    for (const e of [-1, 1]) { const p = []; for (let s = 12; s < L - 92; s += 3) { const i = clamp(Math.floor(s / L * o.n), 0, o.n - 1), u = s / L * o.n - i; p.push({ x: LIFTX + e * o.side, y: lerp(Y[i], Y[i + 1], u) + o.H + .67 - sag * 4 * u * (1 - u), z: -(o.top + s) }); } add(p, 'Hissivaijeri', LIFTX + e * o.side); } }
+  // vauhti, jolla hyppyristä noustaan vaijerin yläpuolelle
+  const f = features.find(f => f.cable), r = cables[0], q = {}; let v = 13; const over = v => { const m = f.k - slopeAt(f.lip), c = 1 / Math.hypot(1, m), s = m * c; let d = f.lip, vx = v * c - 3 * s, vy = v * s + 3 * c, y = height(f.x, f.lip - .05), b = -99; for (let t = 0; t < 2.1; t += 1 / 60) { vy -= 9.81 * AIRG / 60; d += vx / 60; y += vy / 60; railAt(r, r.len * clamp((d - r.d) / (r.d1 - r.d)), q); b = Math.max(b, y - q.y); } return b; };
+  while (v < 27 && over(v) < .5) v += .25; f.v0 = v;
+}
+function lipSpeeds() { for (const f of features) if (f.type === 'kicker' && !f.cable) { const goal = f.T + f.Ll * .44; let v = 13; while (v < (f.mega ? 36 : 22) && flight(f, v).x < goal) v += .25; f.v0 = v; } }
 // Alastulo saa jatkua vain seuraavaan paikkaan asti
 function trimLandings() {
   for (const f of features) if (f.type === 'kicker') { let e = f.end; const near = (x, w, d0) => Math.abs(x - f.x) < f.w / 2 + w + 1.5 && d0 > f.lip + f.T + 8 && d0 < e + 3;
@@ -239,7 +264,7 @@ export function height(x, d) {
   if (b) for (const q of b) { const v = featH(q, x, d); if (v > f) f = v; }
   const o = smooth(HALF - 2, HALF + 10, lat(x, d));
   if (d > LEN + 2 && d < LEN + 46 && LODGE) h += guide(x, d);
-  if (o > 0 && Math.abs(x) < 260) h += o * (.42 * noise(x / 9, d / 12) + .05 * noise(x / 3.2, d / 4));
+  if (o > 0 && Math.abs(x) < 260) h += o * (1 - onTrack(x, d)) * (.42 * noise(x / 9, d / 12) + .05 * noise(x / 3.2, d / 4));
   if (BIG && d > BIG.d + 2.5 && d < BIG.d + 34) { const t = d - BIG.d, m = smooth(2.5, 6, t) * smooth(34, 24, t), r = noise(x / 3.1, d / 9) + .5 * noise(x / 1.2 + 7, d / 3.4); h += m * (1.5 * r - .8); }   // kallioseinän rosot
   return h + f;
 }
@@ -297,17 +322,18 @@ const setTunnels = () => { for (const [type, o, d, L, w, name] of MAP.tun || [])
 export const inTunnel = (x, d, m = 0) => tunnels.find(t => d > t.d - m && d < t.d + t.L && Math.abs(x - t.x) < t.w / 2 + .3);
 // Vaihtaa mapin: kaikki taulukot täytetään uudelleen, joten muut moduulit näkevät uuden rinteen suoraan.
 export function loadMap(id) {
-  MAP = MAPS.find(m => m.id === id) || MAPS[0]; LEN = MAP.len; BIG = null; if (MAP.big) { const [at, k, a, L] = MAP.big; BIG = { d: MAP.D(at) + 60, k, a, L }; } for (const a of [features, rails, obstacles, lamps, tunnels]) a.length = 0; bins.clear(); obBins.clear();
+  MAP = MAPS.find(m => m.id === id) || MAPS[0]; LEN = MAP.len; BIG = null; if (MAP.big) { const [at, k, a, L] = MAP.big; BIG = { d: MAP.D(at) + 60, k, a, L }; } for (const a of [features, rails, obstacles, lamps, tunnels, cables]) a.length = 0; bins.clear(); obBins.clear();
   let y = 0; for (let i = 0; i <= PN; i++) { prof[i] = y; y -= slopeAt(P0 + i + .5); } const o = prof[-P0]; for (let i = 0; i <= PN; i++) prof[i] -= o; lane(); { let e = 0; for (let d = 20; d < LEN; d++) e = Math.max(e, CX[d] + HW[d]); LIFTX = e + 17; }
   SEA = MAP.look.sea ? profile(LEN + 60) - 16 : -1e4;
+  const CF = LIFTS[MAP.id] === 'ilmarata' ? null : cableSpot(); if (!CF) track = null;
   for (let j = 0; j < ND; j++) for (let i = 0; i < NX; i++) grid[j * NX + i] = macroRaw(X0 + i * GS, D0 + j * GS);
-  MAP.build({ kicker, rail, cannon, gapRail, long, roller, quarter, stairs, ledge, pillow, cx, mega, giga }); tidyRails(); tower(); bends(); trimLandings(); binAll(); clearings(); lipSpeeds(); LODGE = { s: LIFTX > 0 ? -1 : 1, d: LEN + 24, w: 11, l: 15 }; LODGE.x = cx(LODGE.d) + LODGE.s * 21;
+  MAP.build({ kicker, rail, cannon, gapRail, long, roller, quarter, stairs, ledge, pillow, cx, mega, giga }); tidyRails(); tower(); bends(); trimLandings(); features.push(CF || cableSpot()); binAll(); clearings(); lipSpeeds(); LODGE = { s: LIFTX > 0 ? -1 : 1, d: LEN + 24, w: 11, l: 15 }; LODGE.x = cx(LODGE.d) + LODGE.s * 21;
   for (const r of rails) { // reilien pisteet maailmassa
     r.pts = r.raw.map(([a, h, o]) => ({ x: r.x + o, y: macro(r.x + o, r.d + a) + h, z: -(r.d + a) })); r.s = [0];
     for (let i = 1; i < r.pts.length; i++) { const a = r.pts[i - 1], b = r.pts[i]; r.s.push(r.s[i - 1] + Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z)); }
     r.len = r.s.at(-1); r.d1 = r.d + r.raw.at(-1)[0];
   }
-  towerShape(); setTunnels(); grow(); SHOP = hideShop();
+  buildCables(); towerShape(); setTunnels(); grow(); SHOP = hideShop();
   for (let i = 0; 36 + i * LAMP_GAP < LEN + 30; i++) lamps.push({ x: wx((i % 2 ? 1 : -1) * (HALF - .5), 36 + i * LAMP_GAP), d: 36 + i * LAMP_GAP, side: i % 2 ? 1 : -1 });
 }
 loadMap(globalThis.process?.env?.MAP || 'kaira');

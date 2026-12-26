@@ -92,7 +92,7 @@ export class Rider {
     const h = this.heading(); h.add(n, -h.dot(n)).norm(); this.fwd = h;
     const r = cross(h, n), vl = v.dot(r); this.slip = vl;
     const g = G * TUNE.gravity; v.y -= g * dt;
-    const powder = smooth(W.HALF - 2, W.HALF + 12, W.lat(this.pos.x, this.d));
+    const powder = smooth(W.HALF - 2, W.HALF + 12, W.lat(this.pos.x, this.d)) * (1 - W.groomed(this.pos.x, this.d));
     const N = g * n.y;
     const grip = (12 + 12 * Math.abs(Math.sin(this.edge))) * TUNE.grip * (1 - .35 * powder);
     if (bu) { if (sp > .5) v.add(v, -(.25 + 1.3 * Math.abs(vl) / sp) * dt / sp); } else v.add(r, -clamp(vl * 14, -grip, grip) * dt);      // butterissa suksi liukuu poikittainkin, kantti ei pure
@@ -100,7 +100,7 @@ export class Rider {
     if (sp > .05) v.add(v, -Math.min(drag * dt / sp, 1));
     if (iy > .2 && !inp.pop && this.brake < .1) v.add(h, dir * inp.y * (5.5 * (1 - smooth(11, 20, sp)) + 13 * (1 - smooth(4, 12, sp))) * dt);     // luisteluaskel ja sauvatyöntö, hiipuu vauhdin kasvaessa
     if (this.rush && this.brake < .1) v.add(h, dir * this.rush * 15 * (1 - smooth(RUSH.top / Math.sqrt(slow) - 5, RUSH.top / Math.sqrt(slow), sp)) * dt);
-    if (!bu && this.brake < .1 && dir * vf > 6) { const f = this.runIn(); if (f?.mega && sp < f.v0) v.add(h, dir * clamp((f.v0 * f.v0 - sp * sp) / (2 * Math.max(4, f.lip - this.d)) * 1.15 + 9.81 * Math.max(0, h.y * dir), 0, 26) * dt); else if (f && sp < f.v0) v.add(h, dir * clamp((f.v0 - sp) * 5, 0, 11) * dt); else if (f && sp > f.v0 + 1) v.add(v, -(sp - f.v0 - 1) * 1.1 * dt / sp); }     // ylivauhti tasaantuu ennen huulta, ettei lento veny yli alastulon
+    if (!bu && this.brake < .1 && dir * vf > 6) { const f = this.runIn(); if ((f?.mega || f?.cable) && sp < f.v0) v.add(h, dir * clamp((f.v0 * f.v0 - sp * sp) / (2 * Math.max(4, f.lip - this.d)) * 1.15 + 9.81 * Math.max(0, h.y * dir), 0, 26) * dt); else if (f && sp < f.v0) v.add(h, dir * clamp((f.v0 - sp) * 5, 0, 11) * dt); else if (f && sp > f.v0 + 1) v.add(v, -(sp - f.v0 - 1) * 1.1 * dt / sp); }     // ylivauhti tasaantuu ennen huulta, ettei lento veny yli alastulon
     if (slow > 1 && !bu && sp > 12 && !this.runIn()) v.add(v, -(sp - 12) * .75 * dt / sp);      // tiukoissa mutkissa vauhti tasaantuu hyppyjen jälkeen
     if (iy > .2 || bu) { /* potku yllä */ } else if (!inp.pop && this.brake < .05 && sp < 12 && h.y * dir < -.06) v.add(h, dir * 4.5 * (1 - smooth(6, 12, sp)) * dt);      // alamäkeen lähtö irtoaa ilman potkujakin
     if (bu) { if (v.y > 0 && sp > 6 && W.onFeature(this.pos.x, this.d) > .05) v.add(v, g * v.y / sp * .97 * dt / sp); } else if (h.y * dir > 0 && sp > 6 && W.onFeature(this.pos.x, this.d) > .05) v.add(h, dir * g * h.y * .97 * dt);      // hyppyrin nokka ei syö vauhtia kohtuuttomasti
@@ -241,6 +241,15 @@ export class Rider {
     const cg = this.com.y - WH(this.com.x, -this.com.z);
     if (this.pos.y <= gh || cg < .34) this.land(u, cg < .34 && this.pos.y > gh);
   }
+  // Hissivaijeri on korkealla: hyppyristä lentorata nostetaan sen verran, että suksi tulee vaijerin päälle ylhäältä
+  cableAim() {
+    const v = this.vel, vd = -v.z, d = -this.com.z, y0 = this.com.y - COM, g = this.airG; if (vd < 5) return null; let best = null;
+    for (const r of W.cables) { if (r === this.offR && this.time < this.offT || d < r.d - 40 || d > r.d1 - 6) continue; const own = this.fromRail && this.fromRail.name === r.name && !(this.time < this.offT); let top = -99, tt = 0, hit = null, p = null;
+      for (let t = .06; t < 3; t += .06) { const D = d + vd * t; if (D > r.d1 - 2) break; if (D < r.d) continue; p = W.railAt(r, clamp((D - r.d) / (r.d1 - r.d)) * r.len, p || {}); const y = y0 + v.y * t - .5 * g * t * t - p.y; if (y > top) { top = y; tt = t; } if (top > .12 && y <= .02) { hit = { t, x: p.x }; break; } }
+      if (!hit && top > -3.4 && top <= .12 && tt > .1) { p = W.railAt(r, clamp((d + vd * tt - r.d) / (r.d1 - r.d)) * r.len, {}); hit = { t: tt + .12, x: p.x, lift: Math.min(9, 2 * (.35 - top) / (tt * tt)) }; }
+      if (!hit) continue; const m = hit.x - (this.com.x + v.x * hit.t); if (Math.abs(m) < (own ? 3 : 5.5) && (!best || Math.abs(m) < best.m)) best = { t: hit.t, m: Math.abs(m), vx: v.x + m / Math.max(hit.t, .18), lift: hit.lift || 0, r }; }
+    return best;
+  }
   railAim() { // lentorata lasketaan etukäteen: jos se osuu lähelle reiliä, linja ohjautuu reilin päälle
     const v = this.vel, vd = -v.z, d = -this.com.z, y0 = this.com.y - COM, g = this.airG, reach = 3.6 * Math.min(TUNE.assist, 1.3); let best = null; if (vd < 4 || TUNE.assist < .1) return null;
     for (const r of W.rails) {
@@ -250,7 +259,7 @@ export class Rider {
         if (dy > 0) continue; if (!i) { if (t < .12 || dy < -1.6) break; lift = Math.min(7, 2 * (.2 - dy) / (t * t)); } hit = { t, x: p.x }; break; }
       if (!hit) continue; const m = hit.x - (this.com.x + v.x * hit.t); if (Math.abs(m) < reach && (!best || Math.abs(m) < best.m)) best = { t: hit.t, m: Math.abs(m), vx: v.x + m / Math.max(hit.t, .18), lift, r };
     }
-    return best;
+    return best || this.cableAim();
   }
   backOnRail() { // osutaanko hypystä takaisin reilille, ja milloin
     const c = this.nearRail(.9, 4); if (!c) return null; const v = this.vel, p = c.p, l = Math.hypot(p.tx, p.tz), vh = Math.hypot(v.x, v.z), g = this.airG, vr = v.y - p.ty / l * vh;
@@ -274,8 +283,8 @@ export class Rider {
   }
   nearRail(rx, ry) {
     const d = -this.pos.z; let best = null;
-    for (const r of W.rails) {
-      if (r === this.offR && this.time < this.offT || d < r.d - 3 || d > r.d1 + .3 || Math.abs(this.pos.x - r.x) > 26) continue;
+    for (const L of [W.rails, W.cables]) for (const r of L) {
+      if (r === this.offR && this.time < this.offT || d < r.d - 3 || d > r.d1 + .3 || Math.abs(this.pos.x - r.x) > (r.cable && r.name !== 'Ilmarata' ? 5 : 26 + (r.cable ? 90 : 0)) || r.cable && this.mode !== 'air') continue;
       const s = this.project(r), p = W.railAt(r, clamp(s, 0, r.len), {}), l = Math.hypot(p.tx, p.tz), side = new V3(-p.tz / l, 0, p.tx / l);
       const off = (p.x - this.pos.x) * side.x + (p.z - this.pos.z) * side.z, dy = this.pos.y - p.y;
       if (Math.abs(off) < rx && dy > -.5 && dy < ry && (!best || Math.abs(off) < Math.abs(best.off))) best = { r, s, p, side, off, dy };
@@ -305,7 +314,7 @@ export class Rider {
     this.railV += (-G * p.ty * (r.kick ? .35 : 1) - .25 - .003 * this.railV * this.railV) * dt; if (this.railV < 1) this.railV = 1;
     this.railS += this.railV * dt; this.railDist += this.railV * dt;
     if (inp.pop) { this.loading = true; this.load = Math.min(1, this.load + dt / .35); this.wind = damp(this.wind, inp.x, 7, dt); }
-    { const k = Math.abs(inp.x) > .6 ? Math.sign(inp.x) : 0; this.sideT = k && k === this.sideK ? this.sideT + dt : 0; this.sideK = k; }
+    { const k = Math.abs(inp.x) > .6 ? Math.sign(inp.x) : 0; this.sideT = k && k === this.sideK ? this.sideT + dt : 0; this.sideK = k; if (this.sideT > .35) { this.sideGo = k; this.sideE = this.time + .22; } }
     const si = inp.pop ? 0 : inp.x;
     // Yksi painallus = yksi kääntö, johon sukset lukittuvat. Nappi on nostettava ennen seuraavaa, joten reilillä ei jäädä pyörimään.
     const k = Math.abs(si) > .4 ? Math.sign(si) : 0;
@@ -318,13 +327,13 @@ export class Rider {
     this.railOff = damp(this.railOff, 0, 9, dt);
     const end = this.railS >= r.len, a = W.railAt(r, Math.min(this.railS, r.len), {});
     const t = new V3(a.tx, a.ty, a.tz), up = new V3(0, 1, 0); up.add(t, -up.dot(t)).norm(); const side = cross(t, up);
-    this.pos.set(a.x, a.y, a.z).add(side, this.railOff); this.vel.copy(t).scale(this.railV); this.n.copy(up);
+    this.pos.set(a.x, a.y, a.z).add(side, this.railOff); this.onCable = r.cable ? this.pos : null; this.vel.copy(t).scale(this.railV); this.n.copy(up);
     this.yaw = Math.atan2(-t.x, -t.z) + this.railYaw; const f = this.heading(); f.add(up, -f.dot(up)).norm(); this.fwd = f; this.q = qBasis(f, up); this.com.copy(this.pos).add(up, COM); this.slip = 0; this.edge = damp(this.edge, 0, 8, dt); this.brake = 0; this.latG = 0;
     const rel = this.loading && !inp.pop;
     if (rel || end) {
       const info = { t: 'railEnd', name: r.name, dist: this.railDist, full: this.railS > r.len * .9, side: this.railMaxSide > .8, on: this.railOn, up: this.railUp, kick: r.kick, turn: Math.round((this.railYaw - this.railY0) / (Math.PI / 2)) * 90 };
       const ld = rel ? this.load : 0; this.yawRate = 0; this.events.push(info);
-      if (rel) { this.vel.add(up, (2.3 + 1.9 * ld) * TUNE.pop); this.events.push({ t: 'pop', p: ld }); if (r.cable && this.sideT > .35) { this.vel.add(side, -this.sideK * 4.2); this.offR = r; this.offT = this.time + 3; } }   // vain hissivaijerilta pääsee sivulle: suunta kunnolla pohjassa ja hyppy
+      if (rel) { this.vel.add(up, (2.3 + 1.9 * ld) * TUNE.pop); this.events.push({ t: 'pop', p: ld }); if (r.cable && this.time < this.sideE) { this.sideE = 0; this.vel.add(side, this.sideGo * 4.2); this.offR = r; this.offT = this.time + 3; } }   // vain hissivaijerilta pääsee sivulle: suunta kunnolla pohjassa ja hyppy
       else this.vel.y += .35;
       this.perfect = !!(r.kick && rel && this.railS > r.len - this.railV * .2);
       if (r.kick && (end || this.perfect)) { this.vel.y += r.kick; this.events.push({ t: 'cannon', kick: r.kick }); }
