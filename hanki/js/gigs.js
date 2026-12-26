@@ -51,6 +51,8 @@ export class Gigs {
   update(dt, play, d, len) {
     this.time += dt; const a = this.act, g = a && by(a.id); if (play && !this.wild.inn()) { if (d < 40) { if (!this.near) { this.near = this.atTop = true; this.emit({ kind: 'top' }); } } else this.near = false; if (this.atTop && d > len) this.emit({ kind: 'down' }); }
     if (g?.tick && play) { const k = g.tick(dt, this); if (k) { this.step1(g, k); } } if (g?.vip && play && !this.wild.inn()) { const L = this.bots(); if (this.vb && !L.includes(this.vb)) this.vb = null; if (!this.vb) { const b = L.find(b => b.on && !b.gone); if (b) this.vip(b); } }
+    // paikka tarinalistan alla, jonka korkeus vaihtelee ja jonka saa piiloon
+    if (!this.e.hidden && (this.posT = (this.posT || 0) - dt) <= 0) { this.posT = .25; const q = document.querySelector('.quest'), b = q ? q.getBoundingClientRect() : null, y = Math.round(b && b.height ? b.bottom + 10 : 20); if (y !== this.y) { this.y = y; this.e.style.top = y + 'px'; } }
     const c = this.act && by(this.act.id), key = c && play && !this.wild.silbon ? c.id + Math.floor(this.act.n) + this.opt.lang : ''; if (key === this.key) return; this.key = key; this.e.hidden = !key; if (!key) return; const b = document.createElement('b'), s = document.createElement('span'), u = document.createElement('u'); b.textContent = `${this.T('cur')}  ${c.n > 1 ? Math.floor(this.act.n) + ' / ' + c.n : ''}`; s.textContent = c[this.opt.lang][1]; u.textContent = `+${this.fee(c).toLocaleString('fi')} €`; this.e.replaceChildren(b, s, u);
   }
 }
