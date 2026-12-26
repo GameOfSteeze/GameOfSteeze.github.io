@@ -13,14 +13,14 @@ export class Raid {
   clear() { for (const u of this.L) { u.b.group.visible = false; this.r.wild.letGo(u); this.pool.push(u); } this.L.length = 0; this.left = 0; this.told = 0; }
   dispose() { this.L.length = 0; this.pool.length = 0; this.left = 0; }
   spawn() {
-    const R = this.r, W = R.wild, army = starOf(W.heat) > 3; let u = this.pool.findIndex(p => p.army === army); u = u < 0 ? null : this.pool.splice(u, 1)[0]; if (!u) { u = R.make(20 + this.L.length, { uni: army ? 'army' : 'cop', ski: 0, jacket: 0, pants: 0, head: 0, fit: 1 }, null, null, true); u.army = army; u.raid = 1; } Object.assign(u, { dead: 0, rag: null, hp: army ? 120 : 100, wc: false, way: null, shootT: 1 + Math.random() * .6, burst: 0, kick: 0, aimD: null, mad: 0, away: false, t: 0, side: rnd(2.6), stop: 3.4 + this.n++ % 3 * 1.1 }); u.w.x = 2.5; u.w.z = 5.75; u.w.yaw = 0; u.w.v = 2; u.w.st = 0; u.b.group.visible = true; this.L.push(u); W.snd.clank(); R.scare(); return u;
+    const R = this.r, W = R.wild, army = starOf(W.heat) > 3; let u = this.pool.findIndex(p => p.army === army); u = u < 0 ? null : this.pool.splice(u, 1)[0]; if (!u) { u = R.make(20 + this.L.length, { uni: army ? 'army' : 'cop', ski: 0, jacket: 0, pants: 0, head: 0, fit: 1 }, null, null, true); u.army = army; u.raid = 1; } Object.assign(u, { dead: 0, rag: null, hp: army ? 120 : 100, wc: false, way: null, shootT: 1 + Math.random() * .6, burst: 0, kick: 0, aimD: null, mad: 0, away: false, t: 0, side: rnd(2.6), stop: 3.4 + this.n++ % 3 * 1.1 }); u.w.x = 2.5; u.w.z = 5.75; u.w.y = 0; u.w.yaw = 0; u.w.v = 2; u.w.st = 0; u.w.hid = u.w.hidT = 0; u.win = null; { const i = this.n % 4 === 2 ? 0 : 4; if (this.n % 2 === 0 && !R.wc && !this.L.some(o => o.win)) { u.win = { i, t: 0 }; Object.assign(u.w, { x: R.panes[i].x, z: -8.6, y: .95, yaw: Math.PI, hid: .5, hidT: .5 }); } } u.b.group.visible = true; this.L.push(u); W.snd.clank(); R.scare(); return u;
   }
   step(dt) {
     const R = this.r, W = R.wild, m = R.me; if (this.left > 0 && (this.t -= dt) < 0 && this.L.filter(u => !u.dead).length < 3 && !W.end) { this.spawn(); this.left--; this.t = 1.1; } while (this.L.length > 7) { const i = this.L.findIndex(u => u.dead); if (i < 0) break; const u = this.L.splice(i, 1)[0]; u.b.group.visible = false; this.pool.push(u); }
     // väliä toisiin, ettei porukka seiso sisäkkäin
     { const A = this.L.filter(u => !u.dead); for (const a of A) for (const b of [...A, { w: { x: m.x, z: m.z } }]) { if (a === b) continue; const x = a.w.x - b.w.x, z = a.w.z - b.w.z, l = Math.hypot(x, z) || .01, k = (1.05 - l) * Math.min(1, 5 * dt) * .6; if (l < 1.05 && !R.blocked(a.w.x + x / l * k, a.w.z + z / l * k, a.wc)) { a.w.x += x / l * k; a.w.z += z / l * k; } } }
     for (const u of this.L) {
-      if (u.dead) { W.letGo(u); continue; } const w = u.w, dx = m.x - w.x, dz = m.z - w.z, l = Math.hypot(dx, dz), same = u.wc === R.wc; u.b.group.visible = same; u.kick = Math.max(0, u.kick - dt * 8);
+      if (u.dead) { W.letGo(u); continue; } const w = u.w, dx = m.x - w.x, dz = m.z - w.z, l = Math.hypot(dx, dz), same = u.wc === R.wc; u.b.group.visible = same; if (u.win) { this.vault(u, dt); continue; } u.kick = Math.max(0, u.kick - dt * 8);
       if (R.ko) { w.v = damp(w.v, 0, 8, dt); continue; }
       if (!same) { const d = u.wc ? [WC.x, WC.z - WC.d / 2 + .6] : [-5.6, 5.85]; if (R.go(u, d[0], d[1], 3.4, dt) < .35) { u.wc = R.wc; w.x = u.wc ? WC.x : -5.6; w.z = u.wc ? WC.z - WC.d / 2 + .6 : 5.8; u.way = null; } continue; }
       const face = Math.atan2(-dx, -dz), P = V(w.x, 1.5, w.z), see = l < 13 && W.cast(P, V(m.x, m.sit > .5 ? 1 : 1.35, m.z).sub(P).normalize(), l).t > l - .4; if ((!see && l > 1.6) || l > u.stop) R.go(u, m.x + (see ? u.side : 0), m.z, 2.7, dt); else { w.v = damp(w.v, 0, 7, dt); if (l < 2.2) { const x = w.x - dx / l * dt * 1.4, z = w.z - dz / l * dt * 1.4; if (!R.blocked(x, z, u.wc)) { w.x = x; w.z = z; w.v = .9; } } }
@@ -29,6 +29,8 @@ export class Raid {
     }
     if (!this.busy && this.told && this.L.length) { this.told = 0; W.ui.toast(R.fun.t('clear')); W.score(1500, R.fun.t('clear')); }
   }
+  // hyppy ikkunan läpi: lasi rikki, laskeutuminen polvilleen
+  vault(u, dt) { const w = u.w, k = u.win; k.t += dt / .8; const t = Math.min(1, k.t); w.z = -8.6 + 3.1 * t; w.y = .95 * (1 - t) + 1.5 * t * (1 - t); w.v = 0; w.yaw = Math.PI; w.hidT = t < .75 ? .5 : .3; if (!k.hit && w.z > -6.9) { k.hit = 1; this.r.crash(k.i); } if (t >= 1) { w.y = 0; w.hidT = 0; w.kn = .8; u.win = null; u.way = null; this.r.wild.snd.thud(); } }
   // aseet käsiin asennon jälkeen
   arm(u, F) { const W = this.r.wild; if (u.dead || !u.aimD) return false; const k = W.kick; W.kick = u.kick; W.twist(F, u.aimD, u.tws ||= {}, true, u.army); W.arms(F, u.aimD, u.army ? 2 : 1); W.kick = k; return true; }
 }
