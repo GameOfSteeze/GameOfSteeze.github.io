@@ -1,6 +1,7 @@
 // Tarina: joka mapissa odottaa El Silbón, seuraava mappi aukeaa voitosta. Tehtävälista ja porukan yhteinen pomotaistelu.
 import { MAPS } from './maps.js';
 import { GUNS } from './guns.js';
+import { keyText } from './binds.js';
 export const BOUNTY = [1000, 1500, 2000, 2500, 3000, 4000, 5000], LAST = MAPS.length, PISTOL = GUNS[1].eur, levelOf = id => MAPS.findIndex(m => m.id === id) + 1;
 const TX = {
   fi: { earn: 'Laske temppuja ja ansaitse rahaa pistooliin', story: 'TARINA', hide: 'Piilota', tasks: 'Näytä tehtävät', gun: 'Hae ase asekaupasta', eat: 'Mene ravintolaan (G)', eat_t: 'Mene ravintolaan alamäen päähän', shot: 'Tilaa Angel shot tiskiltä', out: 'Juokse ulos ravintolasta', kill: 'Kaada El Silbón', next: 'Avaa seuraava mappi: ', next2: 'Kartta: M', next2_t: 'Kartta-napista', back: 'Voita El Silbón mapissa ', fly: 'Lennä lentokoneella ja räjäytä torni', end: 'Tarina läpi! Kaikki mapit auki', prize: 'Palkinto: ', lock: 'Lukossa. Voita ensin: ', k_go: 'Mene mappiin ', k_gun: 'Osta ase asekaupasta', k_from: 'halvin', k_have: 'sinulla', k_kill: 'Juokse ulos ja kaada pomo', k_is: ' on lukossa', k_do: 'Avaa se näin:', k_then: 'Sen jälkeen voita vielä pomot mapeissa: ', k_ok: 'Selvä', open: 'Uusi mappi auki: ', join: 'taistelee El Silbónia vastaan', joinb: 'Liity mukaan (Y)', joinb_t: 'Liity mukaan', joined: 'liittyi taisteluun', run: 'JUOKSE ULOS', runs: 'Luodit eivät tehoa häneen sisällä. Taistelu alkaa rinteen huipulta', no: 'En nyt (U)', no_t: 'En nyt', go1: 'Kaada pomo. Alapään portaali heittää sinut takaisin huipulle', go2: 'viimeinen, portaali on kiinni', lap: 'KIERROS', lastlap: 'VIIMEINEN KIERROS', nomap: 'Kartta ja siirtyminen eivät toimi pomotaistelussa', kod: 'on poissa pelistä', see: 'Olet poissa pelistä. Katsot: ', nxt: 'Vaihda (välilyönti)', nxt_t: 'Vaihda', quit: 'Lähde ilman palkintoa (X)', quit_t: 'Lähde ilman palkintoa', left: 'Lähdit taistelusta, ei palkintoa', l_down: 'Pääsit alas ennen kuin pomo kaatui', l_team: 'Koko tiimi kaatui', nofly: 'Kopteri ei lennä pomotaistelussa', done: 'Voitettu', now: 'Seuraava', p: ['Helikopteri', 'Raketit kopteriin', 'Nokkatykki ja hakeutuvat raketit', 'Ristiohjus', 'Turbo ja nopea lataus', 'Kolmen ohjuksen laukaisu', 'Lentokone pommeineen'] },
@@ -8,7 +9,7 @@ const TX = {
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 export class Story {
   constructor(o) { Object.defineProperties(this, Object.getOwnPropertyDescriptors(o)); this.e = el('section', 'quest'); this.j = el('div', 'bossjoin'); this.j.hidden = true; this.x = el('div', 'runout'); this.x.hidden = true; this.x.append(el('b'), el('span')); this.g = el('div', 'spec'); this.g.hidden = true; document.body.append(this.e, this.j, this.x, this.g); this.no = new Set(); this.off = new Map(); this.id = null; this.sendT = 0; this.mine = 0; this.seen = new Map(); this.key = ''; }
-  t(k) { return TX[this.opt.lang][k]; }
+  t(k) { return this.ui.pad ? TX[this.opt.lang][k] : keyText(TX[this.opt.lang][k]); }
   get beaten() { return Math.min(LAST, this.store.get('sil', 0)); }
   open(id) { return levelOf(id) <= this.beaten + 1; }
   lockText(id) { return this.t('lock') + MAPS[levelOf(id) - 2].name; }
@@ -28,7 +29,7 @@ export class Story {
   show(on) {
     // enintään kaksi riviä: nykyinen tehtävä ja seuraava. O piilottaa ja tuo takaisin, puhelimessa napautus
     const hid = !!this.store.get('piilo', 0), st = on ? this.steps() : [], c0 = st.findIndex(s => !s[1]), at = c0 < 0 ? st.length - 1 : c0, key = JSON.stringify([st, hid, this.beaten, this.opt.lang, this.W.MAP.id]); this.e.hidden = !on; if (!on || key === this.key) return; this.key = key;
-    const k = () => this.ui.isTouch ? [] : [el('kbd', '', 'O')], b = el('button', 'qt'); b.append(...k(), hid ? this.t('tasks') : this.t('hide')); b.onclick = () => this.flip(); this.e.classList.toggle('hid', hid); if (hid) { this.e.replaceChildren(b); return; }
+    const k = () => this.ui.isTouch ? [] : [el('kbd', '', keyText('O'))], b = el('button', 'qt'); b.append(...k(), hid ? this.t('tasks') : this.t('hide')); b.onclick = () => this.flip(); this.e.classList.toggle('hid', hid); if (hid) { this.e.replaceChildren(b); return; }
     const u = el('ul'); st.slice(at, at + 2).forEach((s, i) => { const li = el('li', s[1] ? 'ok' : i ? '' : 'on', s[0]); if (s[2] && !i) li.append(el('i', '', s[2])); u.append(li); }); const h = el('h3', '', `${this.t('story')} ${Math.min(this.beaten + 1, LAST)}/${LAST}`); this.e.replaceChildren(h, u, b);
   }
   flip() { this.store.set('piilo', this.store.get('piilo', 0) ? 0 : 1); }

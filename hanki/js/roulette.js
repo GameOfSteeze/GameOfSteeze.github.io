@@ -3,19 +3,27 @@ import * as THREE from 'three';
 import { std } from './shared.js';
 import { mergeGeo, box, cyl } from './props.js';
 import { clamp, smooth } from './util.js';
+import { keyText } from './binds.js';
 
 export const ORDER = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26], RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
-export const CHIPS = [5, 10, 25, 50, 100, 250, 500, 1000], AT = { x: 2.2, z: -.45, w: 1.25, d: 2.3 };
+// panoksen portaat: slider liukuu näitä pitkin, viimeinen on kaikki rahat
+const STEPS = [5, 10, 20, 30, 50, 75, 100, 150, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 5000, 7500, 10000, 15000, 20000, 30000, 50000, 100000];
+export const stakes = cash => { const c = Math.floor(cash), L = STEPS.filter(v => v < c); if (c >= 5) L.push(c); return L; };
+export const AT = { x: 2.2, z: -.45, w: 1.25, d: 2.3 };
 const N = 37, SEG = Math.PI * 2 / N, TOP = .8, WZ = -1.02, T = 5.4;
 // kentät: [avain, kerroin (voitto), osuuko]
 const OUT = { red: [1, n => RED.has(n)], black: [1, n => n > 0 && !RED.has(n)], d1: [2, n => n > 0 && n < 13], d2: [2, n => n > 12 && n < 25], d3: [2, n => n > 24], even: [1, n => n > 0 && n % 2 === 0], odd: [1, n => n % 2 === 1] };
-const NAME = { fi: { red: 'Punainen', black: 'Musta', even: 'Parillinen', odd: 'Pariton', d1: '1–12', d2: '13–24', d3: '25–36', n0: '0', spin: 'Pyöräytä', clear: 'Tyhjennä', chip: 'Panos', put: 'Valitse panos ja napauta kenttää', bet: 'Panokset', won: 'Voitit', lost: 'Ei osumaa', r: 'PUNAINEN', b: 'MUSTA', g: 'VIHREÄ', out: 'Rahat eivät riitä', close: 'Lopeta', how: 'Välilyönti: pyöräytä    A ja D: kenttä    W ja S: panos    E: lopeta' }, en: { red: 'Red', black: 'Black', even: 'Even', odd: 'Odd', d1: '1–12', d2: '13–24', d3: '25–36', n0: '0', spin: 'Spin', clear: 'Clear', chip: 'Bet', put: 'Pick a bet size and tap a field', bet: 'Bets', won: 'You won', lost: 'No win', r: 'RED', b: 'BLACK', g: 'GREEN', out: 'Not enough money', close: 'Stop', how: 'Space: spin    A and D: field    W and S: bet size    E: stop' } };
+const NAME = {
+  fi: { red: 'Punainen', black: 'Musta', even: 'Parillinen', odd: 'Pariton', d1: '1–12', d2: '13–24', d3: '25–36', n0: 'Vihreä 0', num: 'Numero', spin: 'Pyöräytä', stake: 'Panos', pick: 'Valitse kohta', tap: 'Napauta numeroa pyörästä tai valitse alta', win: 'Osumasta saat', won: 'Voitit', lost: 'Hävisit', r: 'PUNAINEN', b: 'MUSTA', g: 'VIHREÄ', out: 'Rahat eivät riitä', close: 'Lopeta', all: 'Kaikki', go: 'Pallo pyörii…', how: 'A ja D: kohta    W ja S: panos    Välilyönti: pyöräytä    E: lopeta' },
+  en: { red: 'Red', black: 'Black', even: 'Even', odd: 'Odd', d1: '1–12', d2: '13–24', d3: '25–36', n0: 'Green 0', num: 'Number', spin: 'Spin', stake: 'Bet', pick: 'Pick a spot', tap: 'Tap a number on the wheel or choose below', win: 'A hit pays', won: 'You won', lost: 'You lost', r: 'RED', b: 'BLACK', g: 'GREEN', out: 'Not enough money', close: 'Stop', all: 'All in', go: 'The ball is rolling…', how: 'A and D: spot    W and S: bet    Space: spin    E: stop' },
+};
+const PICKS = ['red', 'black', 'n0', 'even', 'odd', 'd1', 'd2', 'd3', ...ORDER.slice(1).map(n => 'n' + n)], eur = n => n.toLocaleString('fi') + '\u00a0€';
 export const pays = (k, n) => k[0] === 'n' ? (+k.slice(1) === n ? 36 : 0) : OUT[k][1](n) ? OUT[k][0] + 1 : 0;
 const col = n => n ? RED.has(n) ? '#b3121b' : '#121214' : '#0f7a3a';
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 
 export class Roulette {
-  constructor(fun) { this.f = fun; this.bets = new Map(); this.last = []; this.chip = 1; this.cur = 0; }
+  constructor(fun) { this.f = fun; this.bets = new Map(); this.last = []; this.stake = 10; this.pick = null; }
   get T() { return NAME[this.f.W.opt.lang === 'fi' ? 'fi' : 'en']; }
   build({ mesh, plain, wall, S }) {
     const { x, z, w, d } = AT, oak = std({ color: '#5a2c14', roughness: .38 }, { key: 'rou-oak', fColor: '{ float g = texture2D(uNoise, vec2(vWP.x * 5. + vWP.y * 3., vWP.z * .5)).r, h = texture2D(uNoise, vec2(vWP.x * 23., vWP.z * 1.7)).r; diffuseColor.rgb *= .55 + .6 * g + .25 * h; }' }), brass = plain('#c99a3c', .22, 1), dark = plain('#15100d', .5);
@@ -41,29 +49,49 @@ export class Roulette {
     const X = 60, Y = 60, w = 76, h = 150; cell('n0', X - 30, Y, w + 20, h * 3, '#0f7a3a', '0', 60); for (let n = 1; n < 37; n++) { const i = (n - 1) / 3 | 0, j = 2 - (n - 1) % 3; cell('n' + n, X + 70 + i * w, Y + j * h, w, h, col(n), n, 46); } [['d1', 0], ['d2', 1], ['d3', 2]].forEach(([k, i]) => cell(k, X + 70 + i * w * 4, Y + 3 * h, w * 4, 140, '', T0[k], 60)); ['red', 'even', 'odd', 'black'].forEach((k, i) => cell(k, X + 70 + i * w * 3, Y + 3 * h + 140, w * 3, 170, k === 'red' ? col(1) : k === 'black' ? col(2) : '', T0[k], 50));
     for (const [k, v] of this.bets) { const [x, y] = this.sp[k]; for (let i = 0; i < Math.min(4, 1 + Math.log10(v)); i++) { const q = y - i * 9; c.fillStyle = '#0008'; c.beginPath(); c.arc(x + 4, q + 6, 40, 0, 7); c.fill(); c.fillStyle = ['#e8e4d8', '#c80d15', '#1c5fa8', '#1a1a1c'][i]; c.beginPath(); c.arc(x, q, 40, 0, 7); c.fill(); c.setLineDash([16, 15]); c.strokeStyle = '#fff'; c.lineWidth = 9; c.beginPath(); c.arc(x, q, 34, 0, 7); c.stroke(); c.setLineDash([]); } const t = Math.min(4, Math.ceil(1 + Math.log10(v))) - 1; c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y - t * 9, 24, 0, 7); c.fill(); c.fillStyle = '#111'; c.font = '700 26px "Archivo Narrow", sans-serif'; c.fillText(v, x, y - t * 9 + 1, 44); } this.tx.needsUpdate = true;
   }
-  get sum() { let s = 0; for (const v of this.bets.values()) s += v; return s; }
-  add(k) { if (this.t > 0) return; const v = CHIPS[this.chip]; if (this.won) { this.won = 0; } if (this.sum + v > this.f.cash) { this.f.W.ui.toast(this.T.out); this.f.snd.tick(); return; } this.bets.set(k, (this.bets.get(k) || 0) + v); this.msg = ''; this.f.snd.hit(1500, 900, .05, .12, .6, 5000); this.felt(); this.draw(); }
-  clear() { if (this.t > 0) return; this.bets.clear(); this.felt(); this.draw(); }
-  spin() { const s = this.sum; if (this.t > 0 || !s) return; if (s > this.f.cash) { this.f.W.ui.toast(this.T.out); return; } this.f.pay(-s); this.t = T; this.n = Math.floor(Math.random() * N); this.f.game.busy = 1; this.msg = ''; this.tk = 0; this.f.snd.clank(); this.draw(); }
-  // paneeli: samat kentät kuin pöydässä, toimii hiirellä ja sormella
-  open() { this.t = 0; document.body.classList.add('rouletting'); const p = this.p ||= el('div', 'roul'); if (!p.parentNode) { document.getElementById('wild').append(p); for (const k of ['pointerdown', 'mousedown', 'click', 'touchstart']) p.addEventListener(k, e => e.stopPropagation()); } p.hidden = false; p.onclick ||= () => document.activeElement?.blur(); this.lang = null; this.felt(); this.draw(); }
+  // yksi panos ja yksi kohta kerrallaan: kohta vaihtuu, kun napauttaa toista
+  name(k) { return k[0] === 'n' && k !== 'n0' ? `${this.T.num} ${k.slice(1)}` : this.T[k]; }
+  mult(k) { return k[0] === 'n' ? 36 : OUT[k][0] + 1; }
+  lay() { this.bets.clear(); if (this.pick) this.bets.set(this.pick, this.stake); this.felt(); this.draw(); }
+  choose(k) { if (this.t > 0) return; this.pick = k; this.msg = ''; this.show = null; this.f.snd.hit(1500, 900, .05, .12, .6, 5000); this.lay(); }
+  bet(i) { const L = stakes(this.f.cash); if (this.t > 0 || !L.length) return; this.stake = L[clamp(i, 0, L.length - 1)]; this.msg = ''; this.lay(); }
+  // panos ei voi ylittää rahoja
+  fit() { const L = stakes(this.f.cash); let i = L.length - 1; while (i > 0 && L[i] > this.stake) i--; this.stake = L[i] || 5; return i < 0 ? 0 : i; }
+  spin() { if (this.t > 0) return; const s = this.stake; if (!this.pick) { this.msg = this.T.pick; this.draw(); this.f.snd.tick(); return; } if (s > this.f.cash) { this.f.W.ui.toast(this.T.out); this.f.snd.tick(); return; } this.f.pay(-s); this.t = T; this.n = Math.floor(Math.random() * N); this.f.game.busy = 1; this.msg = ''; this.show = null; this.tk = 0; this.f.snd.clank(); this.draw(); }
+  open() { this.t = 0; this.msg = ''; this.show = null; document.body.classList.add('rouletting'); const p = this.p ||= el('div', 'roul'); if (!p.parentNode) { document.getElementById('wild').append(p); for (const k of ['pointerdown', 'mousedown', 'click', 'touchstart']) p.addEventListener(k, e => e.stopPropagation()); } p.hidden = false; this.lang = null; this.fit(); this.lay(); }
   shut() { document.body.classList.remove('rouletting'); if (this.p) this.p.hidden = true; }
-  draw() {
-    const p = this.p, T0 = this.T; if (this.lang !== T0) { this.lang = T0; this.b = {}; const g = el('div', 'rg'), mk = (k, c, t, st) => { const b = el('button', c, t); Object.assign(b.style, st); b.onclick = () => this.add(k); this.b[k] = b; g.append(b); }; mk('n0', 'gr', '0', { gridColumn: '1', gridRow: '1 / 4' }); for (let n = 1; n < 37; n++) mk('n' + n, RED.has(n) ? 'rd' : 'bk', n, { gridColumn: 2 + ((n - 1) / 3 | 0) + '', gridRow: 3 - (n - 1) % 3 + '' }); ['d1', 'd2', 'd3'].forEach((k, i) => mk(k, '', T0[k], { gridColumn: `${2 + i * 4} / span 4`, gridRow: '4' })); ['red', 'even', 'odd', 'black'].forEach((k, i) => mk(k, k === 'red' ? 'rd' : k === 'black' ? 'bk' : '', T0[k], { gridColumn: `${2 + i * 3} / span 3`, gridRow: '5' }));
-      const r = el('div', 'rc'); r.append(el('span', '', T0.chip)); this.cb = CHIPS.map((v, i) => { const b = el('button', 'ch' + i, v); b.onclick = () => { this.chip = i; this.f.snd.tick(); this.draw(); }; r.append(b); return b; }); this.go = el('button', 'go', T0.spin); this.go.onclick = () => this.spin(); this.cl = el('button', 'cl', T0.clear); this.cl.onclick = () => this.clear(); const q = el('button', 'cl', T0.close); q.onclick = () => { if (!(this.t > 0)) this.f.quit(); }; const f = el('div', 'rf'); f.append(this.go, this.cl, q); this.info = el('p'); this.hist = el('div', 'rh'); const top = el('div', 'rt'); top.append(this.info, this.hist); p.replaceChildren(top, g, r, f); if (!this.f.W.ui.isTouch) p.append(el('small', '', T0.how)); }
-    const keys = this.keys = ['red', 'black', 'd1', 'd2', 'd3', 'even', 'odd', 'n0']; for (const [k, b] of Object.entries(this.b)) { const v = this.bets.get(k); b.classList.toggle('cur', !!this.kb && keys[this.cur] === k); if ((b.dataset.v || '') !== (v ? v + '' : '')) { if (v) b.dataset.v = v; else delete b.dataset.v; } b.classList.toggle('hit', !(this.t > 0) && this.show != null && k === 'n' + this.show); } this.cb.forEach((b, i) => { b.classList.toggle('on', i === this.chip); b.disabled = CHIPS[i] > this.f.cash; }); this.go.disabled = !this.sum || this.t > 0; this.cl.disabled = !this.sum || this.t > 0; p.classList.toggle('busy', this.t > 0);
-    this.info.textContent = this.msg || (this.sum ? `${T0.bet} ${this.sum} €` : T0.put); this.hist.replaceChildren(...this.last.map(n => { const s = el('i', n ? RED.has(n) ? 'rd' : 'bk' : 'gr', n); return s; }));
+  // paneeli: vasemmalla pyörä, josta numeron voi napauttaa, oikealla panos ja isot kohdat
+  panel() {
+    const T0 = this.T, p = this.p, W = 640, c = this.wc = el('canvas', 'rw'); c.width = c.height = W; this.b = {};
+    c.onclick = e => { const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1, l = Math.hypot(x, y); if (l < .5 || l > 1.02) return; const i = Math.round((Math.atan2(y, x) + Math.PI / 2) / SEG); this.choose('n' + ORDER[(i % N + N) % N]); };
+    const st = el('label', 'rs'), i = this.sl = el('input'); i.type = 'range'; i.min = 0; i.step = 1; i.setAttribute('aria-label', T0.stake); i.oninput = () => this.bet(+i.value); i.onchange = () => i.blur(); st.append(el('span', '', T0.stake), this.sv = el('b'), i);
+    const g = el('div', 'rg'), mk = (k, cl) => { const b = el('button', cl); b.append(el('b', '', k === 'n0' ? T0.n0 : T0[k]), el('em', '', '×' + this.mult(k))); b.onclick = () => { this.choose(k); b.blur(); }; this.b[k] = b; g.append(b); }; mk('red', 'rd big'); mk('black', 'bk big'); mk('n0', 'gr big'); mk('even', 'half'); mk('odd', 'half'); mk('d1', 'big'); mk('d2', 'big'); mk('d3', 'big');
+    this.go = el('button', 'go'); this.go.onclick = () => { this.go.blur(); this.spin(); }; const q = el('button', 'cl', T0.close); q.onclick = () => { if (!(this.t > 0)) this.f.quit(); }; const f = el('div', 'rf'); f.append(this.go, q);
+    this.info = el('p'); this.hist = el('div', 'rh'); const top = el('div', 'rt'); top.append(this.info, this.hist); const side = el('div', 'rr'); side.append(st, g, f); const main = el('div', 'rm'); main.append(c, side); p.replaceChildren(top, main); if (!this.f.W.ui.isTouch) p.append(el('small', '', keyText(T0.how)));
   }
-  // näppäimet ja ohjain: sivulle kenttä, ylös ja alas panos, välilyönti panee tai pyöräyttää
+  // pyörä paneelissa: valittu kohta loistaa, muut himmenevät
+  dial() {
+    const c = this.wc.getContext('2d'), C = 320, k = this.pick; c.setTransform(1, 0, 0, 1, C, C); c.clearRect(-C, -C, 2 * C, 2 * C); c.fillStyle = '#4a2412'; c.beginPath(); c.arc(0, 0, 318, 0, 7); c.fill(); c.rotate(-Math.PI / 2);
+    for (let i = 0; i < N; i++) { const n = ORDER[i], a0 = (i - .5) * SEG, a1 = (i + .5) * SEG, on = !k || pays(k, n) > 0, hit = this.show === n; c.globalAlpha = on || hit ? 1 : .3; c.fillStyle = hit ? '#ffd23a' : col(n); c.beginPath(); c.arc(0, 0, 306, a0, a1); c.arc(0, 0, 176, a1, a0, true); c.closePath(); c.fill(); c.globalAlpha = 1; c.strokeStyle = k && on ? '#ffd23a' : '#c99a3c80'; c.lineWidth = k && on ? 5 : 2; c.stroke(); c.save(); c.rotate(i * SEG); c.translate(258, 0); c.rotate(Math.PI / 2); c.globalAlpha = on || hit ? 1 : .55; c.fillStyle = hit ? '#111' : '#fff'; c.font = '700 42px "Archivo Narrow", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, 0, 3); c.restore(); }
+    c.setTransform(1, 0, 0, 1, C, C); c.fillStyle = '#0b2f1c'; c.beginPath(); c.arc(0, 0, 170, 0, 7); c.fill(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.font = '400 40px "Archivo Black", Impact, sans-serif'; if (k) { c.fillText(this.name(k), 0, -24, 300); c.fillStyle = '#ffd23a'; c.font = '400 66px "Archivo Black", Impact, sans-serif'; c.fillText('×' + this.mult(k), 0, 42); } else { c.font = '400 34px "Archivo Black", Impact, sans-serif'; c.fillText(this.T.pick, 0, 0, 300); }
+  }
+  draw() {
+    const p = this.p, T0 = this.T, on = this.t > 0; if (this.lang !== T0) { this.lang = T0; this.panel(); } for (const [k, b] of Object.entries(this.b)) { b.classList.toggle('on', k === this.pick); b.setAttribute('aria-pressed', k === this.pick); }
+    if (!on) { const L = stakes(this.f.cash), i = this.fit(); this.sl.max = Math.max(0, L.length - 1); this.sl.value = i; this.sl.style.setProperty('--p', `${L.length > 1 ? i / (L.length - 1) * 100 : 100}%`); this.sv.textContent = eur(this.stake) + (i && i === L.length - 1 ? `  (${T0.all.toLowerCase()})` : ''); if (this.pick && this.bets.get(this.pick) !== this.stake) { this.bets.set(this.pick, this.stake); this.felt(); } }
+    this.go.textContent = `${T0.spin} ${eur(this.stake)}`; this.go.disabled = on || !this.pick || this.stake > this.f.cash; p.classList.toggle('busy', on); p.classList.toggle('win', !!this.gain && !!this.msg); const k = this.pick;
+    this.info.textContent = on ? `${this.name(k)}, ${eur(this.stake)}. ${T0.go}` : this.msg || (k ? `${this.name(k)}. ${T0.win} ${eur(this.stake * this.mult(k))}` : T0.tap); this.hist.replaceChildren(...this.last.map(n => el('i', n ? RED.has(n) ? 'rd' : 'bk' : 'gr', n))); this.dial();
+  }
+  // näppäimet ja ohjain: sivulle kohta, ylös ja alas panos, välilyönti pyöräyttää
   step(dt, inp, act) {
-    const e = (v, k) => { const s = Math.abs(v) > .5 ? Math.sign(v) : 0, h = s && s !== this[k]; this[k] = s; return h ? s : 0; }, x = e(inp.x, 'ex'), y = e(inp.y, 'ey'); if (!(this.t > 0)) { if (x) { this.kb = 1; this.armed = 0; this.cur = (this.cur + x + 8) % 8; this.f.snd.tick(); this.draw(); } if (y) { this.chip = clamp(this.chip + y, 0, CHIPS.length - 1); this.f.snd.tick(); this.draw(); } if (act) { if (this.sum && (!this.kb || this.armed)) this.spin(); else { this.add(this.keys[this.cur]); this.armed = 1; } } }
+    const e = (v, k) => { const s = Math.abs(v) > .5 ? Math.sign(v) : 0, h = s && s !== this[k]; this[k] = s; return h ? s : 0; }, x = e(inp.x, 'ex'), y = e(inp.y, 'ey'); if (this.t > 0) return; if (x) { const i = PICKS.indexOf(this.pick); this.choose(PICKS[i < 0 ? 0 : (i + x + PICKS.length) % PICKS.length]); } if (y) { this.bet(this.fit() + y); this.f.snd.tick(); } if (act) this.spin();
   }
   place(u, spin) { const i = ORDER.indexOf(this.n), out = 1 - u, th = -this.a + i * SEG + (spin ? 9.5 * Math.PI * 2 * out * out : 0), k = smooth(.55, .92, u), r = .418 - (.418 - .222) * (spin ? k : 1), hop = spin ? Math.abs(Math.sin(u * 46)) * .02 * smooth(.72, .8, u) * (1 - smooth(.86, .97, u)) : 0; this.ball.position.set(Math.cos(th) * r, (spin ? .068 - .045 * k : .023) + hop, Math.sin(th) * r); }
   frame(dt) {
     const on = this.t > 0; this.v = on ? 1.5 : Math.max(.12, (this.v || .12) - dt * .35); this.a += this.v * dt; this.rot.rotation.y = this.a; if (on) { this.t -= dt; const u = clamp(1 - this.t / T); this.place(u, true); this.tk -= dt; if (this.tk < 0 && u < .97) { this.tk = .05 + .22 * u; this.f.snd.hit(2400 + Math.random() * 500, 1500, .03, .05 + .07 * smooth(.6, .8, u), 1.2, 7000); } if (this.t <= 0) this.end(); } else this.place(1, false);
   }
   end() {
-    this.t = 0; const f = this.f, n = this.n, T0 = this.T, s = this.sum; let w = 0; for (const [k, v] of this.bets) w += v * pays(k, n); if (f.game) f.game.busy = 0; this.show = n; this.armed = 1; this.last.unshift(n); this.last.length = Math.min(9, this.last.length); const c = n ? RED.has(n) ? T0.r : T0.b : T0.g; if (w) { f.pay(w); f.snd.bank(); if (w >= s * 10) { setTimeout(() => f.snd.bank(), 260); f.W.rumble(.7, 300); } } else f.snd.tick(); this.msg = `${n} ${c}  ·  ${w ? `${T0.won} ${w} €` : T0.lost}`; if (s > f.cash) this.bets.clear(); this.felt(); this.draw();
+    this.t = 0; const f = this.f, n = this.n, T0 = this.T, s = this.stake, w = s * pays(this.pick, n), c = n ? RED.has(n) ? T0.r : T0.b : T0.g; if (f.game) f.game.busy = 0; this.show = n; this.gain = w; this.last.unshift(n); this.last.length = Math.min(9, this.last.length); if (w) { f.pay(w); f.snd.bank(); if (w >= s * 10) { setTimeout(() => f.snd.bank(), 260); f.W.rumble(.7, 300); } } else f.snd.tick(); this.msg = `${n} ${c}. ${w ? `${T0.won} ${eur(w)}` : `${T0.lost} ${eur(s)}`}`; this.fit(); this.lay();
   }
-  view(cam) { const w = innerWidth / innerHeight, x = AT.x, z = WZ + AT.z + .45; cam.position.set(x, 2.1, z + .75); cam.lookAt(x, .8, z + (w < 1 ? .5 : .46)); return w < 1 ? 74 : 58; }
+  // pallon pyöriessä kamera menee pyörän ylle
+  view(cam) { const w = innerWidth / innerHeight, x = AT.x, z = WZ + AT.z + .45, k = this.vk = clamp((this.vk || 0) + (this.t > 0 ? .03 : -.05)), q = k * k * (3 - 2 * k); cam.position.set(x, 2.1 - .42 * q, z + .75 - .3 * q); cam.lookAt(x, .8, z + (w < 1 ? .5 : .46) * (1 - q)); return w < 1 ? 74 : 58; }
 }

@@ -1,6 +1,7 @@
 // Alareunan nappivihjeet: vain ne napit, joita juuri nyt voi käyttää.
 import { ITEMS } from './items.js';
 import { padText } from './pad.js';
+import { any, keyText } from './binds.js';
 const W = {
   fi: { shoot: 'Ammu', blow: 'Puhalla', scope: 'Tähtäin', drop: 'Pudota', empty: 'Kädet tyhjiksi', eat: 'Syö', drink: 'Juo', use: 'Käytä', throw: 'Heitä', walk: 'Sukset pois, kävele', ride: 'Sukset jalkaan', run: 'Juokse', hit: 'Lyö', out: 'Ulos', up: 'Ylös', down: 'Alas', fly: 'Lennä', gas: 'Kaasu', turn: 'Kaarra', rockets: 'Raketit', bombs: 'Pommit', jump: 'Hyppää ulos', LMB: 'Hiiri', RMB: 'Oikea hiiri', SP: 'Välilyönti' },
   en: { shoot: 'Shoot', blow: 'Blow', scope: 'Scope', drop: 'Drop', empty: 'Empty hands', eat: 'Eat', drink: 'Drink', use: 'Use', throw: 'Throw', walk: 'Skis off, walk', ride: 'Skis on', run: 'Run', hit: 'Punch', out: 'Leave', up: 'Up', down: 'Down', fly: 'Fly', gas: 'Throttle', turn: 'Turn', rockets: 'Rockets', bombs: 'Bombs', jump: 'Jump out', LMB: 'Mouse', RMB: 'Right mouse', SP: 'Space' },
@@ -22,7 +23,7 @@ export class KeyBar {
   step(dt, c, pad) {
     const L = keysFor(c);
     // vihje ei välky: se pysyy hetken, vaikka tilanne ehtisi vaihtua
-    const key = this.opt.lang + pad + JSON.stringify(L); if (key === this.key) { this.hold = .5; return; } if ((this.hold -= dt) > 0 && !L.length && !c.busy) return; this.key = key; this.hold = .5;
-    const T = W[this.opt.lang]; this.e.hidden = !L.length; this.e.replaceChildren(...L.map(([k, v]) => { const s = document.createElement('span'), b = document.createElement('kbd'); b.textContent = pad ? padText((T[k] || k) + ':', this.opt.lang).replace(/:$/, '') : T[k] || k; s.append(b, T[v]); return s; }));
+    const key = this.opt.lang + pad + (any() ? L.map(q => keyText(q[0])).join() : '') + JSON.stringify(L); if (key === this.key) { this.hold = .5; return; } if ((this.hold -= dt) > 0 && !L.length && !c.busy) return; this.key = key; this.hold = .5;
+    const T = W[this.opt.lang]; this.e.hidden = !L.length; this.e.replaceChildren(...L.map(([k, v]) => { const s = document.createElement('span'), b = document.createElement('kbd'); b.textContent = pad ? padText((T[k] || k) + ':', this.opt.lang).replace(/:$/, '') : keyText(T[k] || k); s.append(b, T[v]); return s; }));
   }
 }
