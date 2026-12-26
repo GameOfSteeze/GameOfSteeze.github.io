@@ -18,6 +18,8 @@ export class MapView {
   }
   mpp() { return 2 * this.dist * Math.tan(this.cam.fov * Math.PI / 360) / this.H; }
   pan(d, x) { const m = Math.min(W.LEN / 2, this.dist / this.max * W.LEN * .4); this.c = clamp(this.c + d, m, W.LEN - m * .8); this.x = clamp(this.x + x, -60, 60); }
+  // ohjain: tatti siirtää, ruudun keskellä on kohta, johon A vie
+  pad(p, dt) { if (!p.cur) { const k = this.dist * dt * .9; if (p.lx || p.ly) this.pan(this.tall ? -p.ly * k : p.lx * k, this.tall ? p.lx * k * .5 : -p.ly * k * .5); if (p.rt - p.lt) this.zoom(1 - (p.rt - p.lt) * dt * 1.2); if (p.used) this.hot = this.pick(this.w / 2, this.H / 2); if (p.down(0) && this.hot) { const h = this.hot; p.mute = true; this.show(false); this.h.goto(h.d, h.x); } } }
   zoom(k) { this.dist = clamp(this.dist * k, 60, this.max); this.pan(0, 0); }
   show(on, r) {
     this.open = on; $('#map').hidden = !on; document.body.classList.toggle('mapping', on); if (!on) return; if (r) { this.me = { x: r.x, d: r.d, yaw: r.yaw }; this.c = r.d + 60; this.x = 0; }

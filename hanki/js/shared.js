@@ -44,7 +44,11 @@ export function patch(mat, o = {}) {
 // Perusmateriaali: hienorakenne, likaraidat, kuluneet kohdat ja lumipöly vaakapinnoilla
 const FINE = `{ vec3 wn = normalize(vWN); vec2 su = abs(wn.y) > .6 ? vWP.xz : abs(wn.x) > abs(wn.z) ? vWP.zy : vWP.xy; float a = texture2D(uNoise, su * vec2(.9, .22)).r, b = texture2D(uNoise, su * vec2(3.1, 2.7)).r, c = texture2D(uNoise, su * vec2(1.7, .05) + .4).r; diffuseColor.rgb *= .74 + .34 * a + .18 * b; diffuseColor.rgb *= 1. - .3 * smoothstep(.55, .75, c) * (1. - abs(wn.y));
   float sn = smoothstep(.75, .97, wn.y) * smoothstep(.42, .58, texture2D(uNoise, vWP.xz * .8).r + .12 * b); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .89, .94), sn * .85); }`;
-export const std = (p, o) => patch(new THREE.MeshStandardMaterial(p), o.key === 'st' && !o.fColor ? { ...o, fColor: FINE } : o);
+// Tasainen maalipinta tai metalli: himmeitä kohtia, pölyä ja pientä epätasaisuutta, ei peilisileää muovia
+const WEAR = { fColor: '{ vec3 wn = abs(normalize(vWN)); vec2 su = wn.y > .6 ? vWP.xz : wn.x > wn.z ? vWP.zy : vWP.xy; float a = texture2D(uNoise, su * .9).r, b = texture2D(uNoise, su * 4.7).r; diffuseColor.rgb *= .8 + .26 * a + .14 * b; }',
+  fRough: '{ vec3 wn = abs(normalize(vWN)); vec2 su = wn.y > .6 ? vWP.xz : wn.x > wn.z ? vWP.zy : vWP.xy; float a = texture2D(uNoise, su * 1.3).r, b = texture2D(uNoise, su * vec2(9., .7)).r; roughnessFactor = clamp(roughnessFactor + (a - .5) * .5 + (b - .5) * .22, .05, 1.); }',
+  fNormal: '{ vec3 wn = abs(normalize(vWN)); vec2 su = wn.y > .6 ? vWP.xz : wn.x > wn.z ? vWP.zy : vWP.xy; vec2 g = texture2D(uNoise, su * 2.6).gb - .5; normal = normalize(normal + vec3(g * .07, 0.)); }' };
+export const std = (p, o) => patch(new THREE.MeshStandardMaterial(p), o.key === 'st' && !o.fColor ? { ...o, fColor: FINE } : o.key === 'pl0' && !p.transparent ? { ...WEAR, ...o, key: 'pl0w' } : o);
 
 export function canvasTex(w, h, draw, o = {}) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);

@@ -5,6 +5,8 @@ import { std, U } from './shared.js';
 import { rng, clamp, lerp } from './util.js';
 import { RED } from './park.js';
 
+// Tuhansina kappaleina piirrettävät osat pidetään kevyinä
+const flat = (w, h, d, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
 export const BUMP = `
 vec3 bumpN(vec3 n, float h, float s){ vec3 dx = dFdx(vWP), dy = dFdy(vWP), a = cross(dy, n), b = cross(n, dx); float det = dot(dx, a); vec3 g = sign(det) * (dFdx(h) * a + dFdy(h) * b) * s; return normalize(abs(det) * n - g); }
 float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`;
@@ -28,7 +30,7 @@ export function makeHouses({ mesh, inst, steel, black, snowCap, upd, nightE, sha
   function wallBox(w, h, l) { const g = new THREE.BoxGeometry(w, h, l), uv = g.attributes.uv, p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < uv.count; i++) uv.setXY(i, Math.abs(n.getX(i)) > .5 ? p.getZ(i) + 50 : p.getX(i) + 90, p.getY(i) + h / 2); return g; }
   // Ikkunat: karmi on oikeaa geometriaa, lasin takana säde osuu huoneen seiniin
   const wins = [], bal = [], shut = [];
-  const frame = mergeGeo([box(1, .07, .16, 0, .5, 0), box(1.1, .06, .3, 0, -.52, .06), box(.055, 1, .16, -.5, 0, 0), box(.055, 1, .16, .5, 0, 0), box(.04, 1, .1, .08, 0, -.02), box(.42, .035, .08, .29, .2, -.02)]);
+  const frame = mergeGeo([flat(1, .07, .16, 0, .5, 0), flat(1.1, .06, .3, 0, -.52, .06), flat(.055, 1, .16, -.5, 0, 0), flat(.055, 1, .16, .5, 0, 0), flat(.04, 1, .1, .08, 0, -.02), flat(.42, .035, .08, .29, .2, -.02)]);
   const glassM = std({ color: '#0b1014', roughness: .07, metalness: .0, envMapIntensity: 1.5 }, { key: 'room', vHead: 'varying vec2 vQ; varying vec3 vT, vNn, vH; varying vec2 vSz;', vPos: `vQ = uv - .5;
       #ifdef USE_INSTANCING
         vT = normalize(instanceMatrix[0].xyz); vNn = normalize(instanceMatrix[2].xyz); vSz = vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz)); vec3 o = instanceMatrix[3].xyz; vH = fract(sin(vec3(dot(o, vec3(12.98, 78.2, 37.7)), dot(o, vec3(39.3, 11.1, 83.1)), dot(o, vec3(73.1, 52.2, 9.1)))) * 4375.85);
@@ -46,8 +48,8 @@ export function makeHouses({ mesh, inst, steel, black, snowCap, upd, nightE, sha
   function win(x, y, z, ry, w, h, depth = .06) { wins.push([x, y, z, ry, w, h]); }
   const D = new THREE.Object3D();
   function flush() {
-    const fm = std({ color: '#d9d6cd', roughness: .6 }, { key: 'st', fEmis: nightE + shade }), n = wins.length; if (n) { const a = inst(frame, fm, n, false), g = inst(new THREE.PlaneGeometry(1, 1), glassM, n, false), sn = inst(box(1.08, .09, .22, 0, -.455, .09), snowCap, n, false); wins.forEach(([x, y, z, ry, w, h], i) => { D.position.set(x, y, z); D.rotation.set(0, ry, 0); D.scale.set(w, h, 1); D.updateMatrix(); a.setMatrixAt(i, D.matrix); sn.setMatrixAt(i, D.matrix); D.position.set(x - Math.sin(ry) * .02, y, z - Math.cos(ry) * .02); D.updateMatrix(); g.setMatrixAt(i, D.matrix); }); }
-    if (bal.length) { const slab = inst(mergeGeo([box(1, .16, 1.35, 0, 0, .67), box(.04, 1.05, 1.35, -.48, .55, .67), box(.04, 1.05, 1.35, .48, .55, .67)]), steel('#8d8f90', .9, 0), bal.length, false), rail = inst(mergeGeo([box(1, .05, .06, 0, 1.12, 1.34), box(1, .72, .03, 0, .66, 1.34)]), steel(RED, .5, .15), bal.length, false), sn = inst(mergeGeo([box(.94, .16, 1.24, 0, .16, .68), box(1, .07, .1, 0, 1.17, 1.34)]), snowCap, bal.length, false); bal.forEach(([x, y, z, ry, w], i) => { D.position.set(x, y, z); D.rotation.set(0, ry, 0); D.scale.set(w, 1, 1); D.updateMatrix(); for (const o of [slab, rail, sn]) o.setMatrixAt(i, D.matrix); }); }
+    const fm = std({ color: '#d9d6cd', roughness: .6 }, { key: 'st', fEmis: nightE + shade }), n = wins.length; if (n) { const a = inst(frame, fm, n, false), g = inst(new THREE.PlaneGeometry(1, 1), glassM, n, false), sn = inst(flat(1.08, .09, .22, 0, -.455, .09), snowCap, n, false); wins.forEach(([x, y, z, ry, w, h], i) => { D.position.set(x, y, z); D.rotation.set(0, ry, 0); D.scale.set(w, h, 1); D.updateMatrix(); a.setMatrixAt(i, D.matrix); sn.setMatrixAt(i, D.matrix); D.position.set(x - Math.sin(ry) * .02, y, z - Math.cos(ry) * .02); D.updateMatrix(); g.setMatrixAt(i, D.matrix); }); }
+    if (bal.length) { const slab = inst(mergeGeo([flat(1, .16, 1.35, 0, 0, .67), flat(.04, 1.05, 1.35, -.48, .55, .67), flat(.04, 1.05, 1.35, .48, .55, .67)]), steel('#8d8f90', .9, 0), bal.length, false), rail = inst(mergeGeo([flat(1, .05, .06, 0, 1.12, 1.34), flat(1, .72, .03, 0, .66, 1.34)]), steel(RED, .5, .15), bal.length, false), sn = inst(mergeGeo([flat(.94, .16, 1.24, 0, .16, .68), flat(1, .07, .1, 0, 1.17, 1.34)]), snowCap, bal.length, false); bal.forEach(([x, y, z, ry, w], i) => { D.position.set(x, y, z); D.rotation.set(0, ry, 0); D.scale.set(w, 1, 1); D.updateMatrix(); for (const o of [slab, rail, sn]) o.setMatrixAt(i, D.matrix); }); }
     for (const [m, l] of buckets) mesh(mergeGeo(l), m, true); buckets.clear();
   }
   // --- Kerrostalo kadun varteen ---

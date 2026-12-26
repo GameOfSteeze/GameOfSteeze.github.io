@@ -1,5 +1,6 @@
 // Maamerkit mutkien päissä suoraan laskijan edessä, hyppyrien liput ja droppien kyltit.
 import * as THREE from 'three';
+import { fire as flame } from './flame.js';
 import * as W from './world.js';
 import { armory } from './armory.js';
 import { THEMES } from './food.js';
@@ -69,10 +70,10 @@ export function makeLandmarks(ctx) {
     }
     for (const [d, o] of W.MAP.open) { const x = W.cx(d) + o, s = Math.sign(o), y = Y(x, d), z = -d; // laavu avautuu polulle päin
       const an = .72; for (let i = 0; i < 12; i++) { const u = i / 11, X = x + s * (2.3 - u * 3.1), yy = y + .25 + u * 2.55; pole(X, yy, z, 'z', 5, .14); } sn.push(box(4.3, .32, 5.1, 0, 0, 0).rotateZ(-s * an * .96).translate(x + s * .82, y + 1.84, z)); for (const e of [-1, 1]) { pole(x - s * .75, y + 1.3, z + e * 2.3, 'y', 3, .12); for (let i = 0; i < 8; i++) { const L = 2.9 * (1 - i / 9); pole(x + s * (2.2 - L / 2), y + .14 + i * .27, z + e * 2.35, 'x', L, .13); } } pole(x + s * .7, y + .42, z, 'z', 4.4, .2); pole(x + s * 1.05, y + .42, z, 'z', 4.4, .2);
-      const fx0 = x - s * 2.1, fy = Y(fx0, d); for (let i = 0; i < 5; i++) { const g = new THREE.CylinderGeometry(.06, .07, .9, 8).rotateX(1.15).rotateY(i * 1.26).translate(fx0, fy + .22, z); lg.push(g); } for (let i = 0; i < 9; i++) { const a = i * .698; lg.push(new THREE.IcosahedronGeometry(.16, 0).translate(fx0 + Math.cos(a) * .7, fy + .06, z + Math.sin(a) * .7)); } fire.push([fx0, fy + .1, z]);
+      const fx0 = x - s * 2.1, fy = Y(fx0, d); for (let i = 0; i < 5; i++) { const g = new THREE.CylinderGeometry(.06, .07, .9, 8).rotateX(1.15).rotateY(i * 1.26).translate(fx0, fy + .22, z); lg.push(g); } for (let i = 0; i < 9; i++) { const a = i * .698; lg.push(rockGeo(120 + i, true).scale(.19, .15, .17).rotateY(i * 2).translate(fx0 + Math.cos(a) * .7, fy + .06, z + Math.sin(a) * .7)); } fire.push([fx0, fy + .1, z]);
       for (const k of [0, 1, 2]) W.addObstacle({ x: x + s * .8, d: d + (k - 1) * 1.8, y, r: 1.4, h: 3 }); W.addObstacle({ x: fx0, d, y: fy, r: .5, h: 1 }); }
-    const fm = new THREE.ShaderMaterial({ uniforms: { t: U.uTime }, vertexShader: 'varying vec2 v; uniform float t; void main() { v = uv; vec4 p = modelViewMatrix * vec4(0., 0., 0., 1.); vec3 up = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); p.xyz += vec3(1., 0., 0.) * position.x + up * (position.y + .5); gl_Position = projectionMatrix * p; }', fragmentShader: 'varying vec2 v; uniform float t; float h(vec2 p) { return fract(sin(dot(p, vec2(12.9, 78.2))) * 43758.5); } float n(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1., 0.)), f.x), mix(h(i + vec2(0., 1.)), h(i + 1.), f.x), f.y); } void main() { float a = n(vec2(v.x * 4., v.y * 3. - t * 3.2)) * .6 + n(vec2(v.x * 9., v.y * 7. - t * 6.)) * .4, w = abs(v.x - .5) * 2.; float f = smoothstep(.0, .45, (1. - v.y) * .95 - w * (.55 + v.y) + a * .55 - .3) * smoothstep(0., .1, v.y); gl_FragColor = vec4(mix(vec3(2.4, .5, .06), vec3(4., 2.4, .7), f * (1. - v.y)) * f, 1.); }', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-    for (const p of fire) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.5), fm); m.position.set(...p); m.frustumCulled = false; group.add(m); const l = new THREE.PointLight('#ff9a4a', 14, 16, 1.8); l.position.set(p[0], p[1] + .9, p[2]); group.add(l); upd.push(t => { l.intensity = (9 + 3 * Math.sin(t * 9) * Math.sin(t * 13.7) + 2 * Math.sin(t * 23)) * lerp(1, 2.6, U.uNight.value); }); }
+
+    W.MAP.fires = fire; for (const p of fire) { const m = flame({ w: 1.15, h: 1.5, sparks: 30, smoke: 10, low: q.low }); m.position.set(...p); group.add(m); const l = new THREE.PointLight('#ff9a4a', 14, 16, 1.8); l.position.set(p[0], p[1] + .9, p[2]); group.add(l); upd.push(t => { l.intensity = (9 + 3 * Math.sin(t * 9) * Math.sin(t * 13.7) + 2 * Math.sin(t * 23)) * lerp(1, 2.6, U.uNight.value); }); }
     mesh(mergeGeo(lg), bk); mesh(mergeGeo(cutw), ct, false); mesh(mergeGeo(sn), snowCap);
   }
   if (C.stadium) stadium(ctx, glow);
