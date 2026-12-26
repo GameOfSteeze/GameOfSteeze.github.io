@@ -1,0 +1,22 @@
+// Pomot mapeittain: nimet, taistelun tekstit ja elämäpalkin tunnus. n = kuka, p = ketä vastaan (partitiivi).
+const svg = s => `<svg viewBox="0 0 200 74" aria-hidden="true">${s}</svg>`, eyes = (y = 0) => `<path class="e" d="M76 ${52 + y} 94 ${56 + y} 91 ${62 + y} 80 ${60 + y}ZM124 ${52 + y} 106 ${56 + y} 109 ${62 + y} 120 ${60 + y}Z"/>`;
+export const INFO = [
+  { fi: { n: 'El Silbón', p: 'El Silbónia', ph: ['Viheltäjä', 'LUUSÄKKI AUKEAA', 'VIIMEINEN VIHELLYS'], heard: 'El Silbón kuuli tilauksesi', won: 'EL SILBÓN KAATUI', shot: 'Tilaat omalla vastuulla' },
+    en: { n: 'El Silbón', p: 'El Silbón', ph: ['The whistler', 'THE BONE SACK OPENS', 'THE LAST WHISTLE'], heard: 'El Silbón heard your order', won: 'EL SILBÓN IS DOWN', shot: 'Order at your own risk' },
+    icon: svg('<path class="h" d="M2 47C28 33 52 35 66 38 67 20 76 5 86 3 93 8 107 8 114 3 124 5 133 20 134 38 148 35 172 33 198 47 170 47 152 51 138 52 137 60 129 68 121 73L112 65 107 74 100 66 93 74 88 65 79 73C71 68 63 60 62 52 48 51 30 47 2 47Z"/><path class="r" d="M67 34C88 40 112 40 133 34L134 39C112 45 88 45 66 39Z"/>' + eyes()) },
+  { fi: { n: 'Hallanväki', p: 'Hallanväkeä', ph: ['Jään alta noussut', 'KYLMÄ PUREE', 'VÄKI HERÄÄ'], heard: 'Jää rasahti jossain syvällä', won: 'HALLANVÄKI SULI', shot: 'Lasi jäätyy käteen' },
+    en: { n: 'The Frostfolk', p: 'the Frostfolk', ph: ['Risen from the ice', 'THE COLD BITES', 'THE FOLK AWAKENS'], heard: 'Ice cracked somewhere deep below', won: 'THE FROSTFOLK MELTED', shot: 'The glass freezes to your hand' },
+    icon: svg('<path class="h" d="M100 0 107 24 121 6 122 30 142 16 136 38 160 32 143 50 137 60 128 74 120 62 113 74 106 64 100 74 94 64 87 74 80 62 72 74 63 60 57 50 40 32 64 38 58 16 78 30 79 6 93 24Z"/>' + eyes(-8)) },
+  { fi: { n: 'Hissihämähäkki', p: 'Hissihämähäkkiä', ph: ['Kahdeksan pylvästä', 'VAIJERIT KIRISTYVÄT', 'VIIMEINEN NOUSU'], heard: 'Hissipylväs lähti kävelemään', won: 'HISSIHÄMÄHÄKKI KAATUI', shot: 'Maistuu vaijerirasvalta' },
+    en: { n: 'Lift Spider', p: 'the Lift Spider', ph: ['Eight pylons', 'THE CABLES TIGHTEN', 'THE LAST ASCENT'], heard: 'A lift pylon started walking', won: 'THE LIFT SPIDER COLLAPSED', shot: 'Tastes of cable grease' },
+    icon: svg('<path class="h" d="M70 30 44 14 22 44 38 20 6 52 20 26 46 4 74 22C84 10 116 10 126 22L154 4 180 26 194 52 162 20 178 44 156 14 130 30 138 46 170 40 184 70 164 48 134 56 118 72 82 72 66 56 36 48 16 70 30 40 62 46Z"/>' + eyes(-8)) },
+  { fi: { n: 'Lohikäärme', p: 'lohikäärmettä', ph: ['Kirsikkapuiden vartija', 'TAIVAS SYTTYY', 'KUKAT PALAVAT'], heard: 'Jokin suuri lehahti lentoon', won: 'LOHIKÄÄRME PUTOSI', shot: 'Savuaa vielä lasissa' },
+    en: { n: 'The Dragon', p: 'the Dragon', ph: ['Keeper of the cherry trees', 'THE SKY IGNITES', 'THE BLOSSOMS BURN'], heard: 'Something huge took flight', won: 'THE DRAGON FELL', shot: 'Still smoking in the glass' },
+    icon: svg('<path class="h" d="M100 14C112 14 122 20 128 26L150 12 146 0 158 12 174 8 162 20 140 34 142 48 126 62 112 74 100 66 88 74 74 62 58 48 60 34 38 20 26 8 42 12 54 0 50 12 72 26C78 20 88 14 100 14Z"/>' + eyes(-8)) },
+  { fi: { n: 'Kraken', p: 'Krakenia', ph: ['Noussut vuonosta', 'LONKEROT NOUSEVAT', 'SYVYYS KUTSUU'], heard: 'Vesi pärskähti majakan alla', won: 'KRAKEN VAJOSI', shot: 'Suolaista, ja siinä liikkuu jotain' },
+    en: { n: 'The Kraken', p: 'the Kraken', ph: ['Risen from the fjord', 'THE TENTACLES RISE', 'THE DEEP IS CALLING'], heard: 'Water splashed below the lighthouse', won: 'THE KRAKEN SANK', shot: 'Salty, and something is moving in it' },
+    icon: svg('<path class="h" d="M100 0C124 0 138 20 136 42 146 60 164 48 176 58 160 58 156 72 134 66 130 74 120 74 116 66 110 74 104 74 100 66 96 74 90 74 84 66 80 74 70 74 66 66 44 72 40 58 24 58 36 48 54 60 64 42 62 20 76 0 100 0Z"/>' + eyes(-10)) },
+  { fi: { n: 'Krampus', p: 'Krampusta', ph: ['Tuhmien laskijoiden hakija', 'KETJUT IRTI', 'KELLOT SOIVAT SINULLE'], heard: 'Ketjut kalisivat kelohongikossa', won: 'KRAMPUS KAATUI', shot: 'Viimeinen annos. Kukaan ei ole selvinnyt' },
+    en: { n: 'Krampus', p: 'Krampus', ph: ['Collector of naughty riders', 'CHAINS UNLEASHED', 'THE BELLS TOLL FOR YOU'], heard: 'Chains rattled in the old pines', won: 'KRAMPUS IS DOWN', shot: 'The last dose. Nobody has survived' },
+    icon: svg('<path class="h" d="M74 34C50 34 34 22 32 2 44 16 60 18 78 20 86 12 114 12 122 20 140 18 156 16 168 2 166 22 150 34 126 34L140 42 130 48 122 64 108 68 100 74 92 68 78 64 70 48 60 42Z"/><path class="r" d="M94 66 106 66 103 74 97 74Z"/>' + eyes(-6)) },
+];

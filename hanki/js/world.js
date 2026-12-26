@@ -159,11 +159,34 @@ function bends() {
     if (z.type === 'mutka' || z.type === 'vuori') continue;
     if (z.type === 'gully') { for (let i = 0; i < 3; i++) { const d = z.d0 + z.L * (.2 + i * .2); features.push({ type: 'roller', x: cx(d + 6), d0: d, L: 15, H: 1.1, w: 9, end: d + 15, r: 10.5 }); } continue; }
     const d = Math.round(z.d0 + z.L * .47), x = Math.round(z.c0 + z.X * z.o), k = z.X * 1.5 / (z.L - 17) * (z.type === 'split' ? .8 : .45); cliff(x, d, z.w, z.H, 28, k); const cf = features[features.length - 1];
-    // ohitusreitillä on oma reili tai lumityynyjä
-    const s = Math.sign(z.X), a = Math.round(z.d0 + z.L * .3), L = 27, X = fx(cf, a) - s * (z.w / 2 + 7.5);
-    ramp(X, a - .3, .8, 2.6); rails.push({ kind: 'tube', x: X, d: a, raw: [...Array(25)].map((_, i) => { const u = i / 24; return [L * u, .75 + .5 * Math.sin(Math.PI * u), s * 2.2 * Math.sin(Math.PI * u) - s * 3 * u + k * L * u]; }), name: 'Ohituskaide', col: 0, half: .085, run: 20 });
+    // ohitusreili etsii paikan, josta pääsee jatkamaan: ei törmää rinteen reunaan, ylämäkeen eikä muihin paikkoihin
+    const s = Math.sign(z.X);
     if (z.type === 'split') for (let i = 0; i < 3; i++) { const e = z.d0 + z.L * (.34 + i * .16); pillow(fx(cf, e) + s * (z.w / 2 + 9 + (i % 2) * 3.5), e); };
+    bypass(z);
   }
+}
+// Reilin lopun jälkeinen linja: nouseeko lumi tai karkaako linja rinteen reunalle? Palauttaa haitan, 0 = puhdas.
+function runout(x, d, k, n = 30) {
+  let lo = 1e9, bad = 0; for (let a = 0; a <= n; a += 1.5) { const X = x + k * a, D = d + a; let h = macro(X, D); for (const f of features) if (f.type !== 'ramp') h += featH(f, X, D); lo = Math.min(lo, h); bad = Math.max(bad, h - lo, lat(X, D) - HALF + 4); }
+  return bad;
+}
+// Reili, jonka loppu osoittaisi ylämäkeen tai reunaan, peilataan tai siirretään sivuun ponnistuspaikkoineen
+function tidyRails() {
+  for (const r of rails) {
+    if (r.kick || r.crate) continue; const R = r.raw, [L, , oL] = R.at(-1), [a0, , o0] = R.at(-2), k0 = (oL - o0) / (L - a0), test = (dx, m) => runout(r.x + dx + m * oL, r.d + L, m * k0, 27); if (test(0, 1) < .45) continue;
+    let best = null, bs = test(0, 1) - .3; for (const m of [1, -1]) for (let dx = -7; dx <= 7; dx += .5) { const x = r.x + dx; if (rails.some(q => q !== r && Math.abs(q.x - x) < 5.5 && q.d < r.d + L + 26 && r.d < q.d + q.raw.at(-1)[0] + 26)) continue; if (Math.abs(x - cx(r.d)) > HALF - 3) continue; if (features.some(f => f.type !== 'ramp' && f.type !== 'lip' && f.d0 < r.d + L && f.end > r.d - 14 && Math.abs(f.x - x) < (f.w || 6) / 2 + 3)) continue; const q = Math.max(0, test(dx, m) - .1) + Math.abs(dx) * .03 + (m < 0 ? .05 : 0); if (q < bs) { bs = q; best = [dx, m]; } }
+    if (!best) continue; const [dx, m] = best, f = features.find(f => (f.type === 'ramp' || f.type === 'lip') && Math.abs(f.x - r.x) < .1 && f.lip <= r.d + .5 && f.lip > r.d - 14); r.x += dx; if (f) f.x += dx; if (m < 0) r.raw = R.map(([a, h, o]) => [a, h, -o]);
+  }
+}
+function bypass(z) {
+  let best = null, bs = 1e9; const L = 27; for (let d = z.d0 + 4; d < z.d0 + z.L + 46; d += 3) for (let o = -HALF + 5; o <= HALF - 5; o += 1.5) {
+    const X = u => cx(d + L * u) + o, x = X(0), k = (X(1) - X(.9)) / (L * .1); let q = Math.max(0, d - z.d0 - z.L) * .02 + Math.abs(o) * .01;
+    for (const f of features) if (d + L + 12 > f.d0 && d - 16 < f.end) for (let u = -.5; u <= 1.4; u += .1) if (Math.abs(X(u) - fx(f, d + L * u)) < (f.w || 6) / 2 + 3.5 && d + L * u > f.d0 - 2 && d + L * u < f.end + 2) { q += 9; break; }
+    for (const f of features) for (let a = -13; a < L + 4; a += 1.5) q += 4 * featH(f, X(a / L), d + a); for (const [, off, a, l, w] of MAP.tun || []) for (let u = -.3; u < 2; u += .1) { const D = d + L * u; if (D > a - 2 && D < a + l + 2 && Math.abs(Math.abs((u < 1 ? X(u) : X(1) + k * L * (u - 1)) - cx(a + l / 2) - off) - w / 2) < 2.4) { q += 9; break; } }
+    for (const r of rails) { const e = r.d + r.raw.at(-1)[0]; if (d < e + 24 && d + L + 26 > r.d && Math.abs(r.x - x) < 7) q += 9; } if (q >= bs) continue;
+    q += 3 * Math.max(0, runout(X(1), d + L, k) - .1); if (q < bs) { bs = q; best = [d, X]; } }
+  if (!best || bs > 2) return; const [d, X] = best, x = X(0); ramp(x, d - .3, .68, 2.6);
+  rails.push({ kind: 'tube', x, d, raw: [...Array(25)].map((_, i) => { const u = i / 24; return [L * u, .75 + .5 * Math.sin(Math.PI * u), X(u) - x]; }), name: 'Ohituskaide', col: 0, half: .085, run: 20 });
 }
 function pillow(x, d) { features.push({ type: 'roller', x, d0: d, L: 12, H: 1.15, w: 2.4, end: d + 12, r: 8.4 }); }
 
@@ -196,7 +219,7 @@ function clearings() {
   for (let j = 0; j < 1100; j++) { const c = cx(j), P = MAP.paths.flatMap((p, k) => j >= p[0][0] && j <= p.at(-1)[0] ? [pathX(k, j)] : []);
     for (let i = 0; i < GW; i++) { const x = c + i - GW / 2; let g = 9; for (const [px, w] of P) g = Math.min(g, Math.abs(x - px) - w);
       for (const f of features) { if (j < f.d0 - 20 || j > f.end + 20) continue; g = Math.min(g, f.type === 'kicker' ? hall(f.x, Math.max(4.6, f.w / 2 + 1.6), f.d0 - 8, f.end + 10, x, j) : hall(f.x, f.w / 2 + .7, f.d0 - 2, f.end + 2, x, j)); }
-      for (const r of rails) { const L = r.raw.at(-1)[0]; if (j < r.d - 40 || j > r.d + L + 40) continue; let o = 0; for (const q of r.raw) if (q[0] <= j - r.d) o = q[2]; g = Math.min(g, hall(r.x + o, 2, r.d - 20, r.d + L + 18, x, j)); }
+      for (const r of rails) { const L = r.raw.at(-1)[0]; if (j < r.d - 40 || j > r.d + L + 40) continue; let o = 0; for (const q of r.raw) if (q[0] <= j - r.d) o = q[2]; const q = r.raw.at(-2), a = Math.max(0, j - r.d - L); if (a) o += a * (r.raw.at(-1)[2] - q[2]) / (L - q[0]); g = Math.min(g, hall(r.x + o, 2 + .05 * Math.min(a, 36), r.d - 20, r.d + L + 36, x, j)); }
       for (const [d, o, r] of MAP.open || []) g = Math.min(g, Math.hypot(x - cx(d) - o, j - d) - r);
       if (j < 16 || j > LEN - 34) g = Math.min(g, -1); GL[j * GW + i] = g; } }
 }
@@ -278,7 +301,7 @@ export function loadMap(id) {
   let y = 0; for (let i = 0; i <= PN; i++) { prof[i] = y; y -= slopeAt(P0 + i + .5); } const o = prof[-P0]; for (let i = 0; i <= PN; i++) prof[i] -= o; lane(); { let e = 0; for (let d = 20; d < LEN; d++) e = Math.max(e, CX[d] + HW[d]); LIFTX = e + 17; }
   SEA = MAP.look.sea ? profile(LEN + 60) - 16 : -1e4;
   for (let j = 0; j < ND; j++) for (let i = 0; i < NX; i++) grid[j * NX + i] = macroRaw(X0 + i * GS, D0 + j * GS);
-  MAP.build({ kicker, rail, cannon, gapRail, long, roller, quarter, stairs, ledge, pillow, cx, mega, giga }); bends(); trimLandings(); tower(); binAll(); clearings(); lipSpeeds(); LODGE = { s: LIFTX > 0 ? -1 : 1, d: LEN + 24, w: 11, l: 15 }; LODGE.x = cx(LODGE.d) + LODGE.s * 21;
+  MAP.build({ kicker, rail, cannon, gapRail, long, roller, quarter, stairs, ledge, pillow, cx, mega, giga }); tidyRails(); tower(); bends(); trimLandings(); binAll(); clearings(); lipSpeeds(); LODGE = { s: LIFTX > 0 ? -1 : 1, d: LEN + 24, w: 11, l: 15 }; LODGE.x = cx(LODGE.d) + LODGE.s * 21;
   for (const r of rails) { // reilien pisteet maailmassa
     r.pts = r.raw.map(([a, h, o]) => ({ x: r.x + o, y: macro(r.x + o, r.d + a) + h, z: -(r.d + a) })); r.s = [0];
     for (let i = 1; i < r.pts.length; i++) { const a = r.pts[i - 1], b = r.pts[i]; r.s.push(r.s[i - 1] + Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z)); }

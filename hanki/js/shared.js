@@ -61,10 +61,10 @@ const lean = (p, o) => {
   return patch(new THREE.MeshLambertMaterial(P), r);
 };
 // taivaan tai huoneen hajavalo kahtena värinä: ylhäältä ja alhaalta
-export function ambient(renderer, env, k, light) {
+export function ambient(renderer, env, k, light, later) {
   const S = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 4); cam.position.z = 2; const mt = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }), gs = [1, -1].map((s, i) => { const g = new THREE.PlaneGeometry(1, 2).translate(i - .5, 0, 0), n = g.attributes.normal; for (let j = 0; j < 4; j++) n.setXYZ(j, 0, s, .02); S.add(new THREE.Mesh(g, mt)); return g; });
-  S.environment = env; S.environmentIntensity = k; const rt = new THREE.WebGLRenderTarget(2, 1, { type: THREE.HalfFloatType }), T = renderer.getRenderTarget(), tm = renderer.toneMapping, D = new Uint16Array(8); renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(rt); renderer.clear(); renderer.render(S, cam); renderer.readRenderTargetPixels(rt, 0, 0, 2, 1, D); renderer.setRenderTarget(T); renderer.toneMapping = tm;
-  const f = i => { const v = THREE.DataUtils.fromHalfFloat(D[i]); return isFinite(v) ? v * Math.PI : .5; }; light.color.setRGB(f(0), f(1), f(2)); light.groundColor.setRGB(f(4), f(5), f(6)); light.intensity = 1; rt.dispose(); mt.dispose(); gs.forEach(g => g.dispose());
+  S.environment = env; S.environmentIntensity = k; const rt = new THREE.WebGLRenderTarget(2, 1, { type: THREE.HalfFloatType }), T = renderer.getRenderTarget(), tm = renderer.toneMapping, D = new Uint16Array(8); renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(rt); renderer.clear(); renderer.render(S, cam); const wait = later && renderer.readRenderTargetPixelsAsync(rt, 0, 0, 2, 1, D); if (!later) renderer.readRenderTargetPixels(rt, 0, 0, 2, 1, D); renderer.setRenderTarget(T); renderer.toneMapping = tm;
+  const f = i => { const v = THREE.DataUtils.fromHalfFloat(D[i]); return isFinite(v) ? v * Math.PI : .5; }, set = () => { light.color.setRGB(f(0), f(1), f(2)); light.groundColor.setRGB(f(4), f(5), f(6)); light.intensity = 1; rt.dispose(); }; if (wait) { light.color.setRGB(.5, .5, .5); light.groundColor.setRGB(.4, .4, .4); light.intensity = 1; wait.then(set, () => rt.dispose()); } else set(); mt.dispose(); gs.forEach(g => g.dispose());
 }
 export const std = (p, o) => bare ? lean(p, o) : patch(new THREE.MeshStandardMaterial(p), o.key === 'st' && !o.fColor ? { ...o, fColor: FINE } : o.key === 'pl0' && !p.transparent ? { ...WEAR, ...o, key: 'pl0w' } : o);
 

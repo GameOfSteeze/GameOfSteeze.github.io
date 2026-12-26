@@ -121,7 +121,7 @@ export class Rider {
     v.add(n, -vn);
     const s1 = v.len(), kink = Math.abs(vn);
     if (s1 > .1 && kink < 3) v.scale(Math.min(s0 / s1, 1.02)); // sileä kaarre ei syö vauhtia
-    if (kink > 10) { this.crash('törmäys'); return; }
+    if (kink > 10 && !this.flow) { this.crash('törmäys'); return; }
     this.compV += clamp(-vn, -1, 2.5) * 1.1;
     this.latG = damp(this.latG, -this.yawRate * sp / 9.81, 10, dt);
     if (Math.abs(this.pos.x) > 205 || this.d < -30) { v.x *= .9; this.yaw += wrapPi(-this.yaw + (this.pos.x > 0 ? .7 : -.7)) * dt * 2; }
@@ -141,7 +141,8 @@ export class Rider {
   // hyppyri, jonka vauhtimäessä ollaan ja jota kohti lasketaan
   runIn() { if (this.deck) return this.deck; const d = this.d, x = this.pos.x; for (const f of W.features) if (f.type === 'kicker' && d > f.d0 - (f.run || 26) && d < f.lip && Math.abs(x + this.vel.x / Math.max(3, -this.vel.z) * (f.lip - d) - f.x) < f.w / 2 + .6) return f; return null; }
   pop() {
-    this.perfect = this.load > .6 && this.atLip(); const p = (SPD.pop + SPD.popL * this.load) * TUNE.pop * (this.perfect ? 1.08 : 1); const ld = this.load;
+    this.perfect = this.load > .6 && this.atLip(); const p = (SPD.pop + SPD.popL * this.load) * TUNE.pop * (this.perfect ? 1.08 : 1); const ld = this.load; if (this.hop > 0) this.vel.add(this.n, 3.4 * (.7 + .3 * ld));      // pomotaistelussa puomin lähellä ponnistus kantaa korkeammalle
+   
     this.vel.add(this.n, p); this.compV -= 3; this.events.push({ t: 'pop', p: ld });
     this.takeoff(ld);
   }
@@ -336,6 +337,7 @@ export class Rider {
   // Este ei pysäytä eikä kaada: vauhti kääntyy pinnan suuntaan, suorassa osumassa alamäen puolelle
   obstacle() {
     const g = this.mode === 'ground', c = W.pushOut(this.pos.x, this.pos.y, -this.pos.z) || (g ? W.railSide(this.pos.x, this.pos.y, -this.pos.z) : null); if (!c) return false;
+    if (this.flow && this.smash?.(c.o)) return false;     // vedon aikana este räjähtää, ja vauhti jatkuu läpi
     const v = this.vel, nx = c.nx, nz = -c.nd, mx = c.x - this.pos.x, mz = -c.d - this.pos.z; this.pos.x += mx; this.pos.z += mz; if (!g) { this.com.x += mx; this.com.z += mz; }
     const vn = -(v.x * nx + v.z * nz); if (vn <= 0) return false; const sp = Math.hypot(v.x, v.z), a0 = Math.atan2(-v.x, -v.z), k = vn / sp; let tx = v.x + nx * vn, tz = v.z + nz * vn, tl = Math.hypot(tx, tz);
     if (sp < 1.2) { v.x = tx; v.z = tz; return false; }
