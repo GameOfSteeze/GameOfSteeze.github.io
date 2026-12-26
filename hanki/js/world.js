@@ -219,6 +219,7 @@ export function railAt(r, s, out) {
 export const obstacles = [];     // {x, d, r, h} puut, kivet ja pylväät törmäyksiä varten
 const obBins = new Map();
 export function addObstacle(o) { if (o.hw) o.r = Math.hypot(o.hw, o.hl); obstacles.push(o); const p = k => (obBins.get(k) || obBins.set(k, []).get(k)).push(o); if (o.r > 9) for (let k = Math.floor((o.d - o.r) / 10); k <= Math.floor((o.d + o.r) / 10); k++) p(k); else p(Math.floor(o.d / 10)); }
+export function dropObstacle(o) { const i = obstacles.indexOf(o); if (i >= 0) obstacles.splice(i, 1); for (const b of obBins.values()) { const k = b.indexOf(o); if (k >= 0) b.splice(k, 1); } }
 // Törmäys: palauttaa pinnan suunnan ja kohdan, johon kulkija siirtyy. Laatikoilla (hw, hl, ry) on oikeat seinät ja kulmat.
 const PO = {}; export function pushOut(x, y, d, rad = .25) {
   const k = Math.floor(d / 10); for (let i = k - 1; i <= k + 1; i++) { const b = obBins.get(i); if (b) for (const o of b) { const dx = x - o.x, dd = d - o.d, r = o.r + rad, L2 = dx * dx + dd * dd; if (L2 >= r * r || y >= o.y + o.h) continue; PO.o = o;
