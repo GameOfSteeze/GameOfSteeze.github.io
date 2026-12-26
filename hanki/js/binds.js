@@ -1,6 +1,6 @@
 // Nappien vaihto: näppäin käännetään pelin omaksi napiksi ennen kuin kukaan muu ehtii lukea sen.
 // Koko muu peli puhuu oletusnapeista (KeyW, Space...), joten vaihto tarvitsee tehdä vain täällä.
-const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('hanki.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('hanki.' + k, JSON.stringify(v)); } catch { /* ei tallennusta */ } } };
+const mem = new Map(), store = { get(k, d) { if (mem.has(k)) return mem.get(k) ?? d; try { return JSON.parse(localStorage.getItem('hanki.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('hanki.' + k, JSON.stringify(v)); mem.delete(k); } catch { mem.set(k, v); } } };
 export const ACTIONS = [
   ['ride', ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'Space', 'ShiftLeft']], ['grabs', ['KeyQ', 'KeyE', 'KeyR', 'KeyC', 'KeyY', 'KeyZ']],
   ['acts', ['KeyK', 'KeyJ', 'KeyH', 'KeyG', 'KeyM', 'KeyT', 'KeyV', 'KeyF', 'KeyI']], ['view', ['KeyO', 'KeyU', 'KeyB', 'KeyL', 'KeyX', 'KeyN', 'KeyP']],
