@@ -1,4 +1,4 @@
-// Laajis-logot tekstuureina. Kuvat ladataan ennen rinteen rakentamista.
+// Loojis-logot tekstuureina. Kuvat ladataan ennen rinteen rakentamista.
 import * as THREE from 'three';
 import { a, b } from './logodata.js';
 const T = {};

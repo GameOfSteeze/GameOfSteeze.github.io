@@ -26,7 +26,7 @@ import { clamp, lerp, damp, smooth, wrapPi } from './util.js';
 
 const params = new URLSearchParams(self.location?.search || '');
 const touch = matchMedia('(pointer: coarse)').matches;
-const Qs = { low: { low: true, cull: 230, shadow: 1024, shadowR: 38, msaa: 0, trees: 160, treeR: 50, lod0: 26, lod1: 150, body: .021, px: .8, snow: 1500, spray: 500 }, mid: { cull: 380, shadow: 2048, shadowR: 55, msaa: 4, trees: 340, treeR: 75, lod0: 60, lod1: 230, body: .0155, px: 1, snow: 5200, spray: 1200 }, high: { cull: 800, shadow: 4096, shadowR: 80, msaa: 4, trees: 900, treeR: 130, lod0: 95, lod1: 340, body: .0135, px: 1.5, snow: 9000, spray: 2000 } };
+const Qs = { low: { low: true, cull: 230, shadow: 1024, shadowR: 38, msaa: 0, trees: 160, treeR: 50, lod0: 26, lod1: 150, body: .021, px: .8, snow: 1500, spray: 500 }, mid: { cull: 380, shadow: 2048, shadowR: 55, msaa: 4, trees: 340, treeR: 75, lod0: 60, lod1: 230, body: .0135, px: 1, snow: 5200, spray: 1200 }, high: { cull: 800, shadow: 4096, shadowR: 80, msaa: 4, trees: 900, treeR: 130, lod0: 95, lod1: 340, body: .0115, px: 1.5, snow: 9000, spray: 2000 } };
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('hanki.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('hanki.' + k, JSON.stringify(v)); } catch { /* ei tallennusta */ } } };
 const opt = Object.assign({ q: touch ? 'low' : 'mid', time: 'aamu', lang: 'fi', mute: false, bots: touch ? 0 : 2, rot: 1, look: { jacket: 6, pants: 5, ski: 4, head: 4, fit: 1 }, assist: 1 }, store.get('opt', {}));
 if (params.get('q')) opt.q = params.get('q'); if (params.get('t')) opt.time = params.get('t'); if (params.get('map')) opt.map = params.get('map');

@@ -33,7 +33,7 @@ function range(x, d, oct, h, k) {
 }
 
 export const MAPS = [
-  { id: 'kaira', tun: [['hirsi', -9, 406, 18, 8, 'HIRSIKÄMPPÄ'], ['linna', 3, 717, 23, 8.5, 'LUMILINNA']], cut: [[945, 1040]], bends: [[84, 88, 30, 'split', .4, 12, 5], [329, 86, -34, 'drop', .1, 15, 5.5], [587, 88, 34, 'split', .5, 13, 6.5], [790, 86, -32, 'gully']], name: 'Eturin Snowpark', fi: 'Isoimmat hyppyrit, hyppyrimäki ja tykkylumi', en: 'Biggest jumps, the ski jump and frosted trees', time: 'aamu', len: 1480,
+  { id: 'kaira', tun: [['hirsi', -9, 406, 18, 8, 'HIRSIKÄMPPÄ'], ['linna', 3, 717, 23, 8.5, 'LUMILINNA']], cut: [[945, 1040]], bends: [[84, 88, 30, 'split', .4, 12, 5], [329, 86, -34, 'drop', .1, 15, 5.5], [587, 88, 34, 'split', .5, 13, 6.5], [790, 86, -32, 'gully']], name: 'Loojis Park', fi: 'Isoimmat hyppyrit, hyppyrimäki ja tykkylumi', en: 'Biggest jumps, the ski jump and frosted trees', time: 'aamu', len: 1480,
     sl: [[-400, .02], [-12, 0], [0, .1], [14, .3], [70, .25], [180, .235], [330, .25], [380, .2], [560, .245], [700, .22], [800, .27], [900, .24], [1000, .22], [1200, .26], [1380, .22], [1440, .08], [1500, .03], [1580, .16], [3600, .14], [4400, .0], [20000, 0]],
     look: { trees: 1, crown: 46, birch: 1, rocks: 1, cross: [[360, 1], [655, -1]], lift: 1, hut: 1, rock: ['#1d1f24', '#565a60'] },
     land: (x, d, o, h) => range(x, d, o, h, { bank: 1, side: .1, cliff: 26, wide: 150, grow: .42, band: 900, sc: 1150, base: 90, amp: 640, pw: 1.25 }),
@@ -48,14 +48,14 @@ export const MAPS = [
       gapRail('tube', 22, 536, 1.6, 11, 7, 46, 2.2, 2.4, 'Siirtokisko', 0);
       kicker(-9, 632, 17, 27, 'Iso Jussi', 14, 'pudotus'); kicker(15, 640, 9.5, 21, 'Sivuhyppyri', 11, 'hip');
       rail('tube', -20, 742, udf(13, .5, 1.2), 'Plaza A', 1); rail('box', -10, 746, [[0, .5, 0], [5, .45, 0], [12, 1.3, 0]], 'Plaza B', 0); rail('tube', 0, 742, arc(12, .5, 1.3), 'Plaza C', 2); rail('tube', 10, 748, bend(12, .55, 2.2), 'Plaza D', 1); rail('box', 20, 744, whip(13, .55, -1.1), 'Plaza E', 2);
-      cannon(21, 830, 22, 6.4, 3, 'Iso tykki', 0, [4.6, 20, 46]); kicker(0, 872, 24, 30, 'Eturin XL', 17, 'iso'); quarter(-27, 960, 80, 5.6, -1);
+      cannon(21, 830, 22, 6.4, 3, 'Iso tykki', 0, [4.6, 20, 46]); kicker(0, 872, 24, 30, 'Loojis XL', 17, 'iso'); quarter(-27, 960, 80, 5.6, -1);
       gapRail('box', 6, 1002, 2.6, 14, 10, 56, 3, 3.2, 'Taivaskisko', 2);
       kicker(-8, 1088, 14, 25, 'Tupla ykkönen', 12, 'kaksois'); rail('tube', 14, 1076, sweep(21, .5, -1.9), 'Pitkä teräs', 0);
       kicker(-8, 1202, 16, 26, 'Tupla kakkonen', 12, 'kuilu'); rail('box', 14, 1168, [[0, .5, 0], [6, .5, 0], [12, 1.4, 0], [18, 1.2, 0]], 'Kinkkiboksi', 1);
       kicker(-2, 1318, 19, 28, 'Loppuhyppyri', 16, 'iso'); rail('tube', 21, 1280, arc(12, .5, 1.2), 'Viimeinen kaari', 2); cannon(21, 1345, 18, 5, 2.6, 'Loppuputki', 1, [3.2, 15, 34]);
     } },
 
-  { id: 'neulat', tun: [['jaa', 12, 698, 24, 8.5, 'JÄÄRAILO'], ['lato', -8, 617, 18, 8, 'HEINÄLATO']], cut: [[921, 1050]], bends: [[90, 86, -30, 'gully'], [305, 90, 36, 'split', .45, 12, 6], [510, 90, -36, 'gully'], [762, 88, 32, 'drop', .1, 16, 7]], name: 'Auriksen Ränni', fi: 'Kapea ränni jäätikön ja hirsikylän läpi', en: 'A narrow gully through glacier and village', time: 'paiva', len: 1480,
+  { id: 'neulat', tun: [['jaa', 12, 698, 24, 8.5, 'JÄÄRAILO'], ['lato', -8, 617, 18, 8, 'HEINÄLATO']], cut: [[921, 1050]], bends: [[90, 86, -30, 'gully'], [305, 90, 36, 'split', .45, 12, 6], [510, 90, -36, 'gully'], [762, 88, 32, 'drop', .1, 16, 7]], name: 'Jääränni', fi: 'Kapea ränni jäätikön ja hirsikylän läpi', en: 'A narrow gully through glacier and village', time: 'paiva', len: 1480,
     sl: [[-400, .02], [-12, 0], [0, .1], [14, .32], [120, .27], [300, .25], [440, .22], [620, .27], [860, .24], [960, .27], [1120, .24], [1300, .26], ...END(1480)],
     look: { trees: .16, crown: 0, birch: 0, rocks: 1.5, lift: 1, hut: 0, cross: [[383, 1], [768, -1]], ice: 1, village: 1, rock: ['#1f222a', '#5e646e'] },
     land: (x, d, o, h) => range(x, d, o, h, { bank: 1.2, side: .16, cliff: 34, wide: 105, grow: .22, band: 640, sc: 830, base: 60, amp: 1080, pw: 1.7, needle: 520 }),
@@ -73,7 +73,7 @@ export const MAPS = [
       kicker(2, 1334, 18, 28, 'Laaksohyppy', 16, 'iso'); cannon(23, 1296, 18, 5, 2.6, 'Laaksotykki', 1, [3.2, 15, 34]); rail('tube', -22, 1290, udf(20, .5, 1.2), 'Kotiinpaluu', 2);
     } },
 
-  { id: 'betoni', tun: [['halli', -4, 444, 16, 8, 'VERSTAS'], ['alikulku', -10, 546, 12, 9, 'ALIKULKU']], cut: [], bends: [[145, 84, 24, 'split', .5, 11, 4], [388, 86, -28, 'drop', .1, 14, 4.5], [625, 84, 26, 'gully'], [731, 84, -24, 'split', .5, 12, 4.5]], name: 'Takarinne', fi: 'Yöllinen kaupunki, portaat, kontit ja katuvalot', en: 'Night city, stair sets, containers, street lights', time: 'yo', len: 1200,
+  { id: 'betoni', tun: [['halli', -4, 444, 16, 8, 'VERSTAS'], ['alikulku', -10, 546, 12, 9, 'ALIKULKU']], cut: [], bends: [[145, 84, 24, 'split', .5, 11, 4], [388, 86, -28, 'drop', .1, 14, 4.5], [625, 84, 26, 'gully'], [731, 84, -24, 'split', .5, 12, 4.5]], name: 'Takapiha', fi: 'Yöllinen kaupunki, portaat, kontit ja katuvalot', en: 'Night city, stair sets, containers, street lights', time: 'yo', len: 1200,
     sl: [[-400, .02], [-12, 0], [0, .12], [14, .3], [90, .25], [300, .235], [520, .25], [760, .24], [980, .25], ...END(1200)],
     look: { trees: 0, crown: 0, birch: .5, rocks: 0, lift: 0, hut: 0, city: 1, rock: ['#26282c', '#5d6066'] },
     land: (x, d, o, h) => range(x, d, o, h, { bank: .25, side: 0, cliff: 0, wide: 460, grow: .1, band: 1100, sc: 1700, base: 10, amp: 330, pw: 1.4 }),
@@ -91,7 +91,7 @@ export const MAPS = [
       gapRail('box', 14, 1022, 2.6, 14, 10, 54, 3, 3.2, 'Katonharja', 0); kicker(-10, 1040, 15, 26, 'Viimeinen kortteli', 13, 'kaksois');
     } },
 
-  { id: 'kirsikka', tun: [['temppeli', 13, 632, 22, 8, 'TEMPPELISALI'], ['luola', 13, 1010, 22, 8.5, 'LOHIKÄÄRMEEN LUOLA']], cut: [], bends: [[107, 86, -30, 'drop', .1, 15, 5], [430, 88, 34, 'split', .45, 13, 6], [699, 88, -34, 'gully'], [806, 86, 28, 'split', .5, 14, 6]], name: 'Auriksen Snowpark', fi: 'Puuteria, lumihirviöitä, punaisia portteja ja kirsikkapuita', en: 'Powder, snow monsters, red gates, cherry trees', time: 'aamu', len: 1320,
+  { id: 'kirsikka', tun: [['temppeli', 13, 632, 22, 8, 'TEMPPELISALI'], ['luola', 13, 1010, 22, 8.5, 'LOHIKÄÄRMEEN LUOLA']], cut: [], bends: [[107, 86, -30, 'drop', .1, 15, 5], [430, 88, 34, 'split', .45, 13, 6], [699, 88, -34, 'gully'], [806, 86, 28, 'split', .5, 14, 6]], name: 'Kirsikkapuisto', fi: 'Puuteria, lumihirviöitä, punaisia portteja ja kirsikkapuita', en: 'Powder, snow monsters, red gates, cherry trees', time: 'aamu', len: 1320,
     sl: [[-400, .02], [-12, 0], [0, .1], [14, .3], [120, .24], [320, .26], [520, .23], [700, .26], [900, .24], [1100, .25], ...END(1320)],
     look: { trees: .3, crown: 170, birch: 1.3, rocks: .35, lift: 1, hut: 0, cross: [[343, -1], [815, 1]], japan: 1, rock: ['#211d1d', '#594e4a'] },
     land: (x, d, o, h) => {
@@ -112,7 +112,7 @@ export const MAPS = [
       kicker(-4, 1156, 18, 28, 'Kirsikankukka', 15, 'pudotus');
     } },
 
-  { id: 'vuono', tun: [['luola', 1, 690, 24, 8.5, 'MERIROSVOLUOLA'], ['vene', -11, 878, 18, 8, 'VENEVAJA']], cut: [[539, 630]], bends: [[99, 86, 30, 'drop', .1, 15, 6], [320, 90, -36, 'split', .45, 13, 7.5], [538, 92, 36, 'drop', .1, 18, 9], [843, 88, -30, 'split', .5, 14, 7]], name: 'Wild West', fi: 'Meren yllä: majakka, kalliot ja jättihyppyrit', en: 'Above the sea: lighthouse, cliffs, giant jumps', time: 'ilta', len: 1480,
+  { id: 'vuono', tun: [['luola', 1, 690, 24, 8.5, 'MERIROSVOLUOLA'], ['vene', -11, 878, 18, 8, 'VENEVAJA']], cut: [[539, 630]], bends: [[99, 86, 30, 'drop', .1, 15, 6], [320, 90, -36, 'split', .45, 13, 7.5], [538, 92, 36, 'drop', .1, 18, 9], [843, 88, -30, 'split', .5, 14, 7]], name: 'Majakkaranta', fi: 'Meren yllä: majakka, kalliot ja jättihyppyrit', en: 'Above the sea: lighthouse, cliffs, giant jumps', time: 'ilta', len: 1480,
     sl: [[-400, .02], [-12, 0], [0, .12], [14, .34], [120, .29], [300, .26], [480, .28], [760, .26], [900, .29], [1080, .26], [1280, .28], ...END(1480)],
     look: { wood: .3, trees: .75, crown: 0, birch: .4, rocks: 1.3, lift: 0, hut: 1, cross: [[412, 1], [860, -1]], sea: 1, rock: ['#141619', '#41444a'] },
     land: (x, d, o, h, sea) => {
@@ -134,7 +134,7 @@ export const MAPS = [
       quarter(-27, 1050, 80, 5.6, -1); cable(7, 1066, 60, 10, 'Lossivaijeri'); kicker(-7, 1130, 15, 25, 'Hylky', 13, 'tyrkky');
       kicker(-2, 1290, 24, 30, 'Mereen', 17, 'iso'); cannon(22, 1250, 18, 5, 2.6, 'Laivatykki', 2, [3.2, 15, 34]);
     } },
-  { id: 'mini', plain: 1, cut: [], bends: [], name: 'Lumimaan Miniparkki', fi: 'Suora perusparkki: reilit vierekkäin, kumpuja ja hyppyreitä', en: 'Straight basic park: rails side by side, rollers and jumps', time: 'paiva', len: 690,
+  { id: 'mini', plain: 1, cut: [], bends: [], name: 'Miniparkki', fi: 'Suora perusparkki: reilit vierekkäin, kumpuja ja hyppyreitä', en: 'Straight basic park: rails side by side, rollers and jumps', time: 'paiva', len: 690,
     sl: [[-400, .02], [-12, 0], [0, .1], [12, .3], [60, .24], [200, .23], [400, .235], [600, .23], ...END(690)],
     look: { wood: 1.3, trees: 1, crown: 0, birch: 1.6, rocks: .25, lift: 1, hut: 1, rock: ['#25272b', '#5d6066'] },
     land: (x, d, o, h) => range(x, d, Math.min(o, 6), h, { bank: .8, side: .05, cliff: 0, wide: 260, grow: .1, band: 1500, sc: 2100, base: 14, amp: 190, pw: 1 }),
@@ -152,7 +152,7 @@ export const MAPS = [
     } },
 
   // Metsä: polut [matka, sivupaikka, puolileveys] kulkevat puiden seassa, muu alue on täynnä puita (world.js grow)
-  { id: 'metsa', plain: 1, hw: 22, cut: [], bends: [], wind: [[164, 66, 14], [310, 66, -17], [610, 66, 16], [760, 62, -13]], name: 'Killeri', fi: 'Tiivis metsä: polkuja, pujottelua, puureilejä ja hyppyjä puiden välistä', en: 'Tight forest: trails, slalom, wooden rails and jumps between trees', time: 'aamu', len: 940,
+  { id: 'metsa', plain: 1, hw: 22, cut: [], bends: [], wind: [[164, 66, 14], [310, 66, -17], [610, 66, 16], [760, 62, -13]], name: 'Kelohonka', fi: 'Tiivis metsä: polkuja, pujottelua, puureilejä ja hyppyjä puiden välistä', en: 'Tight forest: trails, slalom, wooden rails and jumps between trees', time: 'aamu', len: 940,
     sl: [[-400, .02], [-12, 0], [0, .1], [12, .3], [60, .24], [160, .215], [240, .24], [310, .21], [390, .24], [460, .205], [540, .24], [610, .21], [690, .245], [760, .215], [840, .235], ...END(940)],
     look: { wood: 1.6, trees: 1, crown: 0, birch: 1, rocks: .5, lift: 1, hut: 1, forest: 1, rock: ['#25272b', '#5d6066'] },
     open: [[180, 23, 5.5], [487, -20, 4]],
@@ -164,7 +164,7 @@ export const MAPS = [
     land: (x, d, o, h) => range(x, d, Math.min(o, 6), h, { bank: .9, side: .09, cliff: 0, wide: 230, grow: .16, band: 1400, sc: 1900, base: 20, amp: 260, pw: 1 }),
     build({ kicker, rail, cannon, roller, ledge, pillow, cx }) {
       const X = (o, d) => cx(d) + o, K = (o, d, ...a) => kicker(X(o, d), d, ...a), T = (k, o, d, ...a) => rail(k, X(o, d), d, ...a);
-      K(0, 92, 12, 22, 'Kantohyppy', 8, 'kuilu'); K(-3, 240, 14, 23, 'Puunväli', 8.5, 'iso'); K(3, 388, 15, 24, 'Purohyppy', 8, 'kuilu'); K(0, 540, 17, 25, 'Latvus', 9, 'iso'); K(-3, 690, 17, 24, 'Kelopudotus', 9, 'pudotus'); K(0, 826, 18, 26, 'Killerin XL', 9.5, 'iso');
+      K(0, 92, 12, 22, 'Kantohyppy', 8, 'kuilu'); K(-3, 240, 14, 23, 'Puunväli', 8.5, 'iso'); K(3, 388, 15, 24, 'Purohyppy', 8, 'kuilu'); K(0, 540, 17, 25, 'Latvus', 9, 'iso'); K(-3, 690, 17, 24, 'Kelopudotus', 9, 'pudotus'); K(0, 826, 18, 26, 'Kelohongan XL', 9.5, 'iso');
       T('tube', 13, 78, line(11, .5, .6), 'Kaatunut honka', 0); T('box', 13, 122, whip(8, .5, .6), 'Pitkospuut', 0);
       K(-13, 84, 6, 18, 'Mättäänreuna', 8, 'tyrkky'); T('tube', -13, 134, arc(7, .45, .9), 'Kaariranka', 0);
       ledge(X(11, 236), 236, 26, 1.7, 'Tukkisilta', 0); T('tube', 11, 280, line(8, .5, .55), 'Riuku', 0);

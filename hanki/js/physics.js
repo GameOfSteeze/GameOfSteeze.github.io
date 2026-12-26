@@ -19,7 +19,7 @@ export function qBasis(f, u) { // eteenpäin = -z
   return qNorm(q);
 }
 export const SPD = { cruise: .0088, tuck: .0046, pop: .8, popL: 2.5, spin: 5 };      // ilmanvastus rajaa vauhdin: vapaalla noin 45 km/h, kyykyssä noin 60 km/h
-export const RUSH = { top: 24 };      // W-tuplapainallus: huippu noin 86 km/h, vauhti säilyy nokalle asti
+export const RUSH = { top: 22 };      // W-tuplapainallus: huippu noin 86 km/h, vauhti säilyy nokalle asti
 export const TUNE = { rot: 1, spin: 1, flip: 1, pop: 1, grip: 1, assist: 1, gravity: 1 };
 
 export class Rider {
@@ -97,7 +97,7 @@ export class Rider {
     if (sp > .05) v.add(v, -Math.min(drag * dt / sp, 1));
     if (iy > .2 && !inp.pop && this.brake < .1) v.add(h, dir * inp.y * (5.5 * (1 - smooth(11, 20, sp)) + 13 * (1 - smooth(4, 12, sp))) * dt);     // luisteluaskel ja sauvatyöntö, hiipuu vauhdin kasvaessa
     if (this.rush && this.brake < .1) v.add(h, dir * this.rush * 15 * (1 - smooth(RUSH.top - 5, RUSH.top, sp)) * dt);
-    if (!bu && this.brake < .1 && dir * vf > 6) { const f = this.runIn(); if (f && sp < f.v0) v.add(h, dir * clamp((f.v0 - sp) * 5, 0, 11) * dt); }
+    if (!bu && this.brake < .1 && dir * vf > 6) { const f = this.runIn(); if (f && sp < f.v0) v.add(h, dir * clamp((f.v0 - sp) * 5, 0, 11) * dt); else if (f && sp > f.v0 + 1) v.add(v, -(sp - f.v0 - 1) * 1.1 * dt / sp); }     // ylivauhti tasaantuu ennen huulta, ettei lento veny yli alastulon
     if (iy > .2 || bu) { /* potku yllä */ } else if (!inp.pop && this.brake < .05 && sp < 12 && h.y * dir < -.06) v.add(h, dir * 4.5 * (1 - smooth(6, 12, sp)) * dt);      // alamäkeen lähtö irtoaa ilman potkujakin
     if (bu) { if (v.y > 0 && sp > 6 && W.onFeature(this.pos.x, this.d) > .05) v.add(v, g * v.y / sp * .97 * dt / sp); } else if (h.y * dir > 0 && sp > 6 && W.onFeature(this.pos.x, this.d) > .05) v.add(h, dir * g * h.y * .97 * dt);      // hyppyrin nokka ei syö vauhtia kohtuuttomasti
     if (sp < .5 && !inp.y && h.y > -.06) v.scale(1 - dt * 2);
@@ -280,7 +280,7 @@ export class Rider {
     const { r, p } = c, v = this.vel, vt = v.x * p.tx + v.y * p.ty + v.z * p.tz; if (vt < 1.5 || vt < v.len() * .6) return false;
     const was = this.mode === 'air';
     this.railUp = was && this.fromRail?.name === r.name; this.mode = 'rail'; this.rail = r; this.railS = Math.max(0, c.s); this.railV = vt; this.railOff = -c.off; this.railDist = 0; this.railT = 0; this.railSpin = 0;
-    const swing = was && this.goalA && Math.abs(this.goalA - this.spinA) < 2.8 ? this.goalA - this.spinA : 0, tyaw = Math.atan2(-p.tx, -p.tz); this.railYaw = wrapPi((was ? Math.atan2(-this.fwd.x, -this.fwd.z) : this.yaw) - tyaw); this.railYawR = was && !this.fromRail ? clamp(this.spinR * .25, -2.5, 2.5) : 0; this.railTgt = Math.round((this.railYaw + this.railYawR * .12) / (Math.PI / 2)) * Math.PI / 2; this.railKey = Math.abs(this.steer) > .3 ? Math.sign(this.steer) : 0; this.railLock = was;
+    const swing = was && this.goalA && Math.abs(this.goalA - this.spinA) < 2.8 ? this.goalA - this.spinA : 0, tyaw = Math.atan2(-p.tx, -p.tz); this.railYaw = wrapPi((was ? Math.atan2(-this.fwd.x, -this.fwd.z) : this.yaw) - tyaw); this.railYawR = was && !this.fromRail ? clamp(this.spinR * .25, -2.5, 2.5) : 0; this.railTgt = Math.round((this.railYaw + this.railYawR * .12) / (Math.PI / 2)) * Math.PI / 2; this.railKey = Math.abs(this.steer) > .3 ? Math.sign(this.steer) : 0; this.railLock = was && r.kind !== 'box';
     if (swing) this.railTgt = Math.round((this.railYaw + swing) / (Math.PI / 2)) * Math.PI / 2;      // kesken jäänyt 270 viedään loppuun reilin päällä
     this.railStep = Math.PI / 2; if (r.kind === 'tube') { // kapealla putkella liu'utaan aina poikittain: suksi ei pysy suorassa
       this.railStep = Math.PI; if (Math.abs(Math.cos(this.railTgt)) > .5) { const s = Math.sign(this.railYawR * 2 + this.railYaw - this.steer) || 1; this.railTgt += s * Math.PI / 2; this.railSpin = -s * Math.PI / 2; }

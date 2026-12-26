@@ -49,7 +49,7 @@ export const GOALS = [
   { id: 'g9', fi: 'Laskeudu tuplacork', en: 'Land a double cork', f: a => a.kind === 'air' && a.fl >= 2 && a.rot >= 360 },
   { id: 'g10', fi: 'Cork tykkireililtä', en: 'Cork off a cannon rail', f: a => a.kind === 'air' && a.fl >= 1 && a.rot >= 180 && a.kick },
   { id: 'g11', fi: 'Slaidaa Taivaskisko loppuun', en: 'Ride the Sky rail to the end', f: a => a.kind === 'rail' && a.name === 'Taivaskisko' && a.fullRail },
-  { id: 'g6', fi: 'Tuplavoltti Eturin XL:stä', en: 'Double flip off Eturin XL', f: a => a.kind === 'air' && a.fl >= 2 && a.spot === 'Eturin XL' },
+  { id: 'g6', fi: 'Tuplavoltti Loojis XL:stä', en: 'Double flip off Loojis XL', f: a => a.kind === 'air' && a.fl >= 2 && a.spot === 'Loojis XL' },
   { id: 'g12', fi: 'Laskeudu joka mapin isoin hyppyri', en: 'Land the biggest jump on every map', f: a => a.kind === 'xl' && a.n >= 7 },
   { id: 'g13', fi: 'Tee Nose tai Tail Butter 360', en: 'Do a Nose or Tail Butter 360', f: a => (a.kind === 'butter' || a.butter) && a.rot >= 360 },
   { id: 'g7', fi: 'Kolme reiliä samaan linjaan', en: 'Three rails in one line', f: a => a.kind === 'rail' && a.rails >= 3 },

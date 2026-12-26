@@ -1,6 +1,6 @@
 // Laskijan malli: vartalo ja vaatteet muotoillaan etäisyyskentistä, verkotetaan ja sidotaan luihin.
 import * as THREE from 'three';
-import { clamp, smooth, noise, rng } from './util.js';
+import { clamp, lerp, smooth, noise, rng } from './util.js';
 import { std, canvasTex, U } from './shared.js';
 
 const S = (y, x = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -51,29 +51,45 @@ function skin(g, bones, pw = 5) {
 }
 const R = REST;
 // Takit: 0 kuoritakki, 1 pitkä huppari, 2 untuvatakki. Housut: 0 kapea, 1 baggy, 2 superbaggy
-const HEM = [.77, .66, .75], PW = [[.094, .079, .1], [.112, .108, .132], [.128, .134, .165]];
-const jacketF = t => (x, y, z) => { const w = t === 1 ? .016 : t === 2 ? .026 : 0; return shell(x, y, z, t) - w * smooth(1.52, 1.36, y) - (t === 2 ? .014 * Math.abs(Math.sin((Math.abs(x) > .22 ? (Math.abs(x) - .185) * .707 - (y - 1.405) * .707 : y) * Math.PI / .085)) * smooth(1.5, 1.42, y) : 0); };
+const HEM = [.905, .885, .9], PW = [[.086, .074, .088], [.095, .1, .116], [.103, .116, .136]];
+const crease = v => .5 - Math.abs(Math.sin(v));      // terävä laskos: pyöreä harja, kapea pohja
+const jacketF = t => (x, y, z) => shell(x, y, z, t);
 function shell(x, y, z, t) {
-  const ax = Math.abs(x), zz = z * 1.38;
-  let d = cone(x, y, zz, S(.76), S(1.1), .222, .205); d = smin(d, cone(x, y, zz, S(1.1), S(1.3), .205, .187), .06); d = smin(d, cone(ax, y, z * 1.05, S(1.385), R.sh, .1, .086), .09);      // suora, reilu runko ja pudotettu olkapää
-  d = smin(d, Math.max(cone(ax, y, z, R.hip, R.kn, t === 1 ? .16 : .155, t === 1 ? .182 : .172), y - 1.0), .06);                    // helma peittää reiden myös kyykyssä
-  let a = cone(ax, y, z, R.sh, R.el, .088, .083); a = smin(a, cone(ax, y, z, R.el, R.wr, .084, .066), .05);
-  const along = (ax - .185) * .707 - (y - 1.405) * .707;           // matka hihaa pitkin
-  a += .0075 * Math.sin(along * 46 + 3 * noise(x * 14, z * 14 + y * 6)) * smooth(.05, .2, along) + .003 * noise(x * 30, y * 30 + z * 22);
-  a += .02 * smooth(.455, .5, along); a = Math.max(a, along - .505); d = smin(d, a, .04);
-  d = smin(d, ell(x, y - 1.455, z - .125, .135, .085, .09), .06);                       // huppu
-  d = smin(d, cone(x, y, z, S(1.46, 0, .012), S(1.515, 0, 0), .1, .088), .04);          // kaulus
-  d += .011 * noise(x * 8 + 3, y * 10 + z * 7) + .006 * noise(x * 19, y * 23 + z * 17) + .0065 * Math.sin(y * 44 + x * 9 + 5 * noise(x * 6, z * 6)) * smooth(1.2, .95, y);      // laskokset
-  if (t === 1) d = smin(d, cone(x, y, zz, S(.6), S(1.0), .245, .222), .07);
-  return Math.max(d, HEM[t] - .05 * smooth(-.06, .1, z) - y + .006 * Math.cos(x * 14));
+  const ax = Math.abs(x), hem = HEM[t], w = [0, .012, .02][t], up = y - hem, zz = (z - .014 * smooth(1.15, .95, y)) * (1.34 - .08 * smooth(1.1, .92, y));
+  // vartalo: leveä rintakehä, kapeampi vyötärö ja kangas, joka pussittaa kevyesti lantiolle kiristetyn helman päälle
+  let d = cone(x, y, zz, S(.86), S(1.06), .206, .187); d = smin(d, cone(x, y, zz, S(1.08), S(1.29), .18, .196), .07);
+  d = smin(d, cone(ax, y, z * 1.06, S(1.43, .045, .012), R.sh, .066, .082), .075);                                    // niska laskeutuu olkapäille
+  d = smin(d, ell(ax - .085, y - 1.27, z + .062, .095, .085, .07), .06);                                              // rinta
+  d = smin(d, ell(ax - .1, y - 1.3, z - .07, .1, .12, .07), .06);                                                     // lapaluut
+  d -= w * smooth(.02, .09, up) * smooth(1.5, 1.38, y);
+  d -= .013 * smooth(.03, .075, up) * smooth(.2, .09, up);                                                            // pussitus helman yllä
+  if (t === 2) { const v = y - 1.4; d -= .016 * (Math.pow(Math.abs(Math.sin(v * Math.PI / .082)), .55) - .5) * smooth(.045, .06, up) * smooth(1.49, 1.42, y); }
+  else d += (.013 * crease(y * 27 + x * 7 + 2.6 * noise(x * 5 + 7, z * 5)) * smooth(1.14, 1.0, y) * smooth(.03, .07, up) + .011 * crease((y - ax * 1.5) * 24 + 2 * noise(x * 6, z * 7)) * smooth(.06, .13, ax) * smooth(1.12, 1.2, y) * smooth(1.4, 1.3, y)) * (t ? 1 : .8);
+  // hihat: hauis, kapeneva kyynärvarsi, laskokset kyynärtaipeessa ja ranteessa
+  const along = (ax - .185) * .707 - (y - 1.405) * .707;
+  let a = cone(ax, y, z, R.sh, R.el, .084, .072); a = smin(a, cone(ax, y, z, R.el, R.wr, .073, .055), .04); a -= w * .9;
+  if (t === 2) a -= .012 * (Math.pow(Math.abs(Math.sin(along * Math.PI / .078)), .55) - .5) * smooth(.06, .12, along) * smooth(.47, .44, along);
+  else a += .014 * crease(along * 30 + z * 9 + 2.2 * noise(x * 9, z * 9 + y * 4)) * (smooth(.13, .24, along) * smooth(.36, .3, along) + smooth(.35, .42, along) * .9);
+  a += (.012 + w * .5) * smooth(.462, .478, along); a = Math.max(a, along - .505); d = smin(d, a, .045);
+  // huppu ja kaulus
+  d = smin(d, Math.max(ell(x, y - 1.452, z - .112, .12, .078, .084), -ell(x, y - 1.5, z - .085, .078, .05, .05)), .045);
+  d = smin(d, cone(x, y, z, S(1.46, 0, .012), S(1.512, 0, 0), .09, .08), .035);
+  d += .006 * noise(x * 8 + 3, y * 9 + z * 7) + .0028 * noise(x * 21, y * 23 + z * 17);
+  d += (.002 + w * .3) * smooth(.052, .036, up) - .0016 * Math.sin(Math.atan2(x, z) * 58) * smooth(.045, .035, up) * (t ? 1 : 0);          // resori
+  return Math.max(d, -up);
 }
 const pantsF = f => (x, y, z) => {
-  const ax = Math.abs(x), [a, b, c] = PW[f];
-  let d = cone(x, y, z * 1.25, S(.97), S(.88), .135, .138);
-  let l = cone(ax, y, z, R.hip, R.kn, a, b); l = smin(l, cone(ax, y, z, R.kn, S(.1, .142 + f * .012, .012), b, c), .05);
-  if (f) { l += (.008 + f * .003) * Math.sin(y * 52 + 6 * noise(ax * 7, z * 7) + z * 12) * smooth(.4, .16, y) * smooth(.05, .12, y) + .012 * noise(x * 9 + 2, y * 8 + z * 9) * smooth(.05, .16, y); l = Math.max(l, .007 - ax); }
-  l += .0055 * Math.sin(y * 64 + 5 * noise(ax * 9, z * 9) + ax * 14) * smooth(.52, .2, y) + .006 * Math.sin(y * 48 + z * 26 + x * 8) * smooth(.12, 0, Math.abs(y - .5)) + .006 * noise(x * 16, y * 12 + z * 16);
-  d = smin(d, l, .035); return Math.max(d, .062 - y - f * .018, y - .9);
+  const ax = Math.abs(x), [a, b, c] = PW[f], bag = f * .5;
+  let d = cone(x, y, z * 1.36, S(1.02), S(.92), .122, .138);
+  d = smin(d, ell(ax - .07, y - .875, z - .052, .098, .105, .096 + bag * .01), .05);                                   // pakarat
+  if (f) d = smin(d, cone(x, y, z * 1.1, S(.86), S(.86 - .05 * f), .1, .075), .06);                                   // matala haara
+  let l = cone(ax, y, z, R.hip, R.kn, a, b); l = smin(l, cone(ax, y, z, R.kn, S(.1, .142 + f * .014, .016), b, c), .06);
+  const h = noise(ax * 6 + 3, z * 6 + y * 3), l0 = l;
+  l += (.011 + .005 * f) * crease(y * 25 + z * 8 + ax * 5 + 2.4 * h) * smooth(.42, .2, y) * smooth(.045, .09, y);      // kasautuvat laskokset kengän päällä
+  l += (.011 + .003 * f) * crease(y * 30 - z * 15 + 2 * h) * smooth(.15, .03, Math.abs(y - .51)) * smooth(-.09, .03, z);      // polvitaive
+  l += .011 * crease((y + ax * .9) * 22 + 2 * h) * smooth(.74, .84, y) * smooth(.02, -.06, z) + .007 * noise(x * 9 + 2, y * 7 + z * 8);
+  l = lerp(l0, l, smooth(.015, .07, ax)); if (f) l = Math.max(l, .006 - ax);
+  d = smin(d, l, .04); return Math.max(d, .062 - y - f * .016, y - 1.0);
 };
 function bootsF(x, y, z) {
   const ax = Math.abs(x) - .14; let d = cone(ax, y, z, S(.29, 0, .012), S(.12, 0, .02), .05, .054);
@@ -132,13 +148,13 @@ vec3 cloth(vec3 a, vec3 b, float side){ vec3 c = a; float X = abs(vR.x);
 export function makeBody(q, from) {
   const g = new THREE.Group(), h = q.body, skinned = [];
   const cols = { cA: { value: new THREE.Color() }, cB: { value: new THREE.Color() }, cC: { value: new THREE.Color() }, uPat: { value: 0 }, uLg: { value: 0 }, uLogo: { value: null }, uHem: { value: .8 } }, pc = { cA: { value: new THREE.Color() }, cB: { value: new THREE.Color() }, cC: { value: new THREE.Color() }, uPat: { value: 0 } };
-  const fabric = 'vec3 fn2 = texture2D(uNoise, vec2(vR.x + vR.z, vR.y) * 9.).gba - .5; normal = normalize(normal + (viewMatrix * vec4(fn2.x, 0., fn2.y, 0.)).xyz * .16);', vP = { vHead: 'varying vec3 vR;', vPos: 'vR = position;' };
+  const fabric = 'vec3 fn2 = texture2D(uNoise, vec2(vR.x + vR.z, vR.y) * 9.).gba - .5; normal = normalize(normal + (viewMatrix * vec4(fn2.x, 0., fn2.y, 0.)).xyz * .16); { vec2 cq = vec2(vR.x * 1.1 + vR.z * 1.7, vR.y * 2.3) * 1.35; float ce = .012; float c0 = abs(texture2D(uNoise, cq).r - .5), c1 = abs(texture2D(uNoise, cq + vec2(ce, 0.)).r - .5), c2 = abs(texture2D(uNoise, cq + vec2(0., ce)).r - .5); normal = normalize(normal + (viewMatrix * vec4(c0 - c1, c0 - c2, (c0 - c1) * .6, 0.)).xyz * 1.5); }', vP = { vHead: 'varying vec3 vR;', vPos: 'vR = position;' };
   const lit = 'totalEmissiveRadiance += diffuseColor.rgb * uShade * .06 * (1. - uNight);';
   const jm = std({ roughness: .82 }, { ...vP, key: 'jk', uniforms: cols, fHead: pat + 'uniform float uHem;', fNormal: fabric, fEmis: lit, fColor: `{ vec3 c = cloth(cA, cB, 0.); float ax = abs(vR.x), front = step(vR.z, 0.);
       float along = (ax - .185) * .707 - (vR.y - 1.405) * .707; float yoke = smoothstep(0., .004, vR.y - 1.27 - ax * .32) * step(along, .2);
-      if (uPat < .5) c = mix(c, cB, yoke); c = mix(c, cC, step(.455, along) * step(.36, ax)); c = mix(c, cC, step(vR.y, uHem + .02 - .05 * smoothstep(-.06, .1, vR.z))); if (uLg > .5) { vec2 lp = vec2(vR.x / .3, (vR.y - 1.17) / .3) ; if (vR.z > 0.) { vec2 lu = vec2(lp.x + .5, lp.y * 4.34 + .5); if (lu.x > 0. && lu.x < 1. && lu.y > 0. && lu.y < 1. && ax < .16) c = mix(c, uLg > 1.5 ? vec3(.62, .004, .007) : vec3(.93), texture2D(uLogo, lu).a); } else { vec2 lu = vec2((-vR.x + .02) / .16 + .5, (vR.y - 1.24) / .16 * 4.34 + .5); if (lu.x > 0. && lu.x < 1. && lu.y > 0. && lu.y < 1.) c = mix(c, uLg > 1.5 ? vec3(.62, .004, .007) : vec3(.93), texture2D(uLogo, lu).a); } }
+      if (uPat < .5) c = mix(c, cB, yoke); c = mix(c, cC, step(.455, along) * step(.36, ax)); c = mix(c, cC, step(vR.y, uHem + .04)); if (uLg > .5) { vec2 lp = vec2(vR.x / .3, (vR.y - 1.17) / .3) ; if (vR.z > 0.) { vec2 lu = vec2(lp.x + .5, lp.y * 4.34 + .5); if (lu.x > 0. && lu.x < 1. && lu.y > 0. && lu.y < 1. && ax < .16) c = mix(c, uLg > 1.5 ? vec3(.62, .004, .007) : vec3(.93), texture2D(uLogo, lu).a); } else { vec2 lu = vec2((-vR.x + .02) / .16 + .5, (vR.y - 1.24) / .16 * 4.34 + .5); if (lu.x > 0. && lu.x < 1. && lu.y > 0. && lu.y < 1.) c = mix(c, uLg > 1.5 ? vec3(.62, .004, .007) : vec3(.93), texture2D(uLogo, lu).a); } }
       float sm = smoothstep(.005, .002, abs(vR.y - 1.27 - ax * .32)) * step(along, .2) + smoothstep(.0045, .002, ax) * front * step(vR.y, 1.5);
-      float pk = smoothstep(.004, .0015, abs(vR.y - 1.0 - ax * .5)) * front * step(.05, ax) * step(ax, .15); c *= 1. - .55 * clamp(sm + pk, 0., 1.);
+      float pk = smoothstep(.004, .0015, abs(vR.y - 1.02 - ax * .5)) * front * step(.05, ax) * step(ax, .15); c *= 1. - .55 * clamp(sm + pk, 0., 1.);
       c = mix(c, cC, step(abs(vR.x - .085), .026) * step(abs(vR.y - 1.235), .012) * front * step(uLg, .5)); diffuseColor.rgb = c * (.86 + .28 * texture2D(uNoise, vec2(vR.x + vR.z, vR.y) * 2.).r); }` });
   const pm = std({ roughness: .88 }, { ...vP, key: 'pn', uniforms: pc, fHead: pat, fNormal: fabric, fEmis: lit, fColor: `{ vec3 c = cloth(cA, cB, 0.); float ax = abs(vR.x); float sm = smoothstep(.004, .0015, abs(vR.z + .005)) * step(.16, ax); float pk = smoothstep(.004, .0015, abs(abs(vR.y - .64) - .07)) * step(.17, ax) + smoothstep(.003, .001, abs(vR.y - .1));
       c *= 1. - .45 * clamp(sm + pk, 0., 1.); c = mix(c, cC, step(.17, ax) * step(abs(vR.y - .44), .015) * step(abs(vR.z), .04)); diffuseColor.rgb = c * (.84 + .3 * texture2D(uNoise, vec2(vR.x + vR.z, vR.y) * 2.).r); }` });
@@ -146,7 +162,7 @@ export function makeBody(q, from) {
   const plain = (c, r = .7, m = 0) => std({ color: c, roughness: r, metalness: m }, { key: 'pl', fEmis: lit });
   const M = { ears: plain('#141517', .95), strap2: plain('#d8b13a', .8), jacket: jm, pants: pm, boot: plain('#1d1f22', .45), glove: plain('#17191b', .8), skin: plain('#c98f6e', .6), buff: plain('#22303a', .95), helmet: plain('#e9e4d8', .38), beanie: plain('#c8452c', .95), bucket: plain('#c80d15', .95), bala: plain('#17181a', .95), frame: plain('#121314', .5), strap: plain('#d8b13a', .8), lens: std({ color: '#201018', roughness: .1, metalness: .85, envMapIntensity: 1.7 }, { key: 'lens', uniforms: gl, vHead: 'varying vec3 vR;', vPos: 'vR = position;', fHead: 'uniform vec3 gA, gB; varying vec3 vR;', fColor: 'float gk = clamp((vR.y - 1.612) / .085 + vR.x * 1.6 + .12 * sin(vR.x * 40.), 0., 1.); diffuseColor.rgb = mix(gB, gA, gk); diffuseColor.rgb += .35 * smoothstep(.06, .0, abs(gk - .55)) * (gA + gB) * .5;' }) };
   const parts = [
-    ['jacket', jacketF(1), [-.7, .54, -.32], [.7, 1.62, .32], h, [0, 1, 2, 3, 4, 5, 6, 9, 10]], ['pants', pantsF(1), [-.36, .015, -.24], [.36, 1.05, .24], h, [0, 9, 10, 11, 12]],
+    ['jacket', jacketF(1), [-.7, .82, -.3], [.7, 1.62, .32], h, [0, 1, 2, 3, 4, 5, 6, 9, 10]], ['pants', pantsF(1), [-.36, .015, -.24], [.36, 1.05, .25], h, [0, 9, 10, 11, 12]],
     ['boot', bootsF, [-.24, 0, -.22], [.24, .42, .13], h * .8, [11, 12, 13, 14]], ['glove', gloveF, [-.7, .89, -.08], [.7, 1.08, .09], h * .55, [5, 6, 7, 8]],
     ['skin', faceF, [-.1, 1.42, -.15], [.1, 1.76, .12], h * .6, [2]], ['buff', buffF, [-.11, 1.4, -.14], [.11, 1.64, .12], h * .6, [1, 2]],
     ['helmet', helmetF, [-.14, 1.64, -.16], [.14, 1.83, .18], h * .38, [2]], ['ears', earsF, [-.14, 1.56, -.08], [.14, 1.73, .17], h * .45, [2]], ['strap2', strap2F, [-.13, 1.62, -.06], [.13, 1.71, .16], h * .45, [2]], ['beanie', beanieF, [-.13, 1.55, -.15], [.13, 1.83, .15], h * .45, [2]],
@@ -173,7 +189,7 @@ const ART = {
   raidat(c, W2, h, [a, b, d, t]) { for (const [y, w, col] of [[.05, .1, b], [.165, .03, d], [.21, .012, b], [.79, .012, b], [.81, .03, d], [.86, .1, b]]) { c.fillStyle = col; c.beginPath(); c.moveTo(0, h * y); c.lineTo(W2, h * (y - .05)); c.lineTo(W2, h * (y - .05 + w)); c.lineTo(0, h * (y + w)); c.fill(); } },
   aalto(c, W2, h, [a, b]) { c.fillStyle = b; const n = 26, m = 6, P = (i, j) => { const u = i / m, v = j / n; return [W2 * (u + .13 * Math.sin(v * 13) + .04 * Math.sin(v * 31)), h * (v + .012 * Math.sin(u * 9 + v * 20))]; }; for (let i = -2; i < m + 2; i++) for (let j = 0; j < n; j++) if ((i + j) & 1) { c.beginPath(); for (let k = 0; k <= 6; k++) c.lineTo(...P(i, j + k / 6)); for (let k = 6; k >= 0; k--) c.lineTo(...P(i + 1, j + k / 6)); c.fill(); } },
   kukat(c, W2, h, [a, b, d], r) { for (let i = 0; i < 46; i++) { const x = r() * W2, y = (i + r()) / 46 * h, R = 26 + r() * 42, n = 5 + (r() * 3 | 0), o = r() * 6; c.fillStyle = ['#ffffff', b, d][i % 3]; for (let k = 0; k < n; k++) { c.beginPath(); c.ellipse(x + Math.cos(o + k / n * 6.283) * R * .55, y + Math.sin(o + k / n * 6.283) * R * .55, R * .46, R * .34, o + k / n * 6.283, 0, 7); c.fill(); } c.fillStyle = i % 3 ? '#ffd23a' : a; c.beginPath(); c.arc(x, y, R * .26, 0, 7); c.fill(); } },
-  tarrat(c, W2, h, [a, b, d], r) { const W3 = ['HANKI', 'JKL', 'LAAJIS', '270', 'KAAMOS', 'JIB', 'LUMI', '−25°', 'STEEZE', '358']; const C = [b, d, '#f4f1e8', '#1b62c9', '#f2b90f', '#17181a', '#e65aa0', '#1c9c74']; for (let i = 0; i < 44; i++) { c.save(); c.translate(r() * W2, (i + .5) / 44 * h); c.rotate((r() - .5) * 1.5 + (i % 3 ? 0 : 1.57)); const k = i % 4, q = C[(r() * 8) | 0], q2 = C[(r() * 8) | 0]; c.fillStyle = '#fff'; if (k === 0) { c.beginPath(); c.arc(0, 0, 47, 0, 7); c.fill(); c.fillStyle = q; c.beginPath(); c.arc(0, 0, 41, 0, 7); c.fill(); } else { c.fillRect(-76, -31, 152, 62); c.fillStyle = q; c.fillRect(-71, -26, 142, 52); } c.fillStyle = q === q2 ? '#fff' : q2; c.font = `900 ${k ? 36 : 28}px "Archivo Black", Impact, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(W3[(r() * 10) | 0], 0, 2, k ? 128 : 70); c.restore(); } },
+  tarrat(c, W2, h, [a, b, d], r) { const W3 = ['HANKI', 'FLOW', 'LOOJIS', '270', 'KAAMOS', 'JIB', 'LUMI', '−25°', 'STEEZE', '358']; const C = [b, d, '#f4f1e8', '#1b62c9', '#f2b90f', '#17181a', '#e65aa0', '#1c9c74']; for (let i = 0; i < 44; i++) { c.save(); c.translate(r() * W2, (i + .5) / 44 * h); c.rotate((r() - .5) * 1.5 + (i % 3 ? 0 : 1.57)); const k = i % 4, q = C[(r() * 8) | 0], q2 = C[(r() * 8) | 0]; c.fillStyle = '#fff'; if (k === 0) { c.beginPath(); c.arc(0, 0, 47, 0, 7); c.fill(); c.fillStyle = q; c.beginPath(); c.arc(0, 0, 41, 0, 7); c.fill(); } else { c.fillRect(-76, -31, 152, 62); c.fillStyle = q; c.fillRect(-71, -26, 142, 52); } c.fillStyle = q === q2 ? '#fff' : q2; c.font = `900 ${k ? 36 : 28}px "Archivo Black", Impact, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(W3[(r() * 10) | 0], 0, 2, k ? 128 : 70); c.restore(); } },
   puu(c, W2, h, [a, b, d], r) { for (let x = 0; x < W2; x += 2) { c.strokeStyle = `rgba(70,36,12,${.08 + .3 * Math.abs(noise(x / 9, 3))})`; c.lineWidth = 1 + r() * 1.6; c.beginPath(); for (let y = 0; y <= h; y += 24) c.lineTo(x + 26 * noise(x / 90, y / 330) + 5 * noise(x / 20, y / 80), y); c.stroke(); } c.fillStyle = b; c.fillRect(0, h * .3, W2, h * .055); c.fillStyle = d; c.fillRect(0, h * .362, W2, h * .014); c.fillStyle = b; c.fillRect(0, h * .66, W2, h * .014); },
 };
 export function drawSki(ctx, w, h, st, side = 0) {

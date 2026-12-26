@@ -94,7 +94,7 @@ export function makeLandmarks(ctx) {
     const rg = []; for (let i = 0; i < 9; i++) { const a = i * .698 + .3, r = 7.6 + (i % 3) * 1.4, s = 1.5 + (i * 7 % 5) * .42; rg.push(rockGeo(410 + i, true).scale(s * 1.3, s, s).rotateY(i).translate(x + Math.cos(a) * r, Y(x + Math.cos(a) * r, d - Math.sin(a) * r), z + Math.sin(a) * r)); } mesh(mergeGeo(rg), rockM); W.addObstacle({ x, d, y, r: 7, h: 58 });
   }
 
-  // --- Laajis-liput hyppyrien kulmissa ---
+  // --- Loojis-liput hyppyrien kulmissa ---
   const ft = canvasTex(160, 640, (c, w, h) => { c.fillStyle = RED; c.fillRect(0, 0, w, h); const im = logo.a.image; c.translate(w / 2, h * .53); c.rotate(-Math.PI / 2); const L = h * .8, T = L * im.height / im.width; c.drawImage(im, -L / 2, -T / 2, L, T); });
   const fg = new THREE.PlaneGeometry(.62, 2.35, 5, 16).translate(.31, 0, 0), fp = fg.attributes.position; for (let i = 0; i < fp.count; i++) { const u = fp.getX(i) / .62, v = fp.getY(i) / 2.35 + .5; fp.setXYZ(i, .03 + u * .62 * Math.sqrt(Math.max(.03, 1 - Math.pow(v, 7))) * (.86 + .14 * v), .55 + v * 2.35 - u * .1 * (1 - v), 0); } fg.computeVertexNormals();
   const bk = fg.clone(), bi = bk.index.array, bu = bk.attributes.uv; for (let i = 0; i < bi.length; i += 3) [bi[i], bi[i + 1]] = [bi[i + 1], bi[i]]; for (let i = 0; i < bu.count; i++) bu.setX(i, 1 - bu.getX(i)); bk.computeVertexNormals(); const flagG = mergeGeo([fg, bk]);   // logo oikein päin molemmilta puolilta

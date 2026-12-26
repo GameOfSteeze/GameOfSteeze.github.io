@@ -6,7 +6,7 @@ import { rng, noise } from './util.js';
 
 export const MENU = [
   { id: 'burger', fi: 'Miniburgerit', en: 'Mini burgers', dfi: 'Kolme pientä burgeria ja ranskalaiset', den: 'Three sliders and fries' },
-  { id: 'taksari', fi: 'Taksari', en: 'Taksari', dfi: 'Jyväskylän makkaraperunat, kurkkusalaattia, sinappia ja ketsuppia', den: 'Jyväskylä sausage and fries with relish, mustard and ketchup' },
+  { id: 'taksari', fi: 'Taksari', en: 'Taksari', dfi: 'Makkaraperunat, kurkkusalaattia, sinappia ja ketsuppia', den: 'Sausage and fries with relish, mustard and ketchup' },
   { id: 'kana', fi: 'Kanakori', en: 'Chicken basket', dfi: 'Rapeita kanapaloja, ranskalaisia ja dippi', den: 'Crispy chicken, fries and a dip' },
 ];
 let M; const mats = () => M ||= (() => { const m = (c, r = .7, o = {}) => std({ color: c, roughness: r, ...o }, { key: 'food', fColor: 'diffuseColor.rgb *= .78 + .44 * texture2D(uNoise, (vWP.xy + vWP.zz) * 9.).r;' }); return {
