@@ -328,6 +328,8 @@ export class Rider {
   obstacle() {
     const o = W.hitObstacle(this.pos.x, this.pos.y, -this.pos.z);
     if (!o) return false; if (this.vel.len() < 4) { const dx = this.pos.x - o.x, dz = this.pos.z + o.d, l = Math.hypot(dx, dz) || 1; this.vel.x += dx / l * .6; this.vel.z += dz / l * .6; return false; }
+    if (o.tree) { const dx = this.pos.x - o.x, dz = this.pos.z + o.d, l = Math.hypot(dx, dz) || 1, vn = -(this.vel.x * dx + this.vel.z * dz) / l; if (vn <= 0) return false;   // kylkiosuma runkoon hidastaa, suora osuma kaataa
+      if (vn < this.vel.len() * .62) { this.vel.x += dx / l * vn * 1.15; this.vel.z += dz / l * vn * 1.15; this.vel.scale(.93); this.pos.x = o.x + dx / l * (o.r + .26); this.pos.z = -o.d + dz / l * (o.r + .26); this.events.push({ t: 'brush' }); return false; } }
     this.crash('este', o); return true;
   }
   crash(why, o) { if (this.mode === 'crash') return; this.mode = 'crash'; this.crashT = 0; this.grab = null; this.loading = false; this.load = 0; this.rail = null; this.events.push({ t: 'crash', why, o, v: this.vel.len() }); }

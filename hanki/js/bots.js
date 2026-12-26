@@ -23,18 +23,20 @@ export class Bot {
   // seuraava paikka: jokin edessä oleva hyppyri tai reili, johon ehtii kääntyä
   plan() {
     const r = this.r, L = []; for (const f of W.features) if (f.type === 'kicker') L.push({ x: f.x + (f.two ? 2 : 0), d: f.lip, kick: 1, f }); for (const q of W.rails) L.push({ x: q.x, d: q.d - .3, q });
-    const C = L.filter(j => { const a = j.d - r.d; return a > (j.kick ? j.f.Lk + 14 : 20) && a < 130 && Math.abs(j.x - W.cx(j.d) - (r.pos.x - W.cx(r.d))) < a * .34; }); if (!C.length) { this.job = null; return; }
+    const C = L.filter(j => { if (W.MAP.paths && Math.abs(j.x - W.pathX(this.i % 3, j.d)[0]) > 3) return false; const a = j.d - r.d; return a > (j.kick ? j.f.Lk + 14 : 20) && a < 130 && Math.abs(j.x - W.cx(j.d) - (r.pos.x - W.cx(r.d))) < a * .34; }); if (!C.length) { this.job = null; return; }
     C.sort((a, b) => a.d - b.d); const N = C.filter(c => c.d < C[0].d + 45), want = Math.random() < this.jib ? N.filter(c => c.q) : N.filter(c => c.kick); this.job = pick(want.length ? want : N); this.trick = this.trick || ''; this.move = Math.floor(Math.random() * 5); this.rel = 1 + Math.random() * .7 + (Math.random() < .05 ? 1.2 : 0); this.grab = pick(GRABS);
   }
   drive(me) {
     const r = this.r, i = this.inp; i.x = i.y = 0; i.pop = false; i.grab = null;
     if (r.mode === 'ground') {
       if (!this.job || this.job.d < r.d + .3) this.plan(); const j = this.job, look = r.d + 14, ahead = r.d - me.d; let tx = W.cx(look) + this.side * (6 + this.i * 1.5), dd = 14;
-      const zz = W.MAP.zones.find(z => r.d < z.d0 + z.L - 14 && r.d > z.d0 - 14 && (!j || j.d > z.d0 + 20)); if (zz) tx = W.cx(look) - Math.sign(zz.X) * (zz.type === 'gully' ? 0 : 16 * this.side); else if (j && !(j.d - r.d > 60 && W.MAP.zones.some(z => z.d0 > r.d && z.d0 < j.d))) { tx = j.x; dd = Math.max(8, (j.d - r.d) * .55); }
+      if (W.MAP.paths) { const k = this.i % 3, L2 = r.d + clamp(r.speed * .8, 6, 13), near = j && j.d - r.d < 46 && Math.abs(j.x - r.pos.x) < Math.max(1.5, (j.d - r.d) * .16); if (near) { tx = j.x; dd = Math.max(8, (j.d - r.d) * .6); } else { tx = W.pathX(k, L2)[0]; dd = L2 - r.d; if (j && j.d - r.d < 46) this.job = null; }
+        const u = { x: 0, a: 99 }; for (const o of W.obstacles) { const a = o.d - r.d; if (a > .5 && a < 11 && a < u.a && r.pos.y < o.y + o.h && Math.abs(o.x - r.pos.x - r.vel.x / Math.max(4, -r.vel.z) * a) < 1.05) { u.a = a; u.x = o.x - r.pos.x - r.vel.x / Math.max(4, -r.vel.z) * a; } } if (u.a < 99 && !(near && j.d - r.d < 14)) { tx = r.pos.x - (Math.sign(u.x) || 1) * 2.4; dd = 5; } }
+      const zz = !W.MAP.paths && W.MAP.zones.find(z => r.d < z.d0 + z.L - 14 && r.d > z.d0 - 14 && (!j || j.d > z.d0 + 20)); if (zz) tx = W.cx(look) - Math.sign(zz.X) * (zz.type === 'gully' ? 0 : 16 * this.side); else if (!W.MAP.paths && j && !(j.d - r.d > 60 && W.MAP.zones.some(z => z.d0 > r.d && z.d0 < j.d))) { tx = j.x; dd = Math.max(8, (j.d - r.d) * .55); }
       const px = me.x - r.pos.x, pd = me.d - r.d; if (Math.abs(pd) < 9 && Math.abs(px) < 3.2 && !(j && j.d - r.d < 16)) tx = r.pos.x - (Math.sign(px) || 1) * 6;      // väistää pelaajaa
       i.x = r.switch ? 0 : clamp((Math.atan2(tx - r.pos.x, dd) + r.yaw) * 3, -1, 1);
       if (j?.kick && j.d - r.d < .45 * r.speed && Math.abs(j.x - r.pos.x) < 4) { i.pop = j.d - r.d > r.speed * (.02 + Math.random() * .03); if (this.move === 1 || this.move === 3) i.x = this.side; }
-      const lim = ahead > 55 ? 5 : ahead > 25 ? 12 : 21; if (r.speed > lim && !(j && j.d - r.d < 34)) i.y = -1; else if (r.speed < 9 || ahead < -18) i.y = 1; if (this.wait > 0) i.y = -1;
+      const lim = ahead > 55 ? 5 : ahead > 25 ? 12 : W.MAP.paths && !(j && Math.abs(j.x - r.pos.x) < 3 && j.kick) ? 13 : 21; if (r.speed > lim && !(j && j.d - r.d < 34)) i.y = -1; else if (r.speed < 9 || ahead < -18) i.y = 1; if (this.wait > 0) i.y = -1;
     } else if (r.mode === 'air' && r.landIn + r.airT > 1.1 && !r.fromRail) { const m = this.move; if ((m === 1 || m === 3) && Math.abs(r.spinA) < this.rel * 3.4) i.x = this.side; if ((m === 2 || m === 3) && Math.abs(r.flipA) < this.rel * 3.1) i.y = -1; if (m === 0 || m === 4) i.grab = this.grab; }
   }
   // me = pelaajan paikka, lift = pelaajan matka hississä tai null. Palauttaa tehdyn tempun.

@@ -21,7 +21,7 @@ export const wx = (x, d) => tab(CX, d) + x + Math.sign(x) * (tab(HW, d) - HALF) 
 export const clampX = (x, d, m = 2) => clamp(x, cx(d) - hw(d) + m, cx(d) + hw(d) - m);
 export const yawAt = d => -Math.atan(tab(CX, d + 2) - tab(CX, d + 1));
 function lane() {
-  for (let d = 0; d < LN; d++) { let c = 0, w = HALF, g = 0; for (const z of MAP.zones) { const u = clamp((d - z.d0 - 3) / (z.L - 17)), v = clamp((d - z.d0) / z.L), b = Math.sin(Math.PI * v) ** 2; c += z.X * u * u * (3 - 2 * u); if (z.type === 'gully') { w -= 6 * b; g = Math.max(g, smooth(0, .22, v) * smooth(1, .78, v)); } else w += (z.type === 'split' ? 13 : 9) * b; } CX[d] = c; HW[d] = w; GU[d] = g; }
+  for (let d = 0; d < LN; d++) { let c = 0, w = MAP.hw || HALF, g = 0; for (const z of MAP.zones) { const u = clamp((d - z.d0 - 3) / (z.L - 17)), v = clamp((d - z.d0) / z.L), b = Math.sin(Math.PI * v) ** 2; c += z.X * u * u * (3 - 2 * u); if (z.type === 'gully') { w -= 6 * b; g = Math.max(g, smooth(0, .22, v) * smooth(1, .78, v)); } else if (z.type !== 'mutka') w += (z.type === 'split' ? 13 : 9) * b; } CX[d] = c; HW[d] = w; GU[d] = g; }
   for (let d = 0; d < LN; d++) { let s = 0; for (let i = -5; i <= 5; i++) { const e = clamp(d + i, 1, LN - 2); s += CX[e + 1] - 2 * CX[e] + CX[e - 1]; } CK[d] = s / 11; }
 }
 export function macroRaw(x, d, oct = 8) {
@@ -139,6 +139,7 @@ export const fx = (f, d) => f.sk ? f.x + f.sk * (clamp(d, f.d0, f.end) - f.lip) 
 function cliff(x, d, w, H, up, k) { const run = 1.7, L = 28; H *= .8; features.push({ type: 'cliff', sk: k, x, d0: d - up, up, flat: 3.5, run, L, H, w, r: w / 2 + 8, lip: d + 3.5, end: d + 3.5 + run + L + 2, name: 'Kalliodroppi' }); }
 function bends() {
   for (const z of MAP.zones) {
+    if (z.type === 'mutka') continue;
     if (z.type === 'gully') { for (let i = 0; i < 3; i++) { const d = z.d0 + z.L * (.2 + i * .2); features.push({ type: 'roller', x: cx(d + 6), d0: d, L: 15, H: 1.1, w: 9, end: d + 15, r: 10.5 }); } continue; }
     const d = Math.round(z.d0 + z.L * .47), x = Math.round(z.c0 + z.X * z.o), k = z.X * 1.5 / (z.L - 17) * (z.type === 'split' ? .8 : .45); cliff(x, d, z.w, z.H, 28, k); const cf = features[features.length - 1];
     // ohitusreitillä on oma reili tai lumityynyjä
@@ -152,8 +153,33 @@ function pillow(x, d) { features.push({ type: 'roller', x, d0: d, L: 12, H: 1.15
 const BIN = 20, bins = new Map();
 const binAll = () => features.forEach(f => { for (let b = Math.floor(f.d0 / BIN); b <= Math.floor(f.end / BIN); b++) (bins.get(b) || bins.set(b, []).get(b)).push(f); });
 
+// --- Metsä: polut ja paikkojen linjat auki, muualla puita. GL = etäisyys lähimmän aukean reunasta (alle 0 = aukealla) ---
+const GW = 60, GL = new Float32Array(GW * 1100); let wild = false;
+export const grove = [], paths = [];
+export const pathX = (k, d) => { const P = MAP.paths[k]; let i = 1; while (i < P.length - 1 && d > P[i][0]) i++; const a = P[i - 1], b = P[i], t = clamp((d - a[0]) / (b[0] - a[0])), u = t * t * (3 - 2 * t); return [cx(d) + lerp(a[1], b[1], u), lerp(a[2], b[2], t)]; };
+export function glade(x, d) { if (!wild) return -9; const u = clamp(x - cx(d) + GW / 2, 0, GW - 1.01), v = clamp(d, 0, 1098), i = Math.floor(u), j = Math.floor(v), s = u - i, t = v - j, o = j * GW + i; return lerp(lerp(GL[o], GL[o + 1], s), lerp(GL[o + GW], GL[o + GW + 1], s), t); }
+function clearings() {
+  wild = !!MAP.paths; grove.length = 0; if (!wild) return;
+  const hall = (x, w, a, b, X, d) => Math.max(Math.abs(X - x) - w, (a - d) * .5, (d - b) * .5);
+  for (let j = 0; j < 1100; j++) { const c = cx(j), P = MAP.paths.flatMap((p, k) => j >= p[0][0] && j <= p.at(-1)[0] ? [pathX(k, j)] : []);
+    for (let i = 0; i < GW; i++) { const x = c + i - GW / 2; let g = 9; for (const [px, w] of P) g = Math.min(g, Math.abs(x - px) - w);
+      for (const f of features) { if (j < f.d0 - 20 || j > f.end + 20) continue; g = Math.min(g, f.type === 'kicker' ? hall(f.x, Math.max(4.6, f.w / 2 + 1.6), f.d0 - 8, f.end + 10, x, j) : hall(f.x, f.w / 2 + .7, f.d0 - 2, f.end + 2, x, j)); }
+      for (const r of rails) { const L = r.raw.at(-1)[0]; if (j < r.d - 40 || j > r.d + L + 40) continue; let o = 0; for (const q of r.raw) if (q[0] <= j - r.d) o = q[2]; g = Math.min(g, hall(r.x + o, 2, r.d - 20, r.d + L + 18, x, j)); }
+      for (const [d, o, r] of MAP.open || []) g = Math.min(g, Math.hypot(x - cx(d) - o, j - d) - r);
+      if (j < 16 || j > LEN - 34) g = Math.min(g, -1); GL[j * GW + i] = g; } }
+}
+// Puut: satunnaiset mutta aina samat paikat, vähintään kolme metriä väliä, tihentymiä ja aukkoja
+function grow() {
+  if (!wild) return; let seed = 4711; const R = () => (seed = seed * 16807 % 2147483647) / 2147483647, cell = new Map(), key = (a, b) => a * 1000 + b;
+  const put = (x, d, s, k) => { const a = Math.floor(x / 3), b = Math.floor(d / 3); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const t of cell.get(key(a + i, b + j)) || []) if (Math.hypot(t.x - x, t.d - d) < 2.5) return; const t = { x, d, s, k }; (cell.get(key(a, b)) || cell.set(key(a, b), []).get(key(a, b))).push(t); grove.push(t); };
+  // reunapuut aivan hyppyreiden ja polkujen vierellä, sitten täyttö
+  for (const f of features) if (f.type === 'kicker') for (let d = f.d0 - 5; d < f.end; d += 5 + R() * 3) for (const s of [-1, 1]) for (let o = f.w / 2 + 2; o < 13; o += .4) { const x = f.x + s * o, g = glade(x, d); if (g > .6 && g < 1.7) { put(x, d, .95 + R() * .5, 3); break; } if (g < -1.4) break; }
+  for (let i = 0; i < 15000; i++) { const d = 14 + R() * (LEN - 26), x = cx(d) + (R() - .5) * 2 * (hw(d) + 7), g = glade(x, d); if (g < .6) continue; const dens = .3 + .7 * smooth(-.25, .25, noise(x / 13, d / 17) + (g < 2.4 ? .25 : 0)); if (R() < dens) put(x, d, .7 + R() * R() * .85, R() < .68 ? 3 : (R() * 3) | 0); }
+  for (const t of grove) addObstacle({ x: t.x, d: t.d, y: height(t.x, t.d), r: .16 + .07 * t.s, h: 8 * t.s, tree: 1 });
+}
+
 export function height(x, d) {
-  let h = macro(x, d), f = 0;
+  let h = macro(x, d), f = 0; if (wild && d > 0 && d < 1098) { const g = glade(x, d); if (g > -.6) h += .42 * smooth(-.6, 1.8, g) + .3 * smooth(0, 2, g) * noise(x / 3.4, d / 3.9); }
   const b = bins.get(Math.floor(d / BIN));
   if (b) for (const q of b) { const v = featH(q, x, d); if (v > f) f = v; }
   const o = smooth(HALF - 2, HALF + 10, lat(x, d));
@@ -191,13 +217,13 @@ export function loadMap(id) {
   let y = 0; for (let i = 0; i <= PN; i++) { prof[i] = y; y -= slopeAt(P0 + i + .5); } const o = prof[-P0]; for (let i = 0; i <= PN; i++) prof[i] -= o; lane(); { let e = 0; for (let d = 20; d < LEN; d++) e = Math.max(e, CX[d] + HW[d]); LIFTX = e + 17; }
   SEA = MAP.look.sea ? profile(LEN + 60) - 16 : -1e4;
   for (let j = 0; j < ND; j++) for (let i = 0; i < NX; i++) grid[j * NX + i] = macroRaw(X0 + i * GS, D0 + j * GS);
-  MAP.build({ kicker, rail, cannon, gapRail, cable, roller, quarter, stairs, ledge, pillow }); bends(); trimLandings(); binAll(); lipSpeeds(); LODGE = { s: LIFTX > 0 ? -1 : 1, d: LEN + 24, w: 11, l: 15 }; LODGE.x = cx(LODGE.d) + LODGE.s * 21;
+  MAP.build({ kicker, rail, cannon, gapRail, cable, roller, quarter, stairs, ledge, pillow, cx }); bends(); trimLandings(); binAll(); clearings(); lipSpeeds(); LODGE = { s: LIFTX > 0 ? -1 : 1, d: LEN + 24, w: 11, l: 15 }; LODGE.x = cx(LODGE.d) + LODGE.s * 21;
   for (const r of rails) { // reilien pisteet maailmassa
     r.pts = r.raw.map(([a, h, o]) => ({ x: r.x + o, y: macro(r.x + o, r.d + a) + h, z: -(r.d + a) })); r.s = [0];
     for (let i = 1; i < r.pts.length; i++) { const a = r.pts[i - 1], b = r.pts[i]; r.s.push(r.s[i - 1] + Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z)); }
     r.len = r.s.at(-1); r.d1 = r.d + r.raw.at(-1)[0];
   }
-  setTunnels();
+  setTunnels(); grow();
   for (let i = 0; 36 + i * LAMP_GAP < LEN + 30; i++) lamps.push({ x: wx((i % 2 ? 1 : -1) * (HALF - .5), 36 + i * LAMP_GAP), d: 36 + i * LAMP_GAP, side: i % 2 ? 1 : -1 });
 }
 loadMap(globalThis.process?.env?.MAP || 'kaira');

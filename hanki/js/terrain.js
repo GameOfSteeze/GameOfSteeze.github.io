@@ -73,7 +73,7 @@ export function makeTerrain(scene, q) {
       pos[k] = x; pos[k + 1] = hs[c]; pos[k + 2] = -d;
       const gx = (hs[c + 1] - hs[c - 1]) / (2 * s), gd = (hs[c + nx + 3] - hs[c - nx - 3]) / (2 * s), l = 1 / Math.hypot(gx, 1, gd); nor[k] = -gx * l; nor[k + 1] = l; nor[k + 2] = gd * l;
       const A = (j * (nx + 1) + i) * 4, ax = W.lat(x, d); aux[A + 3] = x - W.cx(d); if (ax < 44 && d > -20 && d < W.LEN + 60) {
-        const f = W.onFeature(x, d); let g = (1 - smooth(W.HALF - 4, W.HALF + 1, ax)) * smooth(.8, .93, l); aux[A] = g;
+        const f = W.onFeature(x, d); let g = (1 - smooth(W.HALF - 4, W.HALF + 1, ax)) * smooth(.8, .93, l) * smooth(.5, -.5, W.glade(x, d)); aux[A] = g;
         let p = 0; for (const q of W.features) if (q.type === 'kicker' || q.type === 'lip') { const t = d - q.lip; const bl = ['nousu', 'hip', 'tyrkky', 'pudotus'].includes(q.style) ? -1 : 1, X = Math.abs(x - q.x); if (t > (q.style === 'tyrkky' ? -3.2 : -1.1) && t <= .01 && X < q.w / 2 + .3) p = bl; else if (q.style === 'iso' && t > -9 && t < 0 && Math.abs(X - q.w * .3) < .3) p = .8; else if (q.two && t > -6 && t < 0 && Math.abs(x - q.x + 1.8) < .4) p = -.9; else if (Math.abs(t - q.T) < .8 && Math.abs(x - q.x) < q.w / 2 + 1.5) p = .72; } else if (q.steps) { const t = d - q.d0 - q.up; if (t > 2 && t < q.flat + q.run + .3 && Math.abs(x - q.x) < q.w / 2) aux[A + 2] = 1; } else if (q.type === 'cliff' && d > q.d0 - 1 && d < q.lip + 5 && Math.abs(x - W.fx(q, d)) < q.w / 2 + 5) aux[A + 2] = -smooth(.88, .72, l) * smooth(.6, .85, (d - q.d0) / q.up); aux[A + 1] = p;
       }
     }

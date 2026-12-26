@@ -6,7 +6,7 @@ import { RED } from './park.js';
 import { clamp, lerp, smooth } from './util.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-export const KINDS = { kaira: 'tuoli', neulat: 'gondoli', betoni: 'ilmarata', kirsikka: 'tuoli', vuono: 'koysirata', mini: 'ankkuri' };
+export const KINDS = { kaira: 'tuoli', neulat: 'gondoli', betoni: 'ilmarata', kirsikka: 'tuoli', vuono: 'koysirata', mini: 'ankkuri', metsa: 'ankkuri' };
 // Nykyinen hissi: s = matka alhaalta, off = linjan siirtymä. Peli liikuttaa, maisema piirtää.
 export const ride = { on: false, s: 0, off: 0, L: 1, at: null, kind: 'tuoli', sit: 0, skis: true, peers: [], seat: [-1.04, 0],
   // Samassa tuolissa istuva kaveri siirtyy viereiselle paikalle

@@ -132,6 +132,7 @@ async function boot() {
       else if (e.t === 'butter') { const t = readButter(e); if (t) { const v = line.add(t.full, t.pts, t.key); ui.trick(t.full, v); net.scored(t.full, v); goal({ kind: 'butter', ...t }); } }
       else if (e.t === 'railEnd') rail.off(e);
       else if (e.t === 'land') { snd.land(e.vn); shake = clamp((e.vn - 3) / 14); puff(Math.min(40, e.vn * 4), 1); if (e.fromRail) { railed(rail.land(e)); if (!e.small) goal({ kind: 'air', ...readAir(e), kick: e.fromRail.kick, q: e.q, d: r.d, spot: null, grabs0: e.grabs }); } else if (!e.small) { const t = readAir(e), where = jumped(e); if (t.full || e.dist > 12) { const v = line.add(t.full || ui.t('straight'), t.pts, t.key, e.q); net.scored(t.full, v); ui.trick(t.full || ui.t('straight'), v, `${e.dist.toFixed(0)} m  ${ui.t(e.q > .88 ? 'clean' : e.q > .55 ? 'ok' : 'sketchy')}`); goal({ kind: 'air', ...t, kick: e.fromRail?.kick, q: e.q, d: r.d, spot: where, grabs0: e.grabs }); } } }
+      else if (e.t === 'brush') { snd.hit(240, 110, .1, .28, .9, 1500); puff(18, .8); shake = Math.max(shake, .35); }
       else if (e.t === 'crash') { net.fell(); snd.crash(); puff(50, 1.4); shake = 1; line.reset(); rail.drop(); railsIn = 0; ui.line(null); ui.trick(ui.t('crash'), 0, ui.t('retry')); }
       else if (e.t === 'finish') { banked(line.bank()); ui.toast(ui.t('finish') + ' ' + line.total.toLocaleString('fi') + '  ·  F'); }
     } r.events.length = 0;
