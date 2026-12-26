@@ -26,11 +26,15 @@ export class RealSound extends Sound {
   shot(s) { const n = performance.now(); if (n - (this.sT || 0) < 28) return; const [f0, , len, g] = s, big = len > .4; let ok;
     if (big && s[4] < 2000) ok = this.sfx('rocket', 1.1 * g, .85) && this.sfx('cannon', .6 * g, .7); // sinko
     else if (big) ok = this.sfx('cannon', g, 1.05) && this.sfx('shotgun', .8 * g, .72); // tarkkuuskivääri
+    else if (f0 === 105) ok = this.sfx('cannon', .9 * g, .62) && this.sfx('hitSnow', 1.1 * g, .6, .02) && this.sfx('whoosh', .7 * g, .7, .04); // lumitykki
+    else if (f0 === 150 && len < .3) ok = this.sfx('cannon', .55 * g, 1.7) && this.sfx('latch', .6 * g, .8, .16) && this.sfx('whoosh', .5 * g, 1.2, .02); // kranaatinheitin
+    else if (f0 === 250) ok = this.sfx('rifle', 1.5 * g, .72) && this.sfx('cannon', .4 * g, 1.4) && this.sfx('lever', .5 * g, 1.1, .42); // vanha kivääri
     else if (f0 < 200) ok = this.sfx('shotgun', 1.05 * g, .95) && this.sfx('bang', .5 * g, .7); // haulikko
     else if (f0 > 400) ok = this.sfx('pistol', 3.2 * g, 1) && this.sfx('bang', 1.24 * g, 1.2); // pistooli
     else if (f0 === 240) ok = this.sfx('rifle', 1.25 * g, 1.2); // minigun
     else ok = this.sfx('rifle', 1.4 * g, .95) && this.sfx('pistol', .5 * g, .8); // rynkky
     if (!ok) return super.shot(s); this.sT = n; }
+  zap(v) { this.sfx('thunder', .55 * v, 2.1 + R() * .3, 0, 60); super.zap(v); }
   shells() { for (let i = 0; i < 2; i++) this.sfx(this.inside ? 'shell' : 'shellSnow', .16, 1, .33 + i * .13 + R() * .06) || super.shells(); }
   hands() { this.sfx('lever', .42, 1.25) || super.hands(); }
   boom(v = 1) { if (!this.sfx('boom', v, .72 + R() * .25, 0, 45)) return super.boom(v); this.hit(70, 24, .8, .4 * v, .35, 240); if (v > .5) this.sfx('debris', .3 * v, .8, .35 + R() * .2, 200); }

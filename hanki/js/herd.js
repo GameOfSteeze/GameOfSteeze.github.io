@@ -48,10 +48,10 @@ export function deerRow(scene, n) { const m = deerMesh(n), o = new THREE.Object3
 
 export class Herd {
   constructor(w) { this.w = w; this.n = w.q.low ? 8 : 14; this.L = []; this.wait = 0; this.rest = 0; this.m = null; this.o = new THREE.Object3D(); this.o.rotation.order = 'YXZ'; }
-  build() { const m = this.m = deerMesh(this.n); this.gait = m.userData.gait; this.w.root.add(m); }
+  build() { const m = this.m = deerMesh((this.w.q.low ? 8 : 14) + 6); this.gait = m.userData.gait; this.w.root.add(m); }
   get left() { return Math.max(0, this.rest); }
   // puhallus: lauma lähtee liikkeelle vajaan sekunnin päästä
-  blow() { const w = this.w, inn = w.inn(); this.rest = REST; const s = !inn && w.dir.z > .35 ? -1 : 1, c = { inn, x: inn ? 0 : w.r.pos.x, d: inn ? 0 : w.r.d, s }; this.call(c, .7); if (!inn && w.net.on) w.net.boss({ h: [Math.round(c.x), Math.round(c.d), s] }); }
+  blow() { const w = this.w, inn = w.inn(), lv = w.lv(8); this.rest = REST - 4 * lv; this.n = (w.q.low ? 8 : 14) + 2 * lv; const s = !inn && w.dir.z > .35 ? -1 : 1, c = { inn, x: inn ? 0 : w.r.pos.x, d: inn ? 0 : w.r.d, s }; this.call(c, .7); if (!inn && w.net.on) w.net.boss({ h: [Math.round(c.x), Math.round(c.d), s] }); }
   call(c, t, far = false) { this.at = { ...c, far }; this.wait = t; this.L.length = 0; if (this.m) this.m.count = 0; if (!this.m) this.build(); }
   remote(h) { if (this.L.length || this.wait > 0 || this.w.inn()) return; const [x, d, s] = h.map(Number); if (![x, d, s].every(isFinite) || d < 0 || d > W.LEN) return; this.w.snd.horn(clamp(1 - Math.abs(d - this.w.r.d) / 250, .1, .8)); this.call({ inn: false, x, d, s: s < 0 ? -1 : 1 }, .7, true); }
   clear() { this.L.length = 0; this.wait = 0; if (this.m) this.m.count = 0; this.w.snd.layer('herd', 0, 150); }
@@ -62,7 +62,7 @@ export class Herd {
   // yksi osuma: kohde lentää, pomo ottaa vain osan
   ram(p, x, y, z, dx, dz, T) {
     const w = this.w, now = performance.now(); for (const t of T) { if (t.sub) continue; const r = (t.boss ? t.r + 1.5 : 1.25), a = t.p.x - x, b = t.p.z - z; if (a * a + b * b > r * r || Math.abs(t.p.y - y - 1) > (t.boss ? 5 : 2)) continue; const id = t.boss ? 'b' : t.F; if ((p.hit.get(id) || 0) > now) continue; p.hit.set(id, now + 1100);
-      const v = V(dx, .55 + Math.random() * .35, dz).multiplyScalar(t.boss ? 1 : 1.9); if (t.F) w.bleed(t.p.clone(), v.clone().normalize(), .8); w.blast = 2; t.hit(t.boss ? 90 : 1000, v, 1); w.blast = 0; w.snd.sfx('punchB', .9, .8) || w.snd.hit(120, 40, .18, .6, 1, 700); w.rumble(.4, 80); }
+      const v = V(dx, .55 + Math.random() * .35, dz).multiplyScalar(t.boss ? 1 : 1.9); if (t.F) w.bleed(t.p.clone(), v.clone().normalize(), .8); w.blast = 2; t.hit(t.boss ? 90 * w.pw(8) : 1000, v, 1); w.blast = 0; w.snd.sfx('punchB', .9, .8) || w.snd.hit(120, 40, .18, .6, 1, 700); w.rumble(.4, 80); }
   }
   // jokaiselle porolle oma vihollinen: pomo ensin, sitten poliisit ja sotilaat, sitten muut laskijat. Lauma jakautuu, eikä kaveria jahdata.
   hunt(T) {
