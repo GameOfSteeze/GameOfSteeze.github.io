@@ -80,7 +80,7 @@ export class Animator {
       const sh = j.neck.clone().add(mir(R.sh, gs).sub(R.neck).applyQuaternion(j.cq)); for (let n = 0; n < 3; n++) { const d = sh.clone().sub(gripP()), L = d.length(), need = L - (LEN.ua + LEN.fa) * lerp(.93, .8, am); if (need > 0) { d.multiplyScalar(need / L * gm); for (let i = 0; i < 2; i++) { const w = i === gf ? 1 : G.pull; j.sp[i].addScaledVector(d, w); j.an[i].addScaledVector(d, w); } }
         for (let i = 0; i < 2; i++) { const hp = j.pelvis.clone().add(mir(R.hip, i ? 1 : -1).sub(R.pelvis).applyQuaternion(j.pq)), e = j.an[i].clone().sub(hp), l = e.length(); if (l < .36) { e.multiplyScalar((.36 - l) / (l || 1) * gm); j.an[i].add(e); j.sp[i].add(e); } } }
     }
-    for (let i = 0; i < 2; i++) { const sd = i ? 1 : -1, hip = j.pelvis.clone().add(mir(R.hip, sd).sub(R.pelvis).applyQuaternion(j.pq)); const pole = V(sd * (.16 + .22 * side) + s.lean * .3, .12, -1).applyQuaternion(aa(Y, brYaw * .7)).applyQuaternion(bq); const e = V(); ik(hip, j.an[i], LEN.th, LEN.sh, pole, j.kn[i], e);
+    for (let i = 0; i < 2; i++) { const sd = i ? 1 : -1, hip = j.pelvis.clone().add(mir(R.hip, sd).sub(R.pelvis).applyQuaternion(j.pq)); const pole = V(sd * (.02 + .3 * side) + s.lean * .3, .12, -1).applyQuaternion(aa(Y, brYaw * .7)).applyQuaternion(bq); const e = V(); ik(hip, j.an[i], LEN.th, LEN.sh, pole, j.kn[i], e);
       if (e.distanceTo(j.an[i]) > .002) { const dl = e.clone().sub(j.an[i]); if (!gr && !rail) { j.an[i].add(dl); j.sp[i].add(dl); } else j.an[i].copy(e); } }
     // Kädet: jousi antaa painon ja viiveen
     const loose = noise(this.t * .9, 3), spd = Math.min(sp / 16, 1);

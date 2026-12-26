@@ -10,7 +10,7 @@ const NAMES = ['Vainu', 'Samppa', 'Rekku', 'Rolle', 'Kaja', 'Toma', 'Halti', 'Va
 export const MAXBOTS = NAMES.length;
 // paikat rinteessä pelaajaan nähden: hajallaan edessä ja takana
 const SPOTS = [38, -26, 95, -62, 150, 12, 68, -95, 122, -12, 178, 52, -44, 108, 26, -78, 82, 165, -110, 136];
-const LOOKS = [[14, 10, 11, 12, 0], [18, 12, 12, 13, 1], [21, 8, 12, 6, 2], [15, 11, 13, 3, 1], [23, 1, 11, 7, 2], [22, 13, 0, 11, 1], [9, 1, 5, 0, 1], [16, 0, 7, 14, 2], [5, 15, 9, 9, 0], [20, 9, 3, 2, 1], [3, 5, 8, 10, 1], [19, 12, 10, 5, 2], [10, 6, 6, 1, 1], [0, 2, 2, 4, 1], [13, 7, 4, 15, 2], [2, 11, 1, 8, 0], [17, 3, 11, 13, 1], [24, 10, 13, 7, 1], [4, 14, 12, 6, 2], [12, 4, 0, 3, 1]];
+const LOOKS = [[3, 0, 9, 0, 3], [21, 8, 20, 13, 3], [10, 14, 21, 17, 3], [18, 10, 1, 12, 3], [7, 1, 0, 16, 3], [1, 1, 8, 10, 3], [11, 6, 7, 5, 3], [5, 8, 5, 11, 3], [15, 5, 17, 3, 2], [22, 9, 17, 2, 3], [4, 4, 14, 7, 3], [20, 0, 1, 15, 3], [13, 13, 19, 18, 2], [17, 9, 9, 17, 3], [14, 2, 5, 1, 3], [16, 10, 2, 6, 3], [6, 5, 4, 4, 3], [2, 5, 15, 3, 2], [24, 15, 13, 16, 2], [19, 7, 16, 9, 3], [0, 14, 9, 14, 3], [8, 6, 4, 2, 3], [12, 8, 3, 4, 3]];
 const GRABS = ['mute', 'safety', 'japan', 'tail', 'blunt'], pick = a => a[Math.floor(Math.random() * a.length)];
 export const seat = (r, s) => { // laskija hissin kohtaan s
   const p = ride.at(clamp(s, 0, ride.L), {}), f = ride.foot, c = Math.cos(p.yaw), q = Math.sin(p.yaw), fy = f.y * Math.cos(p.pitch) - f.z * Math.sin(p.pitch); r.pos.x = p.x + f.x * c + f.z * q; r.pos.z = p.z - f.x * q + f.z * c; r.pos.y = p.y + fy; r.yaw = p.yaw;

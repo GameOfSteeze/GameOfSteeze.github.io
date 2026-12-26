@@ -15,7 +15,7 @@ export class Keeper {
   sold() { if (this.w) this.w.bite = 1.1; }
   update(dt, me) {
     const S = W.SHOP, on = Math.hypot(me.x - S.x, me.z + S.d) < 70; if (this.g) this.g.visible = on; if (!on) return; if (!this.g) this.build();
-    if (this.id !== W.MAP.id) { this.id = W.MAP.id; faceOn(this.body, 0, false); this.dress(this.body, this.gear, { ski: 1, jacket: 10, pants: 10, head: 0, fit: 1 }); faceOn(this.body, WHO[this.id] || 2); }
+    if (this.id !== W.MAP.id) { this.id = W.MAP.id; faceOn(this.body, 0, false); this.dress(this.body, this.gear, { ski: 1, jacket: 1, pants: 1, head: 0, fit: 1 }); faceOn(this.body, WHO[this.id] || 2); }
     const w = this.w, f = -S.s; w.x = S.x + f * .45; w.z = -S.d; w.y = W.shopY(); w.gy = null; w.v = 0; const face = f > 0 ? -Math.PI / 2 : Math.PI / 2, a = Math.atan2(-(me.x - w.x), -(me.z - w.z)), dd = clamp(wrapPi(a - face), -1.2, 1.2); w.yaw = face + dd * .45; w.look = clamp(wrapPi(a - w.yaw), -.9, .9);
     applyFrame(w.pose(dt), this.body, this.gear); faceSync(this.body);
   }

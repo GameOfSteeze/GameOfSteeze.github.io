@@ -55,19 +55,22 @@ export function skin(g, bones, pw = 5) {
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
     const w = bones.map(b => { const right = b > 2 ? ((b - 3) % 2 ? 1 : -1) : 0; let d = segD(x, y, z, ...seg[b])[0]; if (right && x * right < -.03) d += .3; if (b > 8 && x * right < 0) d += .4 * smooth(.88, .76, y); if (b < 2) d *= .72; if (b > 8 && bones.length === 9) d = d * 1.3 + .03; return [b, 1 / Math.pow(d + .018, pw)]; }).sort((a, b) => b[1] - a[1]).slice(0, 4);
+    // helma: molemmat reidet kantavat sitä tasaisesti, muuten pitkä takki venyy kärjeksi keskeltä
+    if (bones.length === 9 && y < .95 && Math.abs(x) < .3) { const o = w.filter(q => q[0] < 3), t = o.reduce((s, q) => s + q[1], 0) || 1, k = smooth(.98, .79, y) * .8, r = smooth(-.13, .13, x), m = new Map(o.map(([b, v]) => [b, v / t * (1 - k)])); for (const [b, v] of [[9, k * (1 - r)], [10, k * r]]) m.set(b, (m.get(b) || 0) + v); w.splice(0, 9, ...[...m].sort((a, b) => b[1] - a[1]).slice(0, 4)); }
     const t = w.reduce((s, q) => s + q[1], 0); w.forEach(([b, v], k) => { si[i * 4 + k] = b; sw[i * 4 + k] = v / t; });
   }
   g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); return g;
 }
 const R = REST;
 // Takit: 0 kuoritakki, 1 pitkä huppari, 2 untuvatakki. Housut: 0 kapea, 1 baggy, 2 superbaggy
-const HEM = [.87, .865, .885, .8, .915, 0], PW = [[.088, .077, .086], [.102, .114, .126], [.12, .138, .148]];
+// 6 pitkä huppari, 7 untuvaliivi hupparin päällä. Housut: 3 leveä suora, 4 cargo
+const HEM = [.87, .865, .885, .8, .915, 0, .785, .89], PW = [[.088, .077, .086], [.102, .114, .126], [.12, .138, .148], [.118, .124, .146], [.118, .126, .148]];
 const crease = v => .5 - Math.abs(Math.sin(v));      // terävä laskos: pyöreä harja, kapea pohja
 const jacketF = t => t === 5 ? torsoF : (x, y, z) => shell(x, y, z, t);
 // 0 kuoritakki, 1 huppari, 2 untuva, 3 pitkä väljä kuori, 4 lyhyt untuva: [leveys, helman pussitus, hihan väljyys, laskosten syvyys]
-const CUT = [[.004, .012, 0, 1], [.012, .014, .004, .75], [.02, .012, .01, 0], [.02, .012, .011, 1.15], [.026, .02, .014, .25]];
+const CUT = [[.004, .012, 0, 1], [.012, .014, .004, .75], [.02, .012, .01, 0], [.02, .012, .011, 1.15], [.026, .02, .014, .25], null, [.018, .022, .012, 1.05], [.022, .014, -.004, .6]];
 function shell(x, y, z, t) {
-  const ax = Math.abs(x), hem = HEM[t], [w, bl, sl, fo] = CUT[t], up = y - hem, zz = (z - .012 * smooth(1.15, .95, y)) * (1.3 - .06 * smooth(1.1, .92, y)), nz = noise(x * 5 + 7, z * 5 + y * 2), down = t === 2 || t === 4;
+  const ax = Math.abs(x), hem = HEM[t], [w, bl, sl, fo] = CUT[t], up = y - hem, zz = (z - .012 * smooth(1.15, .95, y)) * (1.3 - .06 * smooth(1.1, .92, y)), nz = noise(x * 5 + 7, z * 5 + y * 2), vest = t === 7, down = t === 2 || t === 4 || vest;
   // vartalo: suora, laatikkomainen takki. Hartia laskeutuu loivasti hihaksi, ei erillistä palloa
   let d = cone(x, y, zz, S(.74), S(1.06), .2, .192); d = smin(d, cone(x, y, zz, S(1.08), S(1.3), .188, .186), .08);
   d = smin(d, cone(ax, y, z * 1.12, S(1.44, .04, .014), S(1.388, .168, .012), .066, .068), .1);
@@ -79,29 +82,30 @@ function shell(x, y, z, t) {
   // hihat
   const along = (ax - .185) * .707 - (y - 1.405) * .707;
   let a = cone(ax, y, z, S(1.376, .186, .01), R.el, .07, .07); a = smin(a, cone(ax, y, z, R.el, R.wr, .071, .055), .05); a -= w * .55 + sl;
-  if (down) a -= .013 * (Math.pow(Math.abs(Math.sin(along * Math.PI / (t === 4 ? .1 : .074))), .5) - .55) * smooth(.06, .12, along) * smooth(.46, .43, along);
+  if (down && !vest) a -= .013 * (Math.pow(Math.abs(Math.sin(along * Math.PI / (t === 4 ? .1 : .074))), .5) - .55) * smooth(.06, .12, along) * smooth(.46, .43, along);
   a += Math.max(fo, .3) * .013 * crease(along * 27 + z * 11 + 2.4 * noise(x * 9, z * 9 + y * 4)) * (smooth(.1, .22, along) * smooth(.36, .3, along) + smooth(.33, .4, along) * 1.1);
-  a += (.01 + w * .3 + sl * .8) * smooth(.455, .475, along) - .004 * smooth(.474, .48, along); a = Math.max(a, along - .507); d = smin(d, a, .075);
+  a += (.01 + w * .3 + sl * .8) * smooth(.455, .475, along) - .004 * smooth(.474, .48, along); a = Math.max(a, along - .507); if (vest) { d = Math.max(d, ax - .222); d = Math.min(d, Math.max(a, -(ax - .16))); } else d = smin(d, a, .075);
   // hupun kasa selässä ja pystykaulus
   if (t !== 4) { let q = ell(x, y - 1.448, z - .105, .118, .072, .078); q = smin(q, ell(ax - .07, y - 1.47, z - .05, .05, .05, .06), .05); d = smin(d, Math.max(q, -ell(x, y - 1.51, z - .075, .078, .06, .052)), .035); }
   const col = cone(x, y, z, S(1.45, 0, .012), S(1.525, 0, -.002), .094, .083); d = smin(d, Math.max(col, y - 1.535), .035);
   d += .006 * noise(x * 7 + 3, y * 8 + z * 6) * (down ? .5 : 1) + .003 * noise(x * 19, y * 21 + z * 16) * fo;
-  if (t === 1 || down) d += (.002 + w * .3 + bl * .3) * smooth(.05, .034, up) - .0016 * Math.sin(Math.atan2(x, z) * 58) * smooth(.045, .035, up); else d += .004 * smooth(.028, .022, up);
+  if (t === 1 || t === 6 || down) d += (.002 + w * .3 + bl * .3) * smooth(.05, .034, up) - .0016 * Math.sin(Math.atan2(x, z) * 58) * smooth(.045, .035, up); else d += .004 * smooth(.028, .022, up);
   return Math.max(d, -up);
 }
 const pantsF = f => f === 5 ? shortsF : (x, y, z) => {
-  const ax = Math.abs(x), [a, b, c] = PW[f], bag = f * .5, out = f === 2 ? .016 : 0;
+  const ax = Math.abs(x), [a, b, c] = PW[f], W = f > 2, g = W ? 1.5 : f, bag = g * .5, out = f === 2 ? .016 : W ? .012 : 0;
   let d = cone(x, y, z * 1.32, S(1.02), S(.92), .13, .146 + .004 * f); d = smin(d, ell(ax - .07, y - .885, z - .046, .096, .1, .092 + bag * .012), .06);
-  if (f) d = smin(d, cone(x, y, z * 1.1, S(.86), S(.86 - .06 * f), .1, .08), .07);
-  const kx = ax - out * smooth(.9, .55, y) - .012 * smooth(.3, .1, y) * (f ? 1 : 0); let l = cone(kx, y, z, R.hip, R.kn, a, b); l = smin(l, cone(kx, y, z, R.kn, S(f === 2 ? .15 : .12, .142, .012), b, c), .08);
+  if (f) d = smin(d, cone(x, y, z * 1.1, S(.86), S(.86 - .06 * g), .1, .08), .07);
+  const kx = ax - out * smooth(.9, .55, y) - .012 * smooth(.3, .1, y) * (f ? 1 : 0); let l = cone(kx, y, z, R.hip, R.kn, a, b); l = smin(l, cone(kx, y, z, R.kn, S(f === 2 ? .15 : W ? .146 : .12, .142, W ? -.004 : .012), b, c), .08);
   const h = noise(ax * 5 + 3, z * 5 + y * 3), h2 = noise(ax * 9, z * 9 + y * 2 + 5), l0 = l;
   // 2 = pallomainen lahje, joka kuroutuu kuminauhalla kengän päälle; 1 = suora leveä lahje
   if (f === 2) { l += (.052 * smooth(.15, .095, y) - .012 * smooth(.088, .07, y)); l -= .012 * smooth(.3, .18, y); l += .003 * Math.sin(Math.atan2(z - .012, ax - .14) * 26) * smooth(.17, .11, y); }
-  const e = 1 + .35 * f; l += e * .011 * crease(y * 17 + z * 7 + ax * 6 + 3 * h) * smooth(.46, .26, y) * smooth(.06, .14, y);
+  if (W) { l += .012 * crease(y * 34 + 2.2 * h + z * 9) * smooth(.3, .2, y) * smooth(.05, .1, y) - .01 * smooth(.16, .07, y); if (f === 4) l = Math.min(l, Math.max(l - .017, Math.abs(y - .6) - .088, Math.abs(z - .005) - .074, .17 - ax), Math.max(l - .024, Math.abs(y - .668) - .024, Math.abs(z - .005) - .078, .17 - ax)); }
+  const e = 1 + .35 * g; l += e * .011 * crease(y * 17 + z * 7 + ax * 6 + 3 * h) * smooth(.46, .26, y) * smooth(.06, .14, y);
   l += e * .01 * crease(y * 24 - z * 13 + 2.4 * h) * smooth(.17, .03, Math.abs(y - .52)) * smooth(-.09, .03, z);
   l += .012 * crease((y + ax * 1.1) * 19 + 2.6 * h2) * smooth(.66, .8, y) * smooth(.03, -.05, z) + .009 * noise(x * 7 + 2, y * 5 + z * 7) * e;
   l = lerp(l0, l, smooth(.01, .06, ax)); if (f) l = Math.max(l, .005 - ax);
-  d = smin(d, l, .05); d -= .004 * smooth(.965, .972, y); return Math.max(d, .066 - y - (f === 2 ? .012 : f * .018), y - 1.0);
+  d = smin(d, l, .05); d -= .004 * smooth(.965, .972, y); return Math.max(d, .066 - y - (f === 2 ? .012 : g * .018), y - 1.0);
 };
 // Laskumono: kuori, varsi, solki joka kohdassa, varren remmi ja pohja
 export const SOL = [.105, .155, .215, .262];
@@ -146,10 +150,22 @@ function strap2F(x, y, z) { return Math.max(ell(x, y - HC - .03, z - .006, .1125
 export const SKN = `uniform vec3 uSkin; vec3 skn(vec2 p){ float n = texture2D(uNoise, p * 1.1).r, m = texture2D(uNoise, p * 7.).g; vec3 c = uSkin * (.88 + .2 * n + .1 * m); return mix(c, c * vec3(1.06, .82, .78), smoothstep(.5, .7, n) * .5); }`;
 export const pat = `uniform vec3 cA, cB, cC; uniform float uPat, uLg; float gS = 0.; uniform sampler2D uLogo; varying vec3 vR;
 float hsh(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
+vec2 ln2(vec2 d){ return smoothstep(.022, .008, abs(d)); }
 float ln(float d, float w){ return smoothstep(w + .0018, w, abs(d)); }
 float crs(){ vec2 q = vec2(vR.x * 1.1 + vR.z * 1.7, vR.y * 1.9 + abs(vR.x) * .5) * 1.15; return smoothstep(.05, .0, abs(texture2D(uNoise, q).r - .5)); }
-vec3 cloth(vec3 a, vec3 b, float side){ vec3 c = a; float X = abs(vR.x);
-  if (uPat > 13.5) { c = mix(a, b, step(abs(vR.z + .01), .013) * step(.12, X)); c = mix(c, a, step(abs(vR.z + .01), .004)); }
+// vetoketju, taskut ja hupparin etutasku uusiin takkeihin
+void zp(inout vec3 c, vec3 b){ float X = abs(vR.x), fr = step(vR.z, 0.); if (uLg < -.5 || X > .3) return; float d = X - .088 - (vR.y - 1.15) * .14, v = step(abs(vR.y - 1.13), .085); c = mix(c, b, max(step(X, .0045), step(abs(d), .003) * v) * fr); gS += (ln(X - .017, .001) + ln(d - .011, .001) * v) * fr; }
+void kp(inout vec3 c){ float X = abs(vR.x), fr = step(vR.z, 0.), y = vR.y, w = .145 - .42 * max(0., y - .955); if (uLg < -.5) return; float e = max(max(X - w, y - 1.055), .895 - y), s = ln(e, .0014) * fr; c *= 1. - .45 * s; gS += s; float t = ln(X - .034 - .01 * sin(y * 30.), .0028) * step(1.24, y) * step(y, 1.42) * fr; c = mix(c, c * 1.5 + .12, t); }
+vec3 cloth(vec3 a, vec3 b, float side){ vec3 c = a; float X = abs(vR.x), al = (X - .185) * .707 - (vR.y - 1.405) * .707; vec2 cq0 = vec2(vR.x + vR.z * .8, vR.y);
+  if (uPat > 21.5) { float s = max(step(.2235, X), step(1.395, vR.y) * step(.035, vR.z)); c = mix(a, b, s); c = mix(c, cC, step(X, .0045) * step(vR.z, 0.) * step(vR.y, 1.5)); }
+  else if (uPat > 20.5) { float n = texture2D(uNoise, cq0 * 9.).g, m = texture2D(uNoise, cq0 * 23.).r; c = a * (.72 + .3 * n + .3 * m); gS += (n + m) * 1.6; float P = max(abs(vR.x - .085) - .05, abs(vR.y - 1.25) - .052); if (vR.z < 0.) { c = mix(c, b, step(P, 0.)); gS += ln(P, .0015); c = mix(c, b, step(X, .013) * step(1.2, vR.y)); c = mix(c, cC, step(X, .004) * step(1.2, vR.y)); } }
+  else if (uPat > 19.5) { vec2 q = vec2(vR.x + vR.z * .55, vR.y) * 6.2, f = fract(q), g = abs(f - .5); vec2 w = smoothstep(.2, .23, g), t = ln2(g - .09) + ln2(g - .34) * .6; float tw = .5 + .5 * sin((q.x + q.y) * 210.); c = mix(mix(a, b, .62), a, (w.x + w.y) * .5); c = mix(c, cC, clamp(t.x + t.y, 0., 1.) * .55); c *= .94 + .1 * tw; float z = step(X, .015) * step(vR.z, 0.); c *= 1. - .25 * ln(X - .015, .0014) * step(vR.z, 0.); gS += ln(X - .015, .001) * step(vR.z, 0.); c = mix(c, cC * .6, step(length(vec2(X, fract(vR.y * 11.) / 11. - .045)), .0055) * step(vR.z, 0.)); }
+  else if (uPat > 18.5) kp(c);
+  else if (uPat > 17.5) { float s = (step(abs(al - .235), .016) + step(abs(al - .285), .016)) * step(.25, X); if (uLg < -.5) s = step(abs(vR.z), .02) * step(.14, X); c = mix(a, b, s); if (uLg > -.5) { c = mix(c, cC, step(1.44, vR.y)); c = mix(c, b, step(abs(vR.y - .885), .008) + step(abs(vR.y - .915), .008)); float sd = step(.135, X) * step(abs(vR.z + .01), .05) * step(vR.y, 1.24) * step(al, .12); c = mix(c, cC, sd); gS += ln(vR.y - 1.44, .001); } }
+  else if (uPat > 16.5) { float n = texture2D(uNoise, cq0 * .6).r, m = texture2D(uNoise, cq0 * 9.).g, k = smoothstep(.25, .8, n) * .4 + (m - .5) * .3 + .08; if (uLg < -.5) { k += .5 * exp(-pow((X - .115) / .05, 2.) - pow((vR.y - .6) / .16, 2.)) * step(vR.z, 0.) - .1; float se = ln(abs(vR.z + .005) - .012, .001) * step(.15, X); c = mix(a, b, clamp(k, 0., 1.)); c = mix(c, cC, se); gS += se; } else { k += .35 * smoothstep(.02, .0, abs(al - .02)); c = mix(a, b, clamp(k, 0., 1.)); kp(c); } }
+  else if (uPat > 15.5) { float ed = vR.y - 1.215 - X * .06; c = mix(a, b, step(0., ed)); gS += ln(ed, .001); c *= 1. - .4 * ln(ed, .0012); zp(c, cC); }
+  else if (uPat > 14.5) { vec2 w = (texture2D(uNoise, cq0 * 1.1).rg - .5) * .1, q = cq0 * vec2(1.3, .85) + w; float n = texture2D(uNoise, q * .42).r, m = texture2D(uNoise, q * .55 + .37).r, k = texture2D(uNoise, q * .8 + .71).r; c = mix(a, b, smoothstep(.505, .515, n)); c = mix(c, cC, smoothstep(.545, .555, m)); c = mix(c, cC * .28, smoothstep(.6, .61, k)); zp(c, cC * .25); }
+  else if (uPat > 13.5) { c = mix(a, b, step(abs(vR.z + .01), .013) * step(.12, X)); c = mix(c, a, step(abs(vR.z + .01), .004)); }
   else if (uPat > 12.5) { float z = step(X, .0045) * step(vR.z, 0.); c = mix(a, b, z); gS += ln(X - .02, .001) * step(vR.z, 0.); }
   else if (uPat > 11.5) { vec2 q = vec2(vR.y < .84 ? atan(vR.z, X - .11) * .115 + step(0., vR.x) * 1.7 : atan(vR.x, -vR.z) * .15, vR.y) * 9., id = floor(q); vec2 f = fract(q) - .5 + (vec2(hsh(id), hsh(id + 7.)) - .5) * .3; float an = atan(f.y, f.x) + hsh(id + 3.) * 6., r = length(f), pt = .3 + .1 * cos(an * 5.); c = mix(a, hsh(id + 11.) > .5 ? b : cC, smoothstep(pt, pt - .03, r)); c = mix(c, vec3(.95, .72, .1), smoothstep(.09, .07, r)); c = mix(c, a * 1.9, smoothstep(.02, .0, abs(f.x * .5 + f.y) - .012) * step(pt + .02, r) * step(r, .44)); }
   else if (uPat > 10.5) { float fr = step(vR.z, 0.); if (vR.y > .8 && X < .3) { float d = X - .088 - (vR.y - 1.15) * .14, v = step(abs(vR.y - 1.13), .1); c = mix(a, b, max(step(X, .0045), step(abs(d), .0035) * v) * fr); gS += (ln(X - .017, .001) + ln(d - .011, .001) * v) * fr; } if (vR.y < 1. && X < .3 && uLg < -.5) { float d = vR.z + .004; c = mix(a, b, step(abs(d), .0028) * step(.13, X)); vec2 t = vec2(vR.x + .115, vR.y - .73); c = mix(c, cC, step(abs(t.x), .011 - t.y * .5) * step(0., t.y) * step(t.y, .022) * fr); } }
@@ -175,10 +191,10 @@ export function makeBody(q, from) {
       vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1), hs = -gS * .0016; vec3 gr = sign(dt) * (dFdx(hs) * r1 + dFdy(hs) * r2); float al2 = length(vViewPosition); normal = normalize(max(abs(dt), 1e-9) * normal - gr * clamp(1.6 - al2 * .16, 0., 1.)); }`, vP = { vHead: 'varying vec3 vR;', vPos: 'vR = position;' };
   const lit = 'totalEmissiveRadiance += diffuseColor.rgb * uShade * .06 * (1. - uNight);';
   const jm = std({ roughness: .82 }, { ...vP, key: 'jk', uniforms: cols, fHead: pat + 'uniform float uHem;', fNormal: fabric, fEmis: lit, fColor: `{ vec3 c = cloth(cA, cB, 0.); float ax = abs(vR.x), front = step(vR.z, 0.);
-      float along = (ax - .185) * .707 - (vR.y - 1.405) * .707; float yoke = smoothstep(0., .004, vR.y - 1.27 - ax * .32) * step(along, .2);
-      if (uPat < .5) c = mix(c, cB, yoke); c = mix(c, cC, step(.455, along) * step(.36, ax) * step(uPat, 10.5)); c = mix(c, cC, step(vR.y, uHem + .04) * step(uPat, 10.5)); if (uLg > .5) { vec2 lp = vec2(vR.x / .3, (vR.y - 1.17) / .3) ; if (vR.z > 0.) { vec2 lu = vec2(lp.x + .5, lp.y * 4.34 + .5); if (lu.x > 0. && lu.x < 1. && lu.y > 0. && lu.y < 1. && ax < .16) c = mix(c, uLg > 1.5 ? vec3(.62, .004, .007) : vec3(.93), texture2D(uLogo, lu).a); } else { vec2 lu = vec2((-vR.x + .02) / .16 + .5, (vR.y - 1.24) / .16 * 4.34 + .5); if (lu.x > 0. && lu.x < 1. && lu.y > 0. && lu.y < 1.) c = mix(c, uLg > 1.5 ? vec3(.62, .004, .007) : vec3(.93), texture2D(uLogo, lu).a); } }
-      float sm = smoothstep(.005, .002, abs(vR.y - 1.27 - ax * .32)) * step(along, .2) + smoothstep(.0045, .002, ax) * front * step(vR.y, 1.53) * step(uPat, 10.5);
-      float pk = smoothstep(.004, .0015, abs(vR.y - 1.02 - ax * .5)) * front * step(.05, ax) * step(ax, .15); c *= 1. - .55 * clamp(sm + pk, 0., 1.);
+      float along = (ax - .185) * .707 - (vR.y - 1.405) * .707, ho = uPat > 16.5 ? 0. : 1.; float yoke = smoothstep(0., .004, vR.y - 1.27 - ax * .32) * step(along, .2);
+      if (uPat < .5) c = mix(c, cB, yoke); c = mix(c, cC, step(.455, along) * step(.36, ax) * step(uPat, 10.5)); c = mix(c, cC, step(vR.y, uHem + .04) * step(uPat, 10.5)); if (uLg > .5) { vec2 lp = vec2(vR.x / .3, (vR.y - 1.17) / .3) ; if (vR.z > 0.) { vec2 lu = vec2(lp.x + .5, lp.y * 4.34 + .5); if (lu.x > 0. && lu.x < 1. && lu.y > 0. && lu.y < 1. && ax < .16) c = mix(c, uLg > 1.5 ? vec3(.62, .004, .007) : vec3(.93), texture2D(uLogo, lu).a); } else { vec2 lu = vec2((-vR.x + .02) / .15 + .5, (vR.y - 1.24) / .15 * 4.34 + .5); if (lu.x > 0. && lu.x < 1. && lu.y > 0. && lu.y < 1.) c = mix(c, uLg > 1.5 ? vec3(.62, .004, .007) : vec3(.93), texture2D(uLogo, lu).a); } }
+      float sm = ho * smoothstep(.005, .002, abs(vR.y - 1.27 - ax * .32)) * step(along, .2) + smoothstep(.0045, .002, ax) * front * step(vR.y, 1.53) * step(uPat, 10.5);
+      float pk = ho * smoothstep(.004, .0015, abs(vR.y - 1.02 - ax * .5)) * front * step(.05, ax) * step(ax, .15); c *= 1. - .55 * clamp(sm + pk, 0., 1.);
       c = mix(c, cC, step(abs(vR.x - .085), .026) * step(abs(vR.y - 1.235), .012) * front * step(uLg, .5) * step(uPat, 10.5)); gS += sm + pk; gS += ln(vR.y - uHem - .03, .0012) * .7 + ln(along - .0 - .02 * abs(vR.z), .0012) * .8 * step(1.2, vR.y); c *= 1. - .07 * crs(); diffuseColor.rgb = c * (.86 + .28 * texture2D(uNoise, vec2(vR.x + vR.z, vR.y) * 2.).r); }` });
   const pm = std({ roughness: .88 }, { ...vP, key: 'pn', uniforms: pc, fHead: pat + SKN + 'uniform float uSh;', fNormal: fabric, fEmis: lit, fColor: `{ vec3 c = cloth(cA, cB, 0.); float ax = abs(vR.x); if (uSh > .5) { c = mix(c, c * .55, ln(vR.y - .625, .0012)); diffuseColor.rgb = vR.y < .6035 ? skn(vec2(vR.x + vR.z, vR.y)) : c * (.84 + .3 * texture2D(uNoise, vec2(vR.x + vR.z, vR.y) * 2.).r); } else { float sm = smoothstep(.004, .0015, abs(vR.z + .005)) * step(.16, ax); float pk = smoothstep(.004, .0015, abs(abs(vR.y - .64) - .07)) * step(.17, ax) + smoothstep(.003, .001, abs(vR.y - .1));
       c *= 1. - .45 * clamp(sm + pk, 0., 1.); c = mix(c, cC, step(.17, ax) * step(abs(vR.y - .44), .015) * step(abs(vR.z), .04) * step(uPat, 10.5)); gS += sm + pk + ln(vR.y - .5 - vR.z * .3, .0012) * step(vR.z, 0.); c *= 1. - .07 * crs(); diffuseColor.rgb = c * (.84 + .3 * texture2D(uNoise, vec2(vR.x + vR.z, vR.y) * 2.).r); } }` });
@@ -193,7 +209,7 @@ export function makeBody(q, from) {
   M.hood = std({ roughness: .8, side: THREE.DoubleSide }, { ...vP, key: 'hd', uniforms: hoodC, fEmis: lit, fNormal: fabric, fHead: one3 + 'uniform vec3 cA;', fColor: `{ float s = smoothstep(.003, .001, abs(vR.x)) * step(.0, vR.z + .02); gS += s; diffuseColor.rgb = cA * (1. - .4 * s) * (.84 + .3 * texture2D(uNoise, vec2(vR.x + vR.z, vR.y) * 2.).r) * (gl_FrontFacing ? 1. : .35); }` });
   M.pack = std({ roughness: .78 }, { ...vP, key: 'pk', uniforms: packC, fEmis: lit, fNormal: fabric, fHead: one3 + 'uniform vec3 pA;', fColor: `{ vec3 c = vR.z > .125 ? pA : vec3(.018, .018, .02); float ax = abs(vR.x), z = smoothstep(.003, .0012, abs(vR.y - 1.3)) * step(ax, .12) + smoothstep(.003, .0012, abs(vR.y - 1.155)) * step(.28, vR.z) * step(ax, .085); c = mix(c, vec3(.02), clamp(z, 0., 1.) * step(.125, vR.z)); gS += z; if (vR.z < 0. && abs(vR.x) < .019 && abs(vR.y - 1.285) < .015) c = vec3(.05); diffuseColor.rgb = c * (.85 + .3 * texture2D(uNoise, vec2(vR.x + vR.z, vR.y) * 3.).r); }` });
   const parts = [
-    ['jacket', jacketF(1), [-.7, .755, -.3], [.7, 1.62, .32], h, [0, 1, 2, 3, 4, 5, 6, 9, 10]], ['pants', pantsF(1), [-.4, .015, -.24], [.4, 1.05, .25], h, [0, 9, 10, 11, 12]],
+    ['jacket', jacketF(1), [-.7, .735, -.3], [.7, 1.62, .32], h, [0, 1, 2, 3, 4, 5, 6, 9, 10]], ['pants', pantsF(1), [-.4, .015, -.24], [.4, 1.05, .25], h, [0, 9, 10, 11, 12]],
     ['boot', bootsF, [-.23, -.01, -.21], [.23, .35, .13], h * .5, [11, 12, 13, 14]], ['glove', gloveF, [-.7, .89, -.08], [.7, 1.08, .09], h * .55, [5, 6, 7, 8]],
     ['skin', faceF, [-.1, 1.42, -.15], [.1, 1.76, .12], h * .6, [2]], ['buff', buffF, [-.11, 1.4, -.14], [.11, 1.64, .12], h * .6, [1, 2]],
     ['helmet', helmetF, [-.14, 1.64, -.16], [.14, 1.83, .18], h * .38, [2]], ['ears', earsF, [-.14, 1.56, -.08], [.14, 1.73, .17], h * .45, [2]], ['strap2', strap2F, [-.13, 1.62, -.06], [.13, 1.71, .16], h * .45, [2]], ['beanie', beanieF, [-.13, 1.55, -.15], [.13, 1.83, .15], h * .45, [2]],
@@ -207,7 +223,7 @@ export function makeBody(q, from) {
   const G = from ? from.shapes : { jacket: { 1: mesh_.jacket.geometry }, pants: { 1: mesh_.pants.geometry }, glove: { 0: mesh_.glove.geometry }, hood: {}, pack: {}, braid: {} }, get = (n, f, k) => G[n][k] ||= (([, , a, b, hh, bs]) => skin(mesh(f(k), a, b, hh), bs))(parts.find(p => p[0] === n)); let jk = 1, who = 0;
   const fem = (n, k, g) => who ? G[n][k + 'w'] ||= shape(g, n) : g, fit = (j, p, w = 0) => { jk = j; who = w; topU.value = w ? 1 : 0; mesh_.jacket.geometry = fem('jacket', j, j === 5 ? G.jacket[5] ||= skin(mesh(torsoF, [-.68, .85, -.24], [.68, 1.6, .24], h * .8), [0, 1, 2, 3, 4, 5, 6]) : get('jacket', jacketF, j)); mesh_.jacket.material = j === 5 ? M.bare : jm; mesh_.pants.geometry = fem('pants', p, get('pants', pantsF, p)); cols.uHem.value = HEM[j]; pc.uSh.value = p === 5 ? 1 : 0; };
   // huppu, reppu, monot ja hanskat: e = { hood: väri tai null, pack: väri tai null, boot: [kuori, soljet, varsi], glove, mitt }
-  const extra = e => { mesh_.hood.visible = !!e.hood; if (e.hood) { mesh_.hood.geometry = G.hood[0] ||= skin(mesh(hoodF, [-.17, 1.41, -.19], [.17, 1.85, .21], h * .55), [1, 2]); hoodC.cA.value.set(e.hood); } mesh_.pack.visible = !!e.pack; if (e.pack) { mesh_.pack.geometry = G.pack[jk] ||= skin(mesh(packF(jacketF(jk), jk === 2 || jk === 4 ? .015 : .007), [-.19, .96, -.24], [.19, 1.58, .35], h * .6), [1, 1]); packC.pA.value.set(e.pack); } mesh_.braid.visible = !!who; if (who) { const f = e.pack ? 1 : 0, b = BRB(f); mesh_.braid.geometry = G.braid[jk + '' + f] ||= skin(mesh(braids(jacketF(jk), !!f), b[0], b[1], h * (h > .02 ? .4 : .45), true), [1, 2]); hairC.value.set(WHO[who].hair); } const B = e.boot || ['#1d1f22', '#8b9096', '#1d1f22']; ['bA', 'bB', 'bC'].forEach((k, i) => bA[k].value.set(B[i])); M.glove.color.set(e.glove || '#17191b');
+  const extra = e => { mesh_.hood.visible = !!e.hood; if (e.hood) { mesh_.hood.geometry = G.hood[0] ||= skin(mesh(hoodF, [-.17, 1.41, -.19], [.17, 1.85, .21], h * .55), [1, 2]); hoodC.cA.value.set(e.hood); } mesh_.pack.visible = !!e.pack; if (e.pack) { mesh_.pack.geometry = G.pack[jk] ||= skin(mesh(packF(jacketF(jk), jk === 2 || jk === 4 || jk === 7 ? .015 : .007), [-.19, .96, -.24], [.19, 1.58, .35], h * .6), [1, 1]); packC.pA.value.set(e.pack); } mesh_.braid.visible = !!who; if (who) { const f = e.pack ? 1 : 0, b = BRB(f); mesh_.braid.geometry = G.braid[jk + '' + f] ||= skin(mesh(braids(jacketF(jk), !!f), b[0], b[1], h * (h > .02 ? .4 : .45), true), [1, 2]); hairC.value.set(WHO[who].hair); } const B = e.boot || ['#1d1f22', '#8b9096', '#1d1f22']; ['bA', 'bB', 'bC'].forEach((k, i) => bA[k].value.set(B[i])); M.glove.color.set(e.glove || '#17191b');
     const gl2 = e.mitt ? G.glove[1] ||= skin(mesh(mittF, [-.72, .87, -.1], [.72, 1.12, .1], h * .55), [5, 6, 7, 8]) : G.glove[0], o = [...Object.values(G.glove)]; if (o.includes(mesh_.glove.geometry)) mesh_.glove.geometry = gl2; };
   return { fit, extra, shapes: G, group: g, bones, skeleton: sk, mesh: mesh_, M, cols, pc, gl, skin: sk0, top: topU };
 }
