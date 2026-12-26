@@ -218,10 +218,24 @@ export function railAt(r, s, out) {
 }
 export const obstacles = [];     // {x, d, r, h} puut, kivet ja pylväät törmäyksiä varten
 const obBins = new Map();
-export function addObstacle(o) { obstacles.push(o); const k = Math.floor(o.d / 10); (obBins.get(k) || obBins.set(k, []).get(k)).push(o); }
+export function addObstacle(o) { if (o.hw) o.r = Math.hypot(o.hw, o.hl); obstacles.push(o); const p = k => (obBins.get(k) || obBins.set(k, []).get(k)).push(o); if (o.r > 9) for (let k = Math.floor((o.d - o.r) / 10); k <= Math.floor((o.d + o.r) / 10); k++) p(k); else p(Math.floor(o.d / 10)); }
+// Törmäys: palauttaa pinnan suunnan ja kohdan, johon kulkija siirtyy. Laatikoilla (hw, hl, ry) on oikeat seinät ja kulmat.
+const PO = {}; export function pushOut(x, y, d, rad = .25) {
+  const k = Math.floor(d / 10); for (let i = k - 1; i <= k + 1; i++) { const b = obBins.get(i); if (b) for (const o of b) { const dx = x - o.x, dd = d - o.d, r = o.r + rad, L2 = dx * dx + dd * dd; if (L2 >= r * r || y >= o.y + o.h) continue; PO.o = o;
+    if (!o.hw) { const L = Math.sqrt(L2) || .01; PO.nx = dx / L; PO.nd = dd / L; PO.x = o.x + PO.nx * r; PO.d = o.d + PO.nd * r; return PO; }
+    const c = Math.cos(o.ry || 0), s = Math.sin(o.ry || 0), u = dx * c + dd * s, v = dx * s - dd * c, a = o.hw + rad - Math.abs(u), e = o.hl + rad - Math.abs(v); if (a <= 0 || e <= 0) continue; let nu = 0, nv = 0, m = a; if (a < e) nu = Math.sign(u) || 1; else { nv = Math.sign(v) || 1; m = e; }
+    PO.nx = nu * c + nv * s; PO.nd = nu * s - nv * c; PO.x = x + PO.nx * m; PO.d = d + PO.nd * m; return PO; } }
+  return null;
+}
+// Reilin kylki: matalan reilin läpi ei kävellä eikä lasketa
+const RP = {}, RB = {}; export function railSide(x, y, d, rad = .2) {
+  for (const r of rails) { if (d < r.d - .5 || d > r.d1 + .5 || Math.abs(x - r.x) > 26) continue; let bs = 0, bd = 9; for (let i = 1; i < r.pts.length; i++) { const a = r.pts[i - 1], b = r.pts[i], lx = b.x - a.x, lz = b.z - a.z, t = clamp(((x - a.x) * lx + (-d - a.z) * lz) / (lx * lx + lz * lz)), q = Math.hypot(a.x + lx * t - x, a.z + lz * t + d); if (q < bd) { bd = q; bs = lerp(r.s[i - 1], r.s[i], t); } }
+    const h = (r.half || .1) + rad; if (bd >= h || bs < .5 || bs > r.len - .25) continue; const p = railAt(r, bs, RP), dy = p.y - y; if (dy < .3 || dy > 1.75) continue; const l = Math.hypot(p.tx, p.tz) || 1; let nx = -p.tz / l, nz = p.tx / l; if ((x - p.x) * nx + (-d - p.z) * nz < 0) { nx = -nx; nz = -nz; } RB.o = r; RB.nx = nx; RB.nd = -nz; RB.x = p.x + nx * h; RB.d = -(p.z + nz * h); return RB; }
+  return null;
+}
 export function hitObstacle(x, y, d) {
   const k = Math.floor(d / 10);
-  for (let i = k - 1; i <= k + 1; i++) { const b = obBins.get(i); if (b) for (const o of b) { const dx = x - o.x, dd = d - o.d, r = o.r + .25; if (dx * dx + dd * dd < r * r && y < o.y + o.h) return o; } }
+  for (let i = k - 1; i <= k + 1; i++) { const b = obBins.get(i); if (b) for (const o of b) { const dx = x - o.x, dd = d - o.d, r = o.r + .25; if (dx * dx + dd * dd < r * r && y < o.y + o.h && (!o.hw || (Math.abs(dx * Math.cos(o.ry || 0) + dd * Math.sin(o.ry || 0)) < o.hw + .25 && Math.abs(dx * Math.sin(o.ry || 0) - dd * Math.cos(o.ry || 0)) < o.hl + .25))) return o; } }
   return null;
 }
 export const lamps = [];

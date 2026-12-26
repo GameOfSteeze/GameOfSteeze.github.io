@@ -61,7 +61,7 @@ export function makeHouses({ mesh, inst, steel, black, snowCap, upd, nightE, sha
       const ec = Math.max(1, Math.floor(w / 3.4)); for (let c = 0; c < ec; c++) for (const e of [-1, 1]) if (R() < .9) win(x + (c + .5) * w / ec - w / 2, yy, z + e * (l / 2 + .03), e > 0 ? 0 : Math.PI, 1.4, 1.45); }
     if (shop) { const m = cols, dark = steel('#17191b', .35, .5); add(dark, box(.35, 3.1, l - .6, x + s * (w / 2 + .05), y0 + 1.5, z)); for (let c = 0; c < m; c++) win(x + s * (w / 2 + .25), y0 + 1.5, z + (c + .5) * cw - l / 2, ry, cw * .86, 2.5); add(steel(RED, .7, 0), box(1.7, .1, l - 1.2, 0, 0, 0).rotateZ(s * -.28).translate(x + s * (w / 2 + 1), y0 + 3.15, z)); add(snowCap, box(1.6, .14, l - 1.3, 0, 0, 0).rotateZ(s * -.28).translate(x + s * (w / 2 + 1), y0 + 3.28, z)); }
     for (const e of [-1, 1]) { add(black, cyl(.06, .06, h, x + s * (w / 2 + .1), y + base + h / 2, z + e * (l / 2 - .3), 8)); } add(steel('#3a3d40', .7, .2), box(.12, .1, l, x + s * (w / 2 + .3), top - .25, z));
-    for (let i = 0, n = Math.max(1, Math.round(l / 9)); i < n; i++) W.addObstacle({ x, d: d + ((i + .5) / n - .5) * l, y, r: Math.min(9.8, w * .55), h: h + 3 }); return { top, y0, h };
+    W.addObstacle({ x, d, y, hw: w / 2 + .1, hl: l / 2 + .1, h: h + 3 }); return { top, y0, h };
   }
   // --- Harjakattoinen talo: kivijalka, hirsi- tai lautaseinä, parveke, räystäät ja jääpuikot ---
   function chalet(x, d, w, l, floors, ry, kind = 'timber', color = '#6d4a30', o = {}) {
@@ -77,7 +77,7 @@ export function makeHouses({ mesh, inst, steel, black, snowCap, upd, nightE, sha
     if (floors > 1) { const yy = bh + FH + .1; for (const k of [-1, 1]) { add(trim, put(box(w + .4, .14, 1.5, 0, yy, k * (l / 2 + .75)))); add(snowCap, put(box(w + .2, .14, 1.2, 0, yy + .14, k * (l / 2 + .7)))); add(trim, put(box(w + .4, .1, .1, 0, yy + 1.02, k * (l / 2 + 1.45)))); add(snowCap, put(box(w + .4, .08, .14, 0, yy + 1.1, k * (l / 2 + 1.45)))); for (let i = 0; i < w * 3.2; i++) add(trim, put(box(.13, .8, .04, -w / 2 + (i + .5) / 3.2, yy + .56, k * (l / 2 + 1.45)))); } }
     if (o.corner) for (const a of [-1, 1]) for (const b of [-1, 1]) add(steel('#ddd9d0', .8, 0), put(box(.2, h, .2, a * w / 2, bh + h / 2, b * l / 2)));
     { const cx = w * .2, cz = l * .2, ty = bh + h + rh * .6; add(wallM('stone', '#8b857c'), put(wallBox(.8, 2.6, .8).translate(cx, ty + 1, cz))); add(snowCap, put(box(.9, .25, .9, cx, ty + 2.4, cz))); smoke.push(P(cx, ty + 2.7, cz)); }
-    W.addObstacle({ x, d, y, r: Math.min(w, l) * .56, h: h + 6 }); if (Math.abs(l - w) > 2) for (const k of [-1, 1]) W.addObstacle({ x: x + s * k * l * .3, d: d - c * k * l * .3, y, r: w * .5, h: h + 6 });
+    W.addObstacle({ x, d, y, hw: w / 2 + .15, hl: l / 2 + .15, ry, h: h + 6 });
   }
   const iceM = std({ color: '#cfe4f2', roughness: .08, transparent: true, opacity: .72, envMapIntensity: 1.6 }, { key: 'pl3' }), shutM = steel('#8f0a10', .75, 0), smoke = [];
   // savupiippujen savu

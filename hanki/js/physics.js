@@ -326,12 +326,18 @@ export class Rider {
     const x = this.pos.x, d = this.d; for (const t of W.tunnels) { if (d < t.d - 13 || d > t.d + t.L + .6) continue; const o = x - t.x, a = Math.abs(o), h = t.w / 2;
       if (d < t.d - .2) { if (this.vel.z < -2 && a > h - .6 && a < h + t.th + .6) { const to = Math.sign(o) * (a < h + .9 ? h - .8 : h + t.th + .9) - o, T = Math.max((t.d - .6 - d) / -this.vel.z, .1); this.vel.x += (clamp(to / T * 1.4, -9, 9) - this.vel.x) * (1 - Math.exp(-12 * dt)); } continue; }
       if (a < h + .3 && a > h - .55) { this.pos.x = t.x + Math.sign(o) * (h - .55); if (this.vel.x * o > 0) this.vel.x *= -.15; } else if (a >= h + .3 && a < h + t.th + .3) { this.pos.x = t.x + Math.sign(o) * (h + t.th + .3); if (this.vel.x * o < 0) this.vel.x *= -.15; } } }
+  // Este ei pysäytä eikä kaada: vauhti kääntyy pinnan suuntaan, suorassa osumassa alamäen puolelle
   obstacle() {
-    const o = W.hitObstacle(this.pos.x, this.pos.y, -this.pos.z);
-    if (!o) return false; if (this.vel.len() < 4) { const dx = this.pos.x - o.x, dz = this.pos.z + o.d, l = Math.hypot(dx, dz) || 1; this.vel.x += dx / l * .6; this.vel.z += dz / l * .6; return false; }
-    if (o.tree) { const dx = this.pos.x - o.x, dz = this.pos.z + o.d, l = Math.hypot(dx, dz) || 1, vn = -(this.vel.x * dx + this.vel.z * dz) / l; if (vn <= 0) return false;   // kylkiosuma runkoon hidastaa, suora osuma kaataa
-      if (vn < this.vel.len() * .62) { this.vel.x += dx / l * vn * 1.15; this.vel.z += dz / l * vn * 1.15; this.vel.scale(.93); this.pos.x = o.x + dx / l * (o.r + .26); this.pos.z = -o.d + dz / l * (o.r + .26); this.events.push({ t: 'brush' }); return false; } }
-    this.crash('este', o); return true;
+    const g = this.mode === 'ground', c = W.pushOut(this.pos.x, this.pos.y, -this.pos.z) || (g ? W.railSide(this.pos.x, this.pos.y, -this.pos.z) : null); if (!c) return false;
+    const v = this.vel, nx = c.nx, nz = -c.nd, mx = c.x - this.pos.x, mz = -c.d - this.pos.z; this.pos.x += mx; this.pos.z += mz; if (!g) { this.com.x += mx; this.com.z += mz; }
+    const vn = -(v.x * nx + v.z * nz); if (vn <= 0) return false; const sp = Math.hypot(v.x, v.z), a0 = Math.atan2(-v.x, -v.z), k = vn / sp; let tx = v.x + nx * vn, tz = v.z + nz * vn, tl = Math.hypot(tx, tz);
+    if (sp < 1.2) { v.x = tx; v.z = tz; return false; }
+    if (tl < sp * .3) { tx = -nz; tz = nx; tl = 1; const w = Math.abs(tz) > .25 ? -tz : tx * (this.steer || 0) + 1e-3 * (tx * (W.cx(-this.pos.z) - this.pos.x)); if (w < 0) { tx = -tx; tz = -tz; } }
+    const keep = sp * (1 - .3 * k * k * k), out = Math.min(1.6, vn * .16); v.x = tx / tl * keep + nx * out; v.z = tz / tl * keep + nz * out;
+    const da = wrapPi(Math.atan2(-v.x, -v.z) - a0); if (g) this.yaw += da; else { this.q = qNorm(qMul(qAxis(new V3(0, 1, 0), da), this.q)); this.takeDir = new V3(v.x, 0, v.z).norm(); this.takeRight = new V3(-this.takeDir.z, 0, this.takeDir.x); this.fwd = qRot(this.q, 0, 0, -1); }
+    if (vn > 1.5 && !(this.hitT > this.time)) { this.hitT = this.time + .3; this.events.push({ t: 'brush', v: vn, o: c.o }); } return false;
   }
+  // räjähdys heittää ilmaan, ei kaada
+  blast(n, k) { if (this.mode === 'crash' || this.mode === 'lift' || this.mode === 'walk') return; const v = this.vel; if (this.mode === 'rail') { this.rail = null; this.fromRail = null; this.railCool = this.time + .6; } v.x += n.x * 5 * k; v.z += n.z * 5 * k; v.y = Math.max(v.y, 0) + 4 + 9 * k; this.loading = false; this.load = 0; this.bu = null; if (this.mode !== 'air') this.takeoff(0); }
   crash(why, o) { if (this.mode === 'crash') return; this.mode = 'crash'; this.crashT = 0; this.grab = null; this.loading = false; this.load = 0; this.rail = null; this.events.push({ t: 'crash', why, o, v: this.vel.len() }); }
 }

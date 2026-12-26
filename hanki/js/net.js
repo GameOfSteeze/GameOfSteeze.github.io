@@ -52,7 +52,7 @@ export class Net {
     let room; try { room = lib.joinRoom(cfg, open ? 'avoin-' + n : 'huone-' + code); } catch (e) { console.warn(e); this.fail('neterr'); return; } this.room = room; const live = () => run === this.run;
     const pose = room.makeAction('p'), info = room.makeAction('i'); this.pose = pose; this.info = info; const safe = p => p?.catch?.(() => { /* yhteys katkesi kesken lähetyksen */ });
     this.tell = target => safe(info.send(this.card(), target ? { target } : undefined));
-    const bump = this.bump = room.makeAction('h'); bump.onMessage((m, { peerId }) => { const p = live() && this.peers.get(peerId); if (p) this.h.hit(p, m === 2 ? 2 : 1); });
+    const bump = this.bump = room.makeAction('h'); bump.onMessage((m, { peerId }) => { const p = live() && this.peers.get(peerId); if (p) this.h.hit(p, m > 100 && m <= 200 ? Math.round(m) : m === 2 ? 135 : 1); });
     room.onPeerJoin(({ peerId }) => { if (!live()) return; if (!this.peers.has(peerId)) this.peers.set(peerId, new Peer(peerId)); this.tell(peerId); this.h.change(); });
     room.onPeerLeave(({ peerId }) => { if (!live()) return; const p = this.peers.get(peerId); if (!p) return; this.peers.delete(peerId); this.h.left(p); this.h.change(); });
     pose.onMessage((b, { peerId }) => { const p = live() && this.peers.get(peerId), u = p && unpack(b); if (u) p.push(u, performance.now()); });

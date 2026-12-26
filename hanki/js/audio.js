@@ -2,11 +2,11 @@
 import { clamp } from './util.js';
 export class Sound {
   constructor() { this.on = true; }
-  start() { if (this.c) { this.c.resume?.(); return; } try { const c = this.c = new (window.AudioContext || window.webkitAudioContext)(); this.out = c.createGain(); this.out.gain.value = this.on ? .8 : 0; const cp = c.createDynamicsCompressor(); this.out.connect(cp); cp.connect(c.destination);
+  start() { if (this.c) { this.c.resume?.(); return; } try { const c = this.c = new (window.AudioContext || window.webkitAudioContext)(); this.out = c.createGain(); this.out.gain.value = this.on ? this.vol ?? .8 : 0; const cp = c.createDynamicsCompressor(); this.out.connect(cp); cp.connect(c.destination);
     const n = c.sampleRate * 3, b = this.nb = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; l = l * .97 + w * .03; d[i] = w * .5 + l * 2.2; }
     const loop = (type, f, q) => { const s = c.createBufferSource(); s.buffer = b; s.loop = true; s.playbackRate.value = .9 + Math.random() * .2; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(this.out); s.start(0, Math.random() * 2); return { fl, g }; };
     this.wind = loop('bandpass', 420, .6); this.snow = loop('lowpass', 900, .3); this.carve = loop('bandpass', 2600, .8); this.steel = loop('bandpass', 1900, 7); this.steel2 = loop('bandpass', 3350, 11); this.amb = loop('lowpass', 240, .4); } catch { this.c = null; } }
-  mute(v) { this.on = !v; if (this.c) this.out.gain.setTargetAtTime(v ? 0 : .8, this.c.currentTime, .05); }
+  volume(v) { this.vol = v / 100; this.on = v > 0; if (this.c) this.out.gain.setTargetAtTime(this.vol, this.c.currentTime, .05); }
   set(o, g, f) { if (!isFinite(g) || (f && !isFinite(f))) return; const t = this.c.currentTime; o.g.gain.setTargetAtTime(g, t, .04); if (f) o.fl.frequency.setTargetAtTime(f, t, .06); }
   frame(r, vol = 1) { if (!this.c) return; const s = r.speed, a = r.mode === 'air', g = r.mode === 'ground' ? 1 : 0, sl = Math.min(1, Math.abs(r.slip) / 5 + Math.abs(r.edge) * .35 * Math.min(1, s / 10) + r.brake);
     this.set(this.wind, vol * clamp(s * s / 900) * (a ? .5 : .34) + vol * (this.storm || 0) * .5, 300 + s * 34 + (a ? 180 : 0)); this.set(this.snow, vol * g * clamp(s / 22) * .42, 300 + s * 55); this.set(this.carve, vol * g * sl * clamp(s / 10) * .34, 1700 + s * 60); const rl = r.mode === 'rail' ? 1 : 0; this.set(this.steel, vol * rl * .75, 1500 + s * 32); this.set(this.steel2, vol * rl * .5, 2900 + s * 40); this.set(this.amb, vol * (.16 + (this.storm || 0) * .9), 240 + (this.storm || 0) * 260); }
