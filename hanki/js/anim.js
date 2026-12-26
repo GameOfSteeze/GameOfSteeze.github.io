@@ -149,6 +149,9 @@ export class Animator {
 // Siirtää ruudun luihin ja välineisiin
 const qa = Q(), qb = Q(), qc = Q(), v1 = V(), v2 = V(), one = V(1, 1, 1);
 const fist = (u, z) => Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(u, V().crossVectors(z, u), z));
+// sukset selässä kävellessä: ristissä repun tapaan
+const BA = [-1, 1].map(s => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), s * .17).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2)));
+export function skisOnBack(F, gear) { const c = Q().set(F[10], F[11], F[12], F[13]).normalize(); for (let s = 0; s < 2; s++) { gear.skis[s].position.set((s ? 1 : -1) * .03, -.2, .21 + s * .05).applyQuaternion(c).add(V(F[7], F[8], F[9])); gear.skis[s].quaternion.copy(c).multiply(BA[s]); } for (const p of gear.poles) p.visible = false; }
 export function applyFrame(o, body, gear) {
   let i = 0; const v = () => V(o[i++], o[i++], o[i++]), q = () => Q().set(o[i++], o[i++], o[i++], o[i++]).normalize();
   const P = v(), pq = q(), N = v(), cq = q(), H = v(), hq = q(), pr = () => [v(), v()], el = pr(), wr = pr(), hd = pr(), kn = pr(), an = pr(); const B = body.bones;

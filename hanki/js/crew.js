@@ -1,7 +1,7 @@
 // Muut laskijat rinteessä: vartalo, välineet, nimilappu ja lumipölly.
 import * as THREE from 'three';
 import { makeBody, makeSkis } from './body.js';
-import { applyFrame } from './anim.js';
+import { applyFrame, skisOnBack } from './anim.js';
 import { STYLES } from './ui.js';
 import { ride } from './lift.js';
 import { shift } from './net.js';
@@ -27,7 +27,7 @@ export class Crew {
       const ok = !!room || p.map === map; if (!ok) p.on = false; const F = ok ? p.sample(now) : null, in8 = !!(p.flags & 8), show = !!F && in8 === !!room && ok, up = show && !!(p.flags & 2); c.all.visible = show; if (c.inn && !in8) this.inside(c, p, false); if (!show) { c.tag.hidden = true; continue; }
       if (up) { if (ride.on && Math.abs(p.s - ride.s) < 1.3) ride.beside(F, ++near, shift); else ride.peers.push(p.s); }
       if (up !== c.up) { c.up = up; for (const o of [...c.gear.skis, ...c.gear.poles]) o.visible = !up || ride.skis; } if (in8 !== !!c.inn) this.inside(c, p, in8);
-      const dist = this.v.set(F[0], F[1], F[2]).distanceTo(cam.position); if (dist > 420) { c.all.visible = false; c.tag.hidden = true; continue; } c.gear.loose = !!(p.flags & 1); applyFrame(F, c.body, c.gear); if (c.inn) { faceSync(c.body); room.peerTray(p, F); }
+      const dist = this.v.set(F[0], F[1], F[2]).distanceTo(cam.position); if (dist > 420) { c.all.visible = false; c.tag.hidden = true; continue; } c.gear.loose = !!(p.flags & 1); applyFrame(F, c.body, c.gear); const foot = p.s > .5 && !(p.flags & 11) && !p.r; if (foot) skisOnBack(F, c.gear); else if (c.foot) for (const o of c.gear.poles) o.visible = true; c.foot = foot; if (c.inn) { faceSync(c.body); room.peerTray(p, F); }
       const close = dist < 45; if (close !== c.near) { c.near = close; c.all.traverse(o => { if (o.isMesh) o.castShadow = close; }); }
       if (p.flags & 4 && dist < 90) { c.emit += dt * p.fx * 200; while (c.emit > 1) { c.emit--; const s = Math.random() < .5 ? 51 : 58; this.f.set(0, 0, (Math.random() - .25) * .8).applyQuaternion(c.gear.skis[s === 51 ? 0 : 1].quaternion); spray.emit(F[s] + this.f.x, F[s + 1] + .04, F[s + 2] + this.f.z, p.vx * .4 + (Math.random() - .5) * 2.4, .7 + Math.random() * 1.8, p.vz * .4 + (Math.random() - .5) * 2.4, .16 + Math.random() * .3, .45 + Math.random() * .6, .24, 2.1, 2.6); } }
       const v = this.v.set(F[14], F[15] + .42, F[16]).project(cam), vis = !hideTags && !!p.name && v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && dist < 260; c.tag.hidden = !vis; if (vis) c.tag.style.transform = `translate(${((v.x * .5 + .5) * w).toFixed(1)}px,${((.5 - v.y * .5) * h).toFixed(1)}px) translate(-50%,-100%) scale(${Math.max(.72, Math.min(1, 14 / dist)).toFixed(3)})`;

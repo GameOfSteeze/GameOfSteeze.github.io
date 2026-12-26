@@ -31,7 +31,7 @@ export function makePark({ mesh, inst, steel, black, upd, nightE, shade, q, merg
   function wall(B, pts, off, drop, side, y1 = () => 0) { const rows = pts.map(([s, p]) => { const x = p.x + p.sx * off * side, z = p.z + p.sz * off * side, g = W.height(x, -z), N = V(p.sx * side, 0, p.sz * side), t = p.y - drop, b = Math.min(g - .25, t - .05); return [B.v(V(x, t, z), N, s, t - g), B.v(V(x, b, z), N, s, b - g)]; }); B.grid(rows); }
   function decal(r, s0, w, h, off, side, yc) { const n = 6, rows = []; for (let i = 0; i <= n; i++) { const u = i / n, p = at(r, s0 + (u - .5) * w), N = V(p.sx * side, 0, p.sz * side), x = p.x + p.sx * off * side, z = p.z + p.sz * off * side, y = yc(p); const uu = side > 0 ? u : 1 - u; rows.push([G.logo.v(V(x, y + h / 2, z), N, uu, 1), G.logo.v(V(x, y - h / 2, z), N, uu, 0)]); } G.logo.grid(rows); }
   function tube(r, rad, off, dy, list) { const c = path(r).map(([, p]) => V(p.x + p.sx * off, p.y + dy, p.z + p.sz * off)); const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(c, false, 'centripetal'), Math.ceil(r.len / .5), rad, rad > .1 ? 14 : 9); list.push(g, new THREE.SphereGeometry(rad, 12, 8).translate(c[0].x, c[0].y, c[0].z), new THREE.SphereGeometry(rad, 12, 8).translate(c.at(-1).x, c.at(-1).y, c.at(-1).z)); }
-  const AS = logo.a.image.width / logo.a.image.height, chairs = [];
+  const AS = logo.a.image.width / logo.a.image.height;
   // Metsäreilit: kaatuneet rungot, halkaistut tukit ja lankut puupukkien varassa
   const F = { bark: [], cut: [], peg: [], snow: [] }, wild = !!W.MAP.paths, endCap = (r, s, dir, rad, dy) => { const p = at(r, s), g = new THREE.CylinderGeometry(rad * .985, rad * .985, .03, 18).rotateX(Math.PI / 2).rotateY(Math.atan2(-p.tx, -p.tz)); F.cut.push(g.translate(p.x + p.tx * dir * .015, p.y - dy, p.z + p.tz * dir * .015)); };
   function logRail(r, k) {
@@ -43,15 +43,12 @@ export function makePark({ mesh, inst, steel, black, upd, nightE, shade, q, merg
   W.rails.forEach((r, k) => {
     if (wild) return logRail(r, k);
     const pts = path(r), clear = (s, off = 0) => { const p = at(r, s); return p.y - p.g; };
-    if (r.cable) {
-      tube(r, .05, 0, -.05, G.galv); for (const s of [.4, r.len * .5, r.len - .4]) { const p = at(r, s), h = p.y - p.g + .5; for (const e of [-1, 1]) { const L = Math.hypot(h, 1.3), g = cyl(.09, .13, L, 0, 0, 0, 10).rotateZ(e * Math.atan2(1.3, h)).translate(e * .65, h / 2 - .55, 0).rotateY(Math.atan2(-p.tx, -p.tz)).translate(p.x, p.g, p.z); G.leg.push(g); } G.tube[0].push(box(.5, .16, .7, 0, 0, 0).rotateY(Math.atan2(-p.tx, -p.tz)).translate(p.x, p.y - .2, p.z)); }
-      for (let s = 7; s < r.len - 6; s += 9.5) if (clear(s) > 2.35 && Math.abs(s - r.len / 2) > 3) { const p = at(r, s); chairs.push([p.x, p.y - .06, p.z, Math.atan2(-p.tx, -p.tz)]); } return; }
     if (r.kind === 'tube') {
       const rad = r.half + .012; tube(r, rad, 0, -rad, G.tube[r.col]);
-      const lo = r.kick ? 0 : pts.reduce((m, [, p]) => Math.max(m, p.y - p.g), 0), panelled = !r.kick && k % 5 < 3 && lo < 2.6;
+      const lo = r.kick ? 0 : pts.reduce((m, [, p]) => Math.max(m, p.y - p.g), 0), panelled = !r.kick && !r.long && k % 5 < 3 && lo < 2.6;
       if (panelled) { for (const e of [-1, 1]) wall(G.panel[k % 5 === 1 ? 1 : 0], pts, .045, rad * 1.6, e); if (k % 5 !== 1) for (let s = 4.5; s < r.len - 3; s += 9) { const h = Math.min(.62, clear(s) * .52); if (h > .26) for (const e of [-1, 1]) decal(r, s, h * AS, h, .062, e, p => lerp(p.g, p.y - rad * 2, .56)); } }
       else { const n = Math.max(2, Math.round(r.len / 4.2)); for (let i = 0; i <= n; i++) { const p = at(r, clamp(i / n, .03, .97) * r.len), h = p.y - rad - p.g + .3, a = Math.atan2(-p.tx, -p.tz); G.leg.push(cyl(.05, .05, h, p.x, p.g - .3 + h / 2, p.z, 9), box(.75, .035, .16, 0, .012, 0).rotateY(a).translate(p.x, p.g, p.z)); }
-        if (r.kick) for (let i = 0; i <= 5; i++) { const p = at(r, r.len * i / 5), f = new THREE.CylinderGeometry(rad * 1.45, rad * 1.45, .09, 18).rotateX(Math.PI / 2).applyMatrix4(new THREE.Matrix4().lookAt(V(0, 0, 0), V(p.tx, p.ty, p.tz), UP).setPosition(p.x, p.y - rad, p.z)); f.translate(0, -rad * .47, 0); G.tube[1].push(f); } }
+        if (r.kick || r.flange) for (let i = 0, N = r.flange ? 12 : 5; i <= N; i++) { const p = at(r, r.len * i / N), f = new THREE.CylinderGeometry(rad * 1.45, rad * 1.45, .09, 18).rotateX(Math.PI / 2).applyMatrix4(new THREE.Matrix4().lookAt(V(0, 0, 0), V(p.tx, p.ty, p.tz), UP).setPosition(p.x, p.y - rad, p.z)); f.translate(0, -rad * .47, 0); G.tube[1].push(f); } }
     } else {
       const w = r.half, rows = pts.map(([s, p]) => { const n = V(-p.tx * p.ty, 1 - p.ty * p.ty, -p.tz * p.ty).normalize(); return [-1, 0, 1].map(e => G.top.v(V(p.x + p.sx * w * e, p.y + .004, p.z + p.sz * w * e), n, s, e * w)); }); G.top.grid(rows);
       const B = r.crate ? G.crate : G.panel[k % 4 === 3 ? 1 : 0]; for (const e of [-1, 1]) { wall(B, pts, w, .03, e); tube(r, .035, w * e, -.025, G.galv); }
@@ -68,7 +65,6 @@ export function makePark({ mesh, inst, steel, black, upd, nightE, shade, q, merg
   // --- Hissit: linja kahden pisteen välillä, pylväät, vaijerit ja liikkuvat tuolit ---
   const chairG = mergeGeo([cyl(.035, .035, 1.3, 0, -.65, 0, 7), cyl(.03, .03, 1.15, -.0, -1.75, .28, 7).rotateX(.0), box(.06, .06, .34, 0, -1.25, .13), box(2.2, .05, .5, 0, -2.75, 0), box(2.2, .05, .05, 0, -2.2, .3), cyl(.022, .022, .62, -1.08, -2.5, .26, 6), cyl(.022, .022, .62, 1.08, -2.5, .26, 6), box(.05, .05, .95, -1.08, -2.42, -.1), box(.05, .05, .95, 1.08, -2.42, -.1), box(2.16, .045, .045, 0, -2.38, -.55), box(1.6, .04, .22, 0, -3.18, -.5), cyl(.018, .018, .8, -.5, -2.8, -.53, 6), cyl(.018, .018, .8, .5, -2.8, -.53, 6), box(.3, .16, .42, 0, .02, 0)]);
   const padG = mergeGeo([box(2.08, .1, .48, 0, -2.69, 0), box(2.08, .52, .08, 0, -2.4, .27, 0, .12)]), padM = std({ color: RED, roughness: .7 }, { key: 'st', fEmis: nightE + shade }), dummy = new THREE.Object3D();
-  if (chairs.length) { const a = inst(chairG, black, chairs.length), b = inst(padG, padM, chairs.length); chairs.forEach(([x, y, z, ry], i) => { dummy.position.set(x, y, z); dummy.rotation.set(0, ry, 0); dummy.scale.setScalar(.72); dummy.updateMatrix(); a.setMatrixAt(i, dummy.matrix); b.setMatrixAt(i, dummy.matrix); }); }
   const tw = [], arm = [], sheave = [], ropes = [], signs = [];
   function lift(A, B, n, H, chairsN, speed, o = {}) { // A, B = [x, d]
     const ar = o.arm || 1, dx = B[0] - A[0], dd = B[1] - A[1], L = Math.hypot(dx, dd), ux = dx / L, uz = -dd / L, sx = -uz, sz = ux, ry = Math.atan2(-ux, -uz), T = [...Array(n + 1)].map((_, i) => { const x = A[0] + dx * i / n, d = A[1] + dd * i / n, y = W.height(x, d); return { x, d, y, s: L * i / n }; });

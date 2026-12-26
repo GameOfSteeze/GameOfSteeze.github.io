@@ -121,11 +121,17 @@ function gapRail(kind, x, d, H, Lk, gap, L, h0, h1, name, col) {
   features.push({ type: 'lip', x, d0: d - gap - Lk, Lk, Hk: H, w: 6, r: 5.5, lip: d - gap, end: d - gap + 1.5 });
   rails.push({ kind, x, d, raw: [...Array(9)].map((_, i) => [L * i / 8, lerp(h0, h1, i / 8), 0]), name, col, half: kind === 'box' ? .5 : .11, run: gap + Lk + 14 });
 }
-// --- Vanha hissivaijeri: pitkä köysi rinteen poikki, jota pitkin voi liukua ---
-function cable(x, d, L, X, name) {
-  L *= .74; X *= .85;
-  const gap = 4.6, Lk = 10, H = 1.5; features.push({ type: 'lip', x, d0: d - gap - Lk, Lk, Hk: H, w: 6, r: 5.5, lip: d - gap, end: d - gap + 1.5 });
-  rails.push({ kind: 'tube', x, d, raw: [...Array(31)].map((_, i) => { const u = i / 30, s = u * u * (3 - 2 * u); return [L * u, 1.95 + 1.5 * Math.sin(Math.PI * Math.min(1, u * 1.08)) - 1.1 * u * u, X * s]; }), name, col: 3, half: .06, cable: 1, run: gap + Lk + 14 });
+// --- Pitkät erikoisreilit rinteen poikki: sateenkaari, aalto, putkilinja, lohikäärme ja laituri ---
+const LONG = {
+  kaari: { h: u => 1.5 + 1.15 * Math.sin(Math.PI * u) - .55 * u, half: .17, col: 2 },
+  aalto: { h: u => 1.45 - .5 * u + .3 * Math.sin(u * Math.PI * 5) * Math.min(1, u * 6) * Math.min(1, (1 - u) * 6), half: .55, col: 1, box: 1 },
+  putki: { h: u => 1.5 - .5 * u, half: .24, col: 3, flange: 1 },
+  mato: { h: u => 1.5 - .45 * u + .42 * Math.sin(u * Math.PI * 4) * Math.min(1, u * 7) * Math.min(1, (1 - u) * 7), half: .15, col: 4, side: u => 2.1 * Math.sin(u * Math.PI * 3) * Math.min(1, (1 - u) * 5) * Math.min(1, u * 5) },
+  laituri: { h: u => 1.45 - .5 * u, half: .8, col: 0, box: 1 },
+};
+function long(x, d, L, X, name, type) {
+  L *= .74; X *= .85; const o = LONG[type], gap = 4.2, Lk = 10, H = 1.3; features.push({ type: 'lip', x, d0: d - gap - Lk, Lk, Hk: H, w: 6, r: 5.5, lip: d - gap, end: d - gap + 1.5 });
+  rails.push({ kind: o.box ? 'box' : 'tube', x, d, raw: [...Array(41)].map((_, i) => { const u = i / 40, s = u * u * (3 - 2 * u); return [L * u, o.h(u), X * s + (o.side ? o.side(u) : 0)]; }), name, col: o.col, half: o.half, long: 1, flange: o.flange, run: gap + Lk + 14 });
 }
 // --- Portaat tai kallionkieleke: tasanne ja jyrkkä pudotus, kaiteet kulkevat askelmien yli ---
 function stairs(x, d, H, run, up, name, xs, cols) {
@@ -229,7 +235,7 @@ export function loadMap(id) {
   let y = 0; for (let i = 0; i <= PN; i++) { prof[i] = y; y -= slopeAt(P0 + i + .5); } const o = prof[-P0]; for (let i = 0; i <= PN; i++) prof[i] -= o; lane(); { let e = 0; for (let d = 20; d < LEN; d++) e = Math.max(e, CX[d] + HW[d]); LIFTX = e + 17; }
   SEA = MAP.look.sea ? profile(LEN + 60) - 16 : -1e4;
   for (let j = 0; j < ND; j++) for (let i = 0; i < NX; i++) grid[j * NX + i] = macroRaw(X0 + i * GS, D0 + j * GS);
-  MAP.build({ kicker, rail, cannon, gapRail, cable, roller, quarter, stairs, ledge, pillow, cx }); bends(); trimLandings(); binAll(); clearings(); lipSpeeds(); LODGE = { s: LIFTX > 0 ? -1 : 1, d: LEN + 24, w: 11, l: 15 }; LODGE.x = cx(LODGE.d) + LODGE.s * 21;
+  MAP.build({ kicker, rail, cannon, gapRail, long, roller, quarter, stairs, ledge, pillow, cx }); bends(); trimLandings(); binAll(); clearings(); lipSpeeds(); LODGE = { s: LIFTX > 0 ? -1 : 1, d: LEN + 24, w: 11, l: 15 }; LODGE.x = cx(LODGE.d) + LODGE.s * 21;
   for (const r of rails) { // reilien pisteet maailmassa
     r.pts = r.raw.map(([a, h, o]) => ({ x: r.x + o, y: macro(r.x + o, r.d + a) + h, z: -(r.d + a) })); r.s = [0];
     for (let i = 1; i < r.pts.length; i++) { const a = r.pts[i - 1], b = r.pts[i]; r.s.push(r.s[i - 1] + Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z)); }

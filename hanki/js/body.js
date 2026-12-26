@@ -13,17 +13,19 @@ for (const [a, b] of [['sh', 'el'], ['el', 'wr'], ['wr', 'ht'], ['hip', 'kn'], [
 for (const s of [-1, 1]) seg.push([mir(REST.an, s), new THREE.Vector3(.14 * s, .04, -.1)]);
 export const NB = seg.length;
 
-function segD(x, y, z, a, b) { const bx = b.x - a.x, by = b.y - a.y, bz = b.z - a.z; const t = clamp(((x - a.x) * bx + (y - a.y) * by + (z - a.z) * bz) / (bx * bx + by * by + bz * bz)); return [Math.hypot(x - a.x - bx * t, y - a.y - by * t, z - a.z - bz * t), t]; }
-const cone = (x, y, z, a, b, ra, rb) => { const [d, t] = segD(x, y, z, a, b); return d - ra - (rb - ra) * t; };
+function segD(x, y, z, a, b) { const bx = b.x - a.x, by = b.y - a.y, bz = b.z - a.z; const t = clamp(((x - a.x) * bx + (y - a.y) * by + (z - a.z) * bz) / (bx * bx + by * by + bz * bz)); x -= a.x + bx * t; y -= a.y + by * t; z -= a.z + bz * t; return [Math.sqrt(x * x + y * y + z * z), t]; }
+const cone = (x, y, z, a, b, ra, rb) => { const bx = b.x - a.x, by = b.y - a.y, bz = b.z - a.z; x -= a.x; y -= a.y; z -= a.z; let t = (x * bx + y * by + z * bz) / (bx * bx + by * by + bz * bz); t = t < 0 ? 0 : t > 1 ? 1 : t; x -= bx * t; y -= by * t; z -= bz * t; return Math.sqrt(x * x + y * y + z * z) - ra - (rb - ra) * t; };
 const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * .25; };
-const ell = (x, y, z, rx, ry, rz) => { const k = Math.hypot(x / rx, y / ry, z / rz), l = Math.hypot(x / rx / rx, y / ry / ry, z / rz / rz) || 1; return k * (k - 1) / l; };
+const ell = (x, y, z, rx, ry, rz) => { x /= rx; y /= ry; z /= rz; const k = Math.sqrt(x * x + y * y + z * z); x /= rx; y /= ry; z /= rz; return k * (k - 1) / (Math.sqrt(x * x + y * y + z * z) || 1); };
 
 // Surface nets
-function mesh(fn, min, max, h) {
+function mesh(fn, min, max, h, fast) {
   const n = [0, 1, 2].map(i => Math.ceil((max[i] - min[i]) / h) + 1), [nx, ny, nz] = n, F = new Float32Array(nx * ny * nz), id = new Int32Array(nx * ny * nz).fill(-1), at = (i, j, k) => (k * ny + j) * nx + i, pos = [], idx = [];
-  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) F[at(i, j, k)] = fn(min[0] + i * h, min[1] + j * h, min[2] + k * h);
+  if (fast) { const b = 4, r = h * b * .87 * 1.7 + .006; for (let k = 0; k < nz; k += b) for (let j = 0; j < ny; j += b) for (let i = 0; i < nx; i += b) { const c = fn(min[0] + (i + 1.5) * h, min[1] + (j + 1.5) * h, min[2] + (k + 1.5) * h), near = Math.abs(c) < r; for (let q = k; q < Math.min(nz, k + b); q++) for (let p = j; p < Math.min(ny, j + b); p++) for (let o = i; o < Math.min(nx, i + b); o++) F[at(o, p, q)] = near ? fn(min[0] + o * h, min[1] + p * h, min[2] + q * h) : c; } }
+  else for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) F[at(i, j, k)] = fn(min[0] + i * h, min[1] + j * h, min[2] + k * h);
   const E = [[0, 1], [0, 2], [0, 4], [1, 3], [1, 5], [2, 3], [2, 6], [3, 7], [4, 5], [4, 6], [5, 7], [6, 7]];
   for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    const o0 = at(i, j, k), sg = F[o0] < 0, sz = nx * ny; if (sg === F[o0 + 1] < 0 && sg === F[o0 + nx] < 0 && sg === F[o0 + nx + 1] < 0 && sg === F[o0 + sz] < 0 && sg === F[o0 + sz + 1] < 0 && sg === F[o0 + sz + nx] < 0 && sg === F[o0 + sz + nx + 1] < 0) continue;
     const c = []; let m = 0; for (let q = 0; q < 8; q++) { const v = F[at(i + (q & 1), j + (q >> 1 & 1), k + (q >> 2))]; c.push(v); if (v < 0) m++; }
     if (!m || m === 8) continue; let x = 0, y = 0, z = 0, w = 0;
     for (const [a, b] of E) if ((c[a] < 0) !== (c[b] < 0)) { const t = c[a] / (c[a] - c[b]); x += (a & 1) + ((b & 1) - (a & 1)) * t; y += (a >> 1 & 1) + ((b >> 1 & 1) - (a >> 1 & 1)) * t; z += (a >> 2) + ((b >> 2) - (a >> 2)) * t; w++; }
@@ -37,10 +39,15 @@ function mesh(fn, min, max, h) {
     if (s !== F[at(i, j, k + 1)] < 0) quad(id[at(i - 1, j - 1, k)], id[at(i, j - 1, k)], id[at(i, j, k)], id[at(i - 1, j, k)], s);
   }
   const N = pos.length / 3, nor = new Float32Array(N * 3), e = h * .6;
-  for (let i = 0; i < N; i++) { const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2]; let a = fn(x + e, y, z) - fn(x - e, y, z), b = fn(x, y + e, z) - fn(x, y - e, z), c = fn(x, y, z + e) - fn(x, y, z - e); const l = Math.hypot(a, b, c) || 1; nor[i * 3] = a / l; nor[i * 3 + 1] = b / l; nor[i * 3 + 2] = c / l; }
+  if (fast) for (let i = 0; i < N; i++) { // normaali suoraan ruudukon arvoista: monta kertaa nopeampi
+    const X = (pos[i * 3] - min[0]) / h, Y = (pos[i * 3 + 1] - min[1]) / h, Z = (pos[i * 3 + 2] - min[2]) / h, a = X | 0, b = Y | 0, c = Z | 0, u = X - a, v = Y - b, w = Z - c, q = at(a, b, c), A = F[q], B = F[q + 1], C = F[q + nx], D = F[q + nx + 1], s = nx * ny, P = F[q + s], Q = F[q + s + 1], R0 = F[q + s + nx], T = F[q + s + nx + 1];
+    const gx = lerp(lerp(B - A, D - C, v), lerp(Q - P, T - R0, v), w), gy = lerp(lerp(C - A, D - B, u), lerp(R0 - P, T - Q, u), w), gz = lerp(lerp(P - A, Q - B, u), lerp(R0 - C, T - D, u), v), l = Math.hypot(gx, gy, gz) || 1; nor[i * 3] = gx / l; nor[i * 3 + 1] = gy / l; nor[i * 3 + 2] = gz / l;
+  } else for (let i = 0; i < N; i++) { const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2]; let a = fn(x + e, y, z) - fn(x - e, y, z), b = fn(x, y + e, z) - fn(x, y - e, z), c = fn(x, y, z + e) - fn(x, y, z - e); const l = Math.hypot(a, b, c) || 1; nor[i * 3] = a / l; nor[i * 3 + 1] = b / l; nor[i * 3 + 2] = c / l; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(idx); return g;
 }
-function skin(g, bones, pw = 5) {
+export const surf = (f, a, b, h) => mesh(f, a, b, h, true);
+export { segD, cone, smin, ell, crease };
+export function skin(g, bones, pw = 5) {
   const p = g.attributes.position, si = new Uint16Array(p.count * 4), sw = new Float32Array(p.count * 4);
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
@@ -128,7 +135,7 @@ function lensF(x, y, z) { return Math.max(gog(x, y, z, .1175, .044), z + .036, -
 function strapF(x, y, z) { return Math.max(ell(x, y - HC - .02, z - .008, HR[0] + .006, HR[1] + .006, HR[2] + .006), Math.abs(y - 1.68 - z * .1) - .021, -z - .03); }
 function strap2F(x, y, z) { return Math.max(ell(x, y - HC - .03, z - .006, .1125, .1305, .1315), Math.abs(y - 1.664 + z * .12) - .02, -z - .03); }
 
-const pat = `uniform vec3 cA, cB, cC; uniform float uPat, uLg; uniform sampler2D uLogo; varying vec3 vR;
+export const pat = `uniform vec3 cA, cB, cC; uniform float uPat, uLg; uniform sampler2D uLogo; varying vec3 vR;
 float hsh(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
 float ln(float d, float w){ return smoothstep(w + .0018, w, abs(d)); }
 vec3 cloth(vec3 a, vec3 b, float side){ vec3 c = a; float X = abs(vR.x);

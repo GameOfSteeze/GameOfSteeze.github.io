@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import * as W from './world.js';
 import { gunMesh } from './guns.js';
 import { THEMES } from './food.js';
+import { lodge } from './lodges.js';
 import { std, canvasTex, U } from './shared.js';
 import { lerp, clamp, noise } from './util.js';
 
@@ -30,6 +31,8 @@ export function makeLandmarks(ctx) {
 
   { // --- Ravintolan hirsimökki alhaalla hissiä vastapäätä ---
     const { x, d, s: sd, w, l } = W.LODGE, f = -sd, z = -d, y = low(x, d, 7), yf = Math.max(Y(x + f * (w / 2 + 1), d), y) + .12, H = 3.3, G = [], tr = [], dk = [], sn = [], win = [], rf = [], red = std({ color: RED, roughness: .5 }, { key: 'st' });
+    const lg = new THREE.Group(); lg.position.set(x, yf, z); lg.rotation.y = f > 0 ? 0 : Math.PI; group.add(lg);
+    if (!lodge(W.MAP.id, { group: lg, upd, glow, nightE, shade, snowCap, black, wood: ctx.wood, sign, base: yf - y + 1, w, l })) {
     const logs = std({ color: '#8a5a34', roughness: .8 }, { key: 'lodge', fColor: '{ float u = vWP.y / .28, h = fract(sin(floor(u) * 91.3) * 437.5), r = fract(u), g = texture2D(uNoise, vec2((vWP.x + vWP.z) * .16 + h * 7., u * .4)).r; diffuseColor.rgb *= (.66 + .3 * h) * (.7 + .5 * g) * (.35 + .65 * smoothstep(0., .22, r) * smoothstep(1., .8, r)); }', fEmis: nightE + shade });
     const yb = yf - y + 1; G.push(box(w, H + yb, l, x, yf + (H - yb) / 2, z)); const R = w / 2 + 1.1, up = 3.5, an = Math.atan2(up, R), len = Math.hypot(up, R) + .1;
     { const t = new THREE.Shape(); t.moveTo(-w / 2, 0); t.lineTo(w / 2, 0); t.lineTo(0, up * w / 2 / R); t.closePath(); G.push(new THREE.ExtrudeGeometry(t, { depth: l, bevelEnabled: false }).translate(x, yf + H, z - l / 2)); }
@@ -44,6 +47,7 @@ export function makeLandmarks(ctx) {
     const lamps = []; for (const k of [-1.3, 1.3, -6.9, 6.9]) lamps.push(box(.16, .26, .16, fx + f * .12, yf + 2.35, z + k));
     mesh(mergeGeo(G), logs); mesh(mergeGeo(tr), black); mesh(mergeGeo(dk), ctx.wood); mesh(mergeGeo(rf), ctx.wood); mesh(mergeGeo(sn), snowCap); mesh(mergeGeo(win), glow('#ffc27a', .5, 1.6), false); mesh(mergeGeo(lamps), glow('#ffe2b0', .9, 3), false);
     const sm = sign(THEMES[W.MAP.id]?.name || 'RAVINTOLA', 1024, 170, '#c80d15', '#ffffff', 128), sb = new THREE.Mesh(new THREE.PlaneGeometry(6, 1), std({ map: sm, emissiveMap: sm, emissive: '#ffffff', emissiveIntensity: .35, roughness: .5 }, { key: 'lit' })); sb.position.set(x + f * (R + .16), yf + H + .02, z); sb.rotation.y = f * Math.PI / 2; group.add(sb);
+    }
     for (const k of [-1, 0, 1]) W.addObstacle({ x: x - f * .5, d: d + k * 4.6, y, r: 5.2, h: H + 4 });
     // valaistu portti, nuolet ja punainen matto ovelle
     const gd = W.LEN + 8, gx = W.cx(gd) + sd * 14, gy = Math.min(Y(gx - 5.4, gd), Y(gx + 5.4, gd)), gp = []; for (const e of [-1, 1]) { gp.push(box(.4, 5.4, .4, gx + e * 5.4, gy + 2.4, -gd)); W.addObstacle({ x: gx + e * 5.4, d: gd, y: gy, r: .25, h: 5 }); } gp.push(box(11.6, .35, .35, gx, gy + 5.1, -gd)); mesh(mergeGeo(gp), ctx.wood);
