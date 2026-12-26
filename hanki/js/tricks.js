@@ -53,5 +53,6 @@ export const GOALS = [
   { id: 'g12', fi: 'Laskeudu joka mapin isoin hyppyri', en: 'Land the biggest jump on every map', f: a => a.kind === 'xl' && a.n >= 6 },
   { id: 'g13', fi: 'Tee Nose tai Tail Butter 360', en: 'Do a Nose or Tail Butter 360', f: a => (a.kind === 'butter' || a.butter) && a.rot >= 360 },
   { id: 'g7', fi: 'Kolme reiliä samaan linjaan', en: 'Three rails in one line', f: a => a.kind === 'rail' && a.rails >= 3 },
+  { id: 'g14', fi: 'Syö kaikki kolme annosta ravintolassa', en: 'Eat all three dishes at the restaurant', f: a => a.kind === 'ate' && a.n >= 3 },
   { id: 'g8', fi: '20 000 pisteen linja', en: 'A 20,000 point line', f: a => a.kind === 'bank' && a.v >= 20000 },
 ];
