@@ -23,6 +23,8 @@ const SNOW_F = {
     vec3 n = wn; vec4 a = texture2D(uNoise, vWP.xz * .19), b = texture2D(uNoise, vWP.xz * .83 + .3), c = texture2D(uNoise, vWP.xz * .037);
     float near = 1. - smoothstep(20., 90., dist), loose = 1. - vAux.x;
     n.xz -= ((c.gb - .5) * .3 * loose + (a.gb - .5) * mix(.1, .34, loose) * (1. - smoothstep(60., 260., dist)) + (b.gb - .5) * mix(.16, .3, loose) * near);
+    // valokuvattu lumipinta: rakeet ja painaumat läheltä, tuulen muovaama hanki kauempaa
+    vec4 s1 = texture2D(uSnow, vWP.xz * .5), s2 = texture2D(uSnow, vWP.xz * .137 + .3); float s3 = texture2D(uSnow, vWP.xz * .0125 + s2.r * .02).a, nr1 = 1. - smoothstep(9., 40., dist); n.xz += (s1.gb - .5) * mix(.45, .8, loose) * nr1 + (s2.gb - .5) * mix(.2, .6, loose) * (1. - smoothstep(35., 150., dist));
     // tuulen pakkaama lumi vuorilla
     n += (r0 * .75 * smoothstep(120., 500., dist) + r1 * .4 * smoothstep(50., 160., dist) * (1. - smoothstep(700., 2200., dist))) * loose;
     // rinnekoneen ura
@@ -40,8 +42,10 @@ const SNOW_F = {
     vec3 rn = wn; rn += (r0 * 2.1 * smoothstep(60., 400., dist) + r1 * 2.3 * (1. - .6 * smoothstep(300., 1400., dist)) + r2 * 1.1 * (1. - smoothstep(30., 180., dist)));
     gN = normalize(mix(n, rn, gRock));
     vec3 snow = vec3(.875, .9, .94) * (.965 + .05 * a.r + .055 * fade * (cd * .0 + sin(px * fr)) + (lt + .018 * (band - .5)) * gf - .08 * trk - .05 * seam * gf);
-    snow = mix(snow, snow * vec3(.93, .955, 1.), loose * .6);
+    snow *= 1. + (s1.r - .5) * .16 * nr1 + (s2.r - .5) * .14 * loose + (s3 - .5) * .2 * mix(.25, 1., loose) * (1. - smoothstep(300., 1400., dist)); snow = mix(snow, snow * vec3(.93, .955, 1.), loose * .6);
     vec3 rock = mix(uRkA * 8., uRkB * 3.6, clamp(mix(rt, .25 + .5 * rt3, .6 * smoothstep(220., 900., dist)) * 1.1 + (rh2 - .5) * .7 * (1. - smoothstep(60., 300., dist)), 0., 1.)) * (.2 + .85 * rh + .42 * rh3) * mix(1., .75 + .45 * rh2, 1. - smoothstep(40., 220., dist)); { float ys = vWP.y + (nz - .5) * 46. + (nz2 - .5) * 7., st = texture2D(uNoise, vec2(ys * .013, .37)).r, st2 = texture2D(uNoise, vec2(ys * .06, .71)).r; rock *= .62 + .55 * st + .3 * st2; rock = mix(rock, rock * vec3(1.16, 1., .84), smoothstep(.52, .62, st)); rock *= .72 + .28 * smoothstep(.18, .5, rh); }
+    if (dist < 70. && gRock > .01) { float rh5, rt5; vec3 r5 = triN(uRock, vWP, wn, .47, rh5, rt5); float nk = 1. - smoothstep(20., 70., dist); rock *= mix(1., (.38 + 1.05 * rh5) * .86, nk); gN = normalize(gN + r5 * 1.7 * nk * gRock); }
+    rock *= .88;
     if (vAux.z < -.02) rock *= mix(1., .24, min(1., -vAux.z)); diffuseColor.rgb = mix(snow, rock, gRock);
     // kaukainen metsä: tummat rinteet, joilla lumi pilkottaa puiden välistä
     if (uWood > .01) { float fz = texture2D(uNoise, vWP.xz * .0021).r * .6 + texture2D(uNoise, vWP.xz * .0093).r * .4, fd = smoothstep(.44, .53, fz + (uWood - .6) * .25) * smoothstep(230., 420., dist) * loose * (1. - gRock) * (1. - smoothstep(.45, .6, steep)); vec4 t1 = texture2D(uNoise, vWP.xz * .061), t2 = texture2D(uNoise, vWP.xz * .23); float cw = smoothstep(.34, .62, t1.r * .55 + t2.r * .45); vec3 fc = mix(vec3(.05, .075, .08), vec3(.3, .36, .42), cw * .45); diffuseColor.rgb = mix(diffuseColor.rgb, fc, fd * .95); gN = normalize(gN + vec3(t2.g - .5, 0., t2.b - .5) * 2.2 * fd); }
@@ -71,7 +75,7 @@ const LITE = (() => {
     'float nz = texture2D(uNoise, vWP.xz * .011).r, nz2 = texture2D(uNoise, vWP.xz * .07).r; float rh = .5, rt = .5, rh2 = .5, rt2 = .5, rh3 = .5, rt3 = .5, rS = .5; vec3 r0 = vec3(0.), r1 = vec3(0.), r2 = vec3(0.); gD = dist; bool rk = vAux.x < .995 || abs(vAux.z) > .001; if (rk) { gB = pow(abs(wn), vec3(2.)) + (nz2 - .5) * vec3(.3, 0., -.3); r1 = triN(uRock, vWP, wn, .021, rh, rt); r0 = triN(uRock, vWP, wn, .0042, rh3, rt3); if (dist < 300.) r2 = triN(uRock, vWP, wn, .16, rh2, rt2); rS = textureLod(uRock, gB.x > gB.y && gB.x > gB.z ? vWP.zy * vec2(.0075, .0032) : gB.y > gB.z ? vWP.xz * .0055 : vWP.xy * vec2(.0075, .0032), 3.4).r; }');
   sw('fColor', 'vec3 bS = pow(abs(wn), vec3(4.)); bS /= bS.x + bS.y + bS.z; float rS = texture2D(uRock, vWP.zy * vec2(.0075, .0032), 2.6).r * bS.x + texture2D(uRock, vWP.xz * .0055, 2.6).r * bS.y + texture2D(uRock, vWP.xy * vec2(.0075, .0032), 2.6).r * bS.z; ', '');
   sw('fColor', 'float trk = 0., tg = 0.; for (int j', 'float trk = 0., tg = 0.; if (dist < 85. && vAux.x > .01) for (int j'); sw('fColor', 'texture2D(uNoise, vec2(vWP.z * .0022', 'textureLod(uNoise, vec2(vWP.z * .0022'); sw('fColor', '.17 + fj * .23)).r)', '.17 + fj * .23), 0.).r)');
-  sw('fColor', 'if (vAux.z < -.02) rock *=', 'if (rk && dist < 50.) { float rh4, rt4; vec3 r4 = triN(uRock, vWP, wn, .71, rh4, rt4); float nk = 1. - smoothstep(14., 50., dist); rock *= mix(1., .45 + 1.1 * rh4, nk); gN = normalize(gN + r4 * 1.5 * nk * gRock); } if (vAux.z < -.02) rock *=');
+  sw('fColor', 'if (dist < 70. && gRock', 'if (rk && dist < 50. && gRock');
   return S;
 })();
 // Kevyt tila: lumi, rinnekoneen ura ja kallio muutamalla kuvahaulla

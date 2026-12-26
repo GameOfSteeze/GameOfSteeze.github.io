@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { fire as flame } from './flame.js';
 import * as W from './world.js';
 import { armory } from './armory.js';
+import { boutique } from './boutique.js';
 import { THEMES } from './food.js';
 import { lodge } from './lodges.js';
 import { stadium } from './stadium.js';
@@ -75,7 +76,7 @@ export function makeLandmarks(ctx) {
     { const p = [], ix = [], n = []; cv.forEach(([X, D], i) => { for (const e of [-1, 0, 1]) { const px = X + e * .95; p.push(px, Y(px, D) + .05, -D); n.push(0, 1, 0); } if (i) for (const k of [0, 1]) { const o = (i - 1) * 3 + k; ix.push(o, o + 1, o + 3, o + 1, o + 4, o + 3); } }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(ix); const o = new THREE.Mesh(g, std({ color: '#b00d14', roughness: .95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }, { key: 'carpet', fEmis: nightE + shade })); o.receiveShadow = true; group.add(o); }
     mesh(mergeGeo(ls2), black); mesh(mergeGeo(bl), glow('#ffcf8a', 1.2, 3), false);
   }
-  armory(ctx, glow);
+  armory(ctx, glow); boutique(ctx, glow);
   if (W.MAP.paths) { // --- Metsä: tukkiportit, tukeista tehdyt hyppyrin kyljet, laavut ja nuotiot ---
     const lg = [], cutw = [], sn = [], fire = [], bk = std({ color: '#7d6048', roughness: .92 }, { key: 'logbark2', fColor: '{ float s = vWP.x + vWP.z, a = texture2D(uNoise, vec2(s * 2.2, vWP.y * .4)).r, b = texture2D(uNoise, vec2(s * .4, vWP.y * 3.)).r; diffuseColor.rgb *= .35 + .9 * smoothstep(.28, .72, a * .6 + b * .42); }', fEmis: nightE + shade }), ct = std({ color: '#c79a63', roughness: .8 }, { key: 'st' });
     const pole = (x, y, z, ax, L, r, c = true) => { const g = new THREE.CylinderGeometry(r * .94, r, L, 11), e = new THREE.CylinderGeometry(r * .95, r * .95, L + .03, 11); const rot = o => ax === 'x' ? o.rotateZ(Math.PI / 2) : ax === 'z' ? o.rotateX(Math.PI / 2) : o; lg.push(rot(g).translate(x, y, z)); if (c) for (const s of [-1, 1]) { const k = new THREE.CylinderGeometry(r * .93, r * .93, .03, 11).translate(0, s * (L / 2 + .005), 0); cutw.push(rot(k).translate(x, y, z)); } };
@@ -153,8 +154,8 @@ export function makeLandmarks(ctx) {
   if (arch.length) { mesh(mergeGeo(arch), steel(RED, .55, 0)); mesh(mergeGeo(ribs), black, false); } if (plank.length) { mesh(mergeGeo(plank), raw); mesh(mergeGeo(cap), steel(RED, .5, .1)); }
 
   // --- Droppien kyltit, reunakivet ja merkkikepit ---
-  const rocks = [], sticks = [], tag = (a, b, dir) => canvasTex(768, 256, c => { c.fillStyle = RED; c.fillRect(0, 0, 768, 128); c.fillStyle = '#17181a'; c.fillRect(0, 128, 768, 128); c.fillStyle = '#fff'; c.font = '900 92px "Archivo Black", Impact, sans-serif'; c.textBaseline = 'middle'; c.fillText(a, 150, 69); { let s = 92; while (c.measureText(b).width > 590) c.font = `900 ${s -= 6}px "Archivo Black", Impact, sans-serif`; } c.fillText(b, 150, 197); const tri = (x, y, r) => { c.save(); c.translate(x, y); c.rotate(r); c.beginPath(); c.moveTo(0, -36); c.lineTo(32, 26); c.lineTo(-32, 26); c.closePath(); c.fill(); c.restore(); }; tri(78, 64, Math.PI); tri(78, 192, dir * Math.PI / 2); });
-  for (const f of W.features) if (f.type === 'cliff') { const z = W.MAP.zones.find(z => f.lip > z.d0 && f.lip < z.d0 + z.L + 9), s = -Math.sign(z.X) || 1; board(tag('DROPPI ' + String(f.H).replace('.', ',') + ' M', 'OHITUS', s), W.fx(f, f.d0) + s * (f.w / 2 + 3.4), f.d0 - 3, 4.6, 1.53, 1.1, 0, true);
+  const rocks = [], sticks = [], tag = (a, b, dir) => canvasTex(768, 256, c => { c.fillStyle = RED; c.fillRect(0, 0, 768, 128); c.fillStyle = '#17181a'; c.fillRect(0, 128, 768, 128); c.fillStyle = '#fff'; c.font = '900 92px "Archivo Black", Impact, sans-serif'; c.textBaseline = 'middle'; const line = (t, y) => { let s = 92; do c.font = `900 ${s}px "Archivo Black", Impact, sans-serif`; while (c.measureText(t).width > 580 && (s -= 4) > 20); c.fillText(t, 150, y); }; line(a, 69); line(b, 197); const tri = (x, y, r) => { c.save(); c.translate(x, y); c.rotate(r); c.beginPath(); c.moveTo(0, -36); c.lineTo(32, 26); c.lineTo(-32, 26); c.closePath(); c.fill(); c.restore(); }; tri(78, 64, Math.PI); tri(78, 192, dir * Math.PI / 2); });
+  for (const f of W.features) if (f.type === 'cliff') { const z = W.MAP.zones.find(z => f.lip > z.d0 && f.lip < z.d0 + z.L + 9), s = -Math.sign(z.X) || 1; board(tag('DROPPI ' + String(+f.H.toFixed(1)).replace('.', ',') + ' M', 'OHITUS', s), W.fx(f, f.d0) + s * (f.w / 2 + 3.4), f.d0 - 3, 4.6, 1.53, 1.1, 0, true);
     for (const e of [-1, 1]) for (let i = 0; i < 5; i++) { const r = 1.1 + ((i * 5 + f.lip) % 4) * .38, d = f.lip + .6 + i * 1.5, x = W.fx(f, d) + e * (f.w / 2 + 1.2 + (i % 2) * 1.5); rocks.push(rockGeo(500 + i * 3 + e, true).scale(r * .95, r * 1.15, r).rotateY(i * 1.9 + f.x).translate(x, Y(x, d) + .1, -d)); W.addObstacle({ x, d, y: Y(x, d), r: r * .8, h: r * .8 }); }
     for (let k = 0; k <= 6; k++) for (const e of [-1, 1]) { const d = f.d0 + 8 + k * (f.up - 8) / 6, x = W.fx(f, d) + e * (f.w / 2 + .3); sticks.push(cyl(.022, .022, 1.5, x, Y(x, d) + .6, -d, 6)); } }
   if (W.BIG) { // vuoren reuna: varoituskyltit, liputettu reuna ja lohkareet jyrkänteen harjalla

@@ -3,14 +3,14 @@ import { ITEMS } from './items.js';
 import { padText } from './pad.js';
 import { any, keyText } from './binds.js';
 const W = {
-  fi: { shoot: 'Ammu', blow: 'Puhalla', scope: 'Tähtäin', drop: 'Pudota', empty: 'Kädet tyhjiksi', eat: 'Syö', drink: 'Juo', use: 'Käytä', throw: 'Heitä', walk: 'Sukset pois, kävele', ride: 'Sukset jalkaan', run: 'Juokse', hit: 'Lyö', out: 'Ulos', up: 'Ylös', down: 'Alas', fly: 'Lennä', gas: 'Kaasu', turn: 'Kaarra', rockets: 'Raketit', bombs: 'Pommit', jump: 'Hyppää ulos', cam: 'Kuvakulma', LMB: 'Hiiri', RMB: 'Oikea hiiri', SP: 'Välilyönti' },
-  en: { shoot: 'Shoot', blow: 'Blow', scope: 'Scope', drop: 'Drop', empty: 'Empty hands', eat: 'Eat', drink: 'Drink', use: 'Use', throw: 'Throw', walk: 'Skis off, walk', ride: 'Skis on', run: 'Run', hit: 'Punch', out: 'Leave', up: 'Up', down: 'Down', fly: 'Fly', gas: 'Throttle', turn: 'Turn', rockets: 'Rockets', bombs: 'Bombs', jump: 'Jump out', cam: 'View', LMB: 'Mouse', RMB: 'Right mouse', SP: 'Space' },
+  fi: { shoot: 'Ammu', blow: 'Puhalla', scope: 'Tähtäin', drop: 'Pudota', empty: 'Kädet tyhjiksi', eat: 'Syö', drink: 'Juo', use: 'Käytä', throw: 'Heitä', walk: 'Sukset pois, kävele', ride: 'Sukset jalkaan', run: 'Juokse', hit: 'Lyö', out: 'Ulos', up: 'Ylös', down: 'Alas', fly: 'Lennä', gas: 'Kaasu', turn: 'Kaarra', rockets: 'Raketit', bombs: 'Pommit', jump: 'Hyppää ulos', cam: 'Kuvakulma', LMB: 'Hiiri', hand: 'Käsijarru', horn: 'Tööttää', jump2: 'Ulos autosta', RMB: 'Oikea hiiri', SP: 'Välilyönti' },
+  en: { shoot: 'Shoot', blow: 'Blow', scope: 'Scope', drop: 'Drop', empty: 'Empty hands', eat: 'Eat', drink: 'Drink', use: 'Use', throw: 'Throw', walk: 'Skis off, walk', ride: 'Skis on', run: 'Run', hit: 'Punch', out: 'Leave', up: 'Up', down: 'Down', fly: 'Fly', gas: 'Throttle', turn: 'Turn', rockets: 'Rockets', bombs: 'Bombs', jump: 'Jump out', cam: 'View', LMB: 'Mouse', hand: 'Handbrake', horn: 'Horn', jump2: 'Get out', RMB: 'Right mouse', SP: 'Space' },
 };
 const DRINK = ['olut', 'shotti', 'kaakao', 'keitto'], SNIPER = 5;
 // c: tilanne pelistä { mode, brake, walk, tower, inn, lift, fly, guest, jet, heavy, gun, item, busy }
 export function keysFor(c) {
   if (c.busy || c.lift) return [];
-  if (c.fly) return c.guest ? [['C', 'cam'], ['K', 'jump']] : c.jet ? [['W', 'gas'], ['A  D', 'turn'], ['SP', 'up'], ['Shift', 'down'], ['LMB', 'shoot'], ['E', 'bombs'], ['C', 'cam'], ['K', 'jump']] : [['W A S D', 'fly'], ['SP', 'up'], ['Shift', 'down'], ['LMB', 'shoot'], ...(c.heavy ? [['E', 'rockets']] : []), ['C', 'cam'], ['K', 'jump']];
+  if (c.fly) return c.car ? [['W  S', 'gas'], ['A  D', 'turn'], ['SP', 'hand'], ['LMB', 'horn'], ['C', 'cam'], ['K', 'jump2']] : c.guest ? [['C', 'cam'], ['K', 'jump']] : c.jet ? [['W', 'gas'], ['A  D', 'turn'], ['SP', 'up'], ['Shift', 'down'], ['LMB', 'shoot'], ['E', 'bombs'], ['C', 'cam'], ['K', 'jump']] : [['W A S D', 'fly'], ['SP', 'up'], ['Shift', 'down'], ['LMB', 'shoot'], ...(c.heavy ? [['E', 'rockets']] : []), ['C', 'cam'], ['K', 'jump']];
   if (c.mode === 'crash') return [];
   const L = []; if (c.gun) { L.push(['LMB', c.gun === 8 ? 'blow' : 'shoot']); if (c.gun === SNIPER) L.push(['RMB', 'scope']); L.push(['J', 'drop']); } else if (c.item) L.push(['LMB', ITEMS[c.item]?.thr ? 'throw' : DRINK.includes(c.item) ? 'drink' : c.item === 'evas' ? 'eat' : 'use'], ['J', 'drop']);
   if (c.tower) return L; if (c.inn) return [...L, ['G', 'out']];

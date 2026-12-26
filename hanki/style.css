@@ -213,3 +213,13 @@ body:has(#order:not([hidden])) :is(.quest,.gig){visibility:hidden}
 .th{margin-top:34px}.goals+.th+.mini{margin-bottom:6px}
 .aarreon :is(.quest,.inv,#kb,#hint,#trick,#line,#spd,#way,.gig,#tc,.wh){visibility:hidden!important}
 .goals+.th~.mini,.th+.mini{font-size:16px}.saga li i{white-space:normal}.th~.saga li i{white-space:nowrap}
+
+body.ajaa #line{bottom:104px!important}
+
+.item u{position:absolute;right:8px;top:8px;padding:4px 8px;background:#101214e6;color:#ffd23a;font:600 16px/1 "Archivo Narrow",sans-serif;text-decoration:none}.item u.poor{color:#ff9a90}.item{position:relative}
+.buyw{display:flex;align-items:center;gap:18px;padding:12px 0 2px;border-top:1px solid #ffffff2b}.buyw div{flex:1}.buyw b{display:block;font:400 24px/1.1 "Archivo Black",Impact,sans-serif;color:#ffd23a}.buyw span{color:#cfccc4;font-size:17px}.buyw .no{background:#565b62;color:#fff}
+.rich{display:flex;flex-wrap:wrap;gap:10px 44px;margin:0 0 12px}.rich span{display:block;font-size:17px;color:#cfccc4}.rich b{font:400 30px/1.1 "Archivo Black",Impact,sans-serif;color:#ffd23a}
+.stores{list-style:none;margin:0;padding:0}.stores li{display:flex;align-items:center;gap:16px;padding:10px 0;border-top:1px solid #ffffff1f}.stores li>div{flex:1;min-width:0}.stores b{display:block;font:400 20px/1.15 "Archivo Black",Impact,sans-serif}.stores span{display:block;font-size:17px;color:#cfccc4}.stores em{font-style:normal;font-size:16px;color:#a5a29a}.stores button{flex:none;min-width:168px;padding:11px 14px;font-size:17px}.stores .no>div{opacity:.55}.stores button:disabled{opacity:.75;cursor:default}
+#order.store .gl img{object-fit:cover;width:calc(100% + 20px);margin:-8px -10px 8px;height:clamp(52px,10.5vh,104px)}#order.store .gl .worn{outline:3px solid #ffd23a}#order.store .gs{grid-template-columns:1fr}
+@media(max-height:560px) and (orientation:landscape){#order.store .gl img{height:46px}}@media(max-width:560px){.stores button{min-width:120px;font-size:15px;padding:10px 8px}}
+.buyw{flex:none;padding:12px 28px 14px;background:#141416}@media(max-width:820px){.buyw{padding:8px 12px}}

@@ -66,7 +66,7 @@ const R = REST;
 // 6 pitkä huppari, 7 untuvaliivi hupparin päällä. Housut: 3 leveä suora, 4 cargo
 const HEM = [.87, .865, .885, .8, .915, 0, .785, .89], PW = [[.088, .077, .086], [.102, .114, .126], [.12, .138, .148], [.118, .124, .146], [.118, .126, .148]];
 const crease = v => .5 - Math.abs(Math.sin(v));      // terävä laskos: pyöreä harja, kapea pohja
-const jacketF = t => t === 5 ? torsoF : (x, y, z) => shell(x, y, z, t);
+export const jacketF = t => t === 5 ? torsoF : (x, y, z) => shell(x, y, z, t);
 // 0 kuoritakki, 1 huppari, 2 untuva, 3 pitkä väljä kuori, 4 lyhyt untuva: [leveys, helman pussitus, hihan väljyys, laskosten syvyys]
 const CUT = [[.004, .012, 0, 1], [.012, .014, .004, .75], [.02, .012, .01, 0], [.02, .012, .011, 1.15], [.026, .02, .014, .25], null, [.018, .022, .012, 1.05], [.022, .014, -.004, .6]];
 function shell(x, y, z, t) {

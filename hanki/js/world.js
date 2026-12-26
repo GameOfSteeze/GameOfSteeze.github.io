@@ -4,7 +4,7 @@ import { MAPS } from './maps.js';
 
 export let LEN = 1480;              // rinteen pituus metreinä
 export const HALF = 24;             // tampatun alueen puolikas
-export let LODGE = null, SHOP = null;
+export let LODGE = null, SHOP = null, STORE = null;
 export let LIFTX = HALF + 19;        // tuolihissin linja rinteen vieressä
 export const LAMP_GAP = 72;         // valopylväiden väli
 export let MAP = MAPS[0], SEA = -1e4;
@@ -266,6 +266,7 @@ export function height(x, d) {
   if (d > LEN + 2 && d < LEN + 46 && LODGE) h += guide(x, d);
   if (o > 0 && Math.abs(x) < 260) h += o * (1 - onTrack(x, d)) * (.42 * noise(x / 9, d / 12) + .05 * noise(x / 3.2, d / 4));
   if (BIG && d > BIG.d + 2.5 && d < BIG.d + 34) { const t = d - BIG.d, m = smooth(2.5, 6, t) * smooth(34, 24, t), r = noise(x / 3.1, d / 9) + .5 * noise(x / 1.2 + 7, d / 3.4); h += m * (1.5 * r - .8); }   // kallioseinän rosot
+  if (STORE) { const a = Math.abs(x - STORE.x), b = Math.abs(d - STORE.d); if (a < 9 && b < 12.5) { const k = smooth(9, 4.8, a) * smooth(12.5, 7, b); return lerp(h + f, STORE.y, k); } }   // kaupan tasattu piha
   return h + f;
 }
 // Maalin jälkeen lumiharjanne jakaa rinteen: suoraan hissille, sivulle mökin ovelle
@@ -275,11 +276,12 @@ function guide(x, d) {
   return 1.7 * Math.max(r * r * (3 - 2 * r) * k, end * end * (3 - 2 * end));
 }
 // Asekauppa piiloutuu rinteen reunan taakse sinne, missä on eniten tilaa
-function hideShop() {
-  let best = null, bs = -1; for (let d = LEN * .4; d < LEN * .64; d += 3) for (const s of [-1, 1]) { const x = cx(d) + s * (hw(d) + 8.5); if (Math.abs(height(x, d) - height(x - s * 8, d)) > 3.2 || tunnels.some(t => d > t.d - 12 && d < t.d + t.L + 12)) continue; let m = 14; for (const o of obstacles) m = Math.min(m, Math.hypot(o.x - x, o.d - d) - o.r); for (const f of features) if (d > f.d0 - 6 && d < f.end + 4) m = Math.min(m, Math.abs(f.x - x) - (f.w || 6) / 2); for (const r of rails) if (Math.abs(r.d - d) < 20) m = Math.min(m, Math.abs(r.x - x)); m -= Math.abs(d / LEN - .52) * 6 + Math.abs(height(x, d + 2) - height(x, d - 2)) * 1.6 + Math.abs(height(x, d) - height(x - s * 4, d)) * 1.6; if (m > bs) { bs = m; best = { x, d, s }; } }
+function hideShop(a = .4, b = .64, off = 8.5, mid = .52, not = null) {
+  let best = null, bs = -1; for (let d = LEN * a; d < LEN * b; d += 3) for (const s of [-1, 1]) { const x = cx(d) + s * (hw(d) + off); if (not && not(x, d) || Math.abs(height(x, d) - height(x - s * 8, d)) > 3.2 || tunnels.some(t => d > t.d - 12 && d < t.d + t.L + 12)) continue; let m = 14; for (const o of obstacles) m = Math.min(m, Math.hypot(o.x - x, o.d - d) - o.r); for (const f of features) if (d > f.d0 - 6 && d < f.end + 4) m = Math.min(m, Math.abs(f.x - x) - (f.w || 6) / 2); for (const r of rails) if (Math.abs(r.d - d) < 20) m = Math.min(m, Math.abs(r.x - x)); m -= Math.abs(d / LEN - mid) * 6 + Math.abs(height(x, d + 2) - height(x, d - 2)) * 1.6 + Math.abs(height(x, d) - height(x - s * 4, d)) * 1.6; if (m > bs) { bs = m; best = { x, d, s }; } }
   return best || { x: cx(LEN / 2) + hw(LEN / 2) + 8, d: LEN / 2, s: 1 };
 }
 export const shopY = () => { const f = -SHOP.s; return Math.max(...[-1, 1].map(k => height(SHOP.x + f * 2.4, SHOP.d + k * 1.6))) + .05; };
+export const storeY = () => STORE.y + .2;
 export function onFeature(x, d) { const b = bins.get(Math.floor(d / BIN)); let v = 0; if (b) for (const q of b) v = Math.max(v, featH(q, x, d)); return v; }
 export function normal(x, d, out, e = .14) {
   // z = -d, joten normaali (-dh/dx, 1, dh/dd)
@@ -322,7 +324,7 @@ const setTunnels = () => { for (const [type, o, d, L, w, name] of MAP.tun || [])
 export const inTunnel = (x, d, m = 0) => tunnels.find(t => d > t.d - m && d < t.d + t.L && Math.abs(x - t.x) < t.w / 2 + .3);
 // Vaihtaa mapin: kaikki taulukot täytetään uudelleen, joten muut moduulit näkevät uuden rinteen suoraan.
 export function loadMap(id) {
-  MAP = MAPS.find(m => m.id === id) || MAPS[0]; LEN = MAP.len; BIG = null; if (MAP.big) { const [at, k, a, L] = MAP.big; BIG = { d: MAP.D(at) + 60, k, a, L }; } for (const a of [features, rails, obstacles, lamps, tunnels, cables]) a.length = 0; bins.clear(); obBins.clear();
+  STORE = null; MAP = MAPS.find(m => m.id === id) || MAPS[0]; LEN = MAP.len; BIG = null; if (MAP.big) { const [at, k, a, L] = MAP.big; BIG = { d: MAP.D(at) + 60, k, a, L }; } for (const a of [features, rails, obstacles, lamps, tunnels, cables]) a.length = 0; bins.clear(); obBins.clear();
   let y = 0; for (let i = 0; i <= PN; i++) { prof[i] = y; y -= slopeAt(P0 + i + .5); } const o = prof[-P0]; for (let i = 0; i <= PN; i++) prof[i] -= o; lane(); { let e = 0; for (let d = 20; d < LEN; d++) e = Math.max(e, CX[d] + HW[d]); LIFTX = e + 17; }
   SEA = MAP.look.sea ? profile(LEN + 60) - 16 : -1e4;
   const CF = LIFTS[MAP.id] === 'ilmarata' ? null : cableSpot(); if (!CF) track = null;
@@ -333,7 +335,7 @@ export function loadMap(id) {
     for (let i = 1; i < r.pts.length; i++) { const a = r.pts[i - 1], b = r.pts[i]; r.s.push(r.s[i - 1] + Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z)); }
     r.len = r.s.at(-1); r.d1 = r.d + r.raw.at(-1)[0];
   }
-  buildCables(); towerShape(); setTunnels(); grow(); SHOP = hideShop();
+  buildCables(); towerShape(); setTunnels(); grow(); SHOP = hideShop(); { const S = hideShop(.66, .9, MAP.id === 'jatti' ? 13 : 12.4, .78, (x, d) => Math.abs(x - LIFTX) < 12); S.y = (height(S.x, S.d) + height(S.x - S.s * 7, S.d)) / 2; STORE = S; for (const o of [...obstacles]) if (o.tree && (S.x - o.x) * S.s < 17 && (S.x - o.x) * S.s > -9 && Math.abs(o.d - S.d) < 11) { dropObstacle(o); const i = grove.findIndex(t => t.x === o.x && t.d === o.d); if (i >= 0) grove.splice(i, 1); } }
   for (let i = 0; 36 + i * LAMP_GAP < LEN + 30; i++) lamps.push({ x: wx((i % 2 ? 1 : -1) * (HALF - .5), 36 + i * LAMP_GAP), d: 36 + i * LAMP_GAP, side: i % 2 ? 1 : -1 });
 }
 loadMap(globalThis.process?.env?.MAP || 'kaira');

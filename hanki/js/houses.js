@@ -13,12 +13,13 @@ float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`
 const uvp = { vHead: 'varying vec2 vM;', vPos: 'vM = uv;' };
 // Julkisivut: uv on metreinä, joten tiilet ja laatat ovat aina oikean kokoisia
 const FAC = {
-  brick: `vec2 b = vM / vec2(.27, .09); b.x += step(.5, fract(b.y * .5)) * .5; vec2 f = fract(b), id = floor(b); vec2 fw = fwidth(b); float det = 1. - smoothstep(.25, .9, max(fw.x, fw.y)); float m = min(smoothstep(.0, .05, f.x) * smoothstep(1., .95, f.x), smoothstep(.0, .13, f.y) * smoothstep(1., .87, f.y)); m = mix(.86, m, det); vec3 c = diffuseColor.rgb * (.72 + .5 * mix(.5, h1(id), det)); c = mix(vec3(.42, .4, .38), c, m); hg = m * .012 * det;`,
+  brick: 'vec3 c = diffuseColor.rgb;'   // valokuva hoitaa saumat (tex.js)
+  ,
   panel: `vec2 b = vM / vec2(3., 2.9), f = fract(b), id = floor(b); vec2 e = min(f, 1. - f) * vec2(3., 2.9); float j = smoothstep(.012, .03, min(e.x, e.y)); vec3 c = diffuseColor.rgb * (.86 + .22 * h1(id)); c *= mix(.45, 1., j); c *= .9 + .2 * texture2D(uNoise, vM * 2.3).a; hg = j * .012;`,
   plaster: `vec3 c = diffuseColor.rgb * (.93 + .14 * texture2D(uNoise, vM * 1.1).a); hg = texture2D(uNoise, vM * 1.7).r * .006; float cr = abs(texture2D(uNoise, vM * .13).r - .5); c *= 1. - .35 * smoothstep(.006, .0, cr) * step(.55, texture2D(uNoise, vM * .031).r);`,
   timber: `float y = vM.y / .21, id = floor(y), f = fract(y); float r = sqrt(max(0., 1. - pow(f * 2. - 1., 2.))); vec4 g = texture2D(uNoise, vec2(vM.x * .16 + id * .37, vM.y * 2.6)); vec3 c = diffuseColor.rgb * (.62 + .55 * h1(vec2(id, 3.))) * (.7 + .6 * g.r); c *= mix(.25, 1., smoothstep(0., .5, r)); hg = r * .05 + g.r * .01;`,
   plank: `float x = vM.x / .16, id = floor(x), f = fract(x); float gp = smoothstep(0., .08, f) * smoothstep(1., .92, f); vec4 g = texture2D(uNoise, vec2(vM.x * 3., vM.y * .14 + id * .31)); vec3 c = diffuseColor.rgb * (.78 + .3 * h1(vec2(id, 7.))) * (.76 + .48 * g.r); c = mix(vec3(.34, .31, .28), c, smoothstep(.2, .32, g.r + .1)); c *= mix(.3, 1., gp); hg = gp * .02 + g.r * .006;`,
-  stone: `vec2 b = vM / vec2(.62, .36); b += (texture2D(uNoise, vM * .33).gb - .5) * .7; b.x += step(.5, fract(b.y * .5)) * .5; vec2 f = fract(b), id = floor(b), e = min(f, 1. - f); float j = smoothstep(.03, .14, min(e.x, e.y)); vec3 c = diffuseColor.rgb * (.6 + .7 * h1(id)) * (.75 + .5 * texture2D(uNoise, vM * 1.9).r); c = mix(vec3(.3, .29, .28), c, j); hg = j * .05 + texture2D(uNoise, vM * 1.2).r * .02;`,
+  stone: 'vec3 c = diffuseColor.rgb;',
 };
 export function makeHouses({ mesh, inst, steel, black, snowCap, upd, nightE, shade, q, mergeGeo, box, cyl, logo, group }) {
   const R = rng(4242), mats = {}, buckets = new Map(), V = (x, y, z) => new THREE.Vector3(x, y, z);

@@ -25,7 +25,7 @@ export const TREASURES = Object.keys(T);
 export function spot(id, k) {
   const [f, s] = T[id].at[k]; let best = null, bs = -1e9;
   for (let i = -22; i <= 22; i++) for (let j = 0; j < 5; j++) for (const sd of [s, -s]) {
-    const d = W.LEN * f + i * 3.5, x = W.cx(d) + sd * (W.hw(d) + 13 + j * 2); if (d < 60 || d > W.LEN - 60 || Math.abs(x - W.LIFTX) < 9 || Math.hypot(x - W.SHOP.x, d - W.SHOP.d) < 34) continue;
+    const d = W.LEN * f + i * 3.5, x = W.cx(d) + sd * (W.hw(d) + 13 + j * 2); if (d < 60 || d > W.LEN - 60 || Math.abs(x - W.LIFTX) < 9 || Math.hypot(x - W.SHOP.x, d - W.SHOP.d) < 34 || Math.hypot(x - W.STORE.x, d - W.STORE.d) < 16) continue;
     const h = W.height(x, d); if (h < W.SEA + 3) continue; let g = 0; for (const [a, b] of [[1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]]) g = Math.max(g, Math.abs(W.height(x + a, d + b) - h)); let c = 9, hid = 0;
     for (const o of W.obstacles) { if (Math.abs(o.d - d) > 16) continue; c = Math.min(c, Math.hypot(o.x - x, o.d - d) - o.r); if ((o.x - W.cx(o.d)) * sd > 0 && Math.abs(o.x - W.cx(o.d)) < Math.abs(x - W.cx(d)) && Math.abs(o.d - d) < 9) hid++; }
     if (c < 1.7 || W.onFeature(x, d) > .1) continue; const q = -g * 5 - Math.abs(i) * .12 + Math.min(hid, 8) * .35 + j * .3 - (sd === s ? 0 : 4) - (W.tunnels.some(t => d > t.d - 4 && d < t.d + t.L + 4) ? 3 : 0); if (q > bs) { bs = q; best = { x, d, s: sd }; }

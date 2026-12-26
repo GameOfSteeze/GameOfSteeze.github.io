@@ -1,4 +1,5 @@
 // Kartta: oikea rinne kuvattuna dronella ylhäältä. Klikkaus siirtää, rulla zoomaa, raahaus liikuttaa.
+import { storeOf } from './goods.js';
 import * as THREE from 'three';
 import * as W from './world.js';
 import { mapCards } from './ui.js';
@@ -47,7 +48,7 @@ export class MapView {
   frame() { this.aim(); this.draw(); }
   to(x, d, h = .4) { V.set(x, W.height(x, d) + h, -d).project(this.cam); return [(V.x * .5 + .5) * this.w, (.5 - V.y * .5) * this.H]; }
   ground(px, py) { const o = this.cam.position, v = new THREE.Vector3(px / this.w * 2 - 1, 1 - py / this.H * 2, .5).unproject(this.cam).sub(o).normalize(); let a = 0; const st = this.dist * .02; for (let t = this.dist * .5; t < this.dist * 2.5; t += st) { const y = o.y + v.y * t; if (y < W.height(o.x + v.x * t, -(o.z + v.z * t))) { let lo = t - st, hi = t; for (let i = 0; i < 14; i++) { a = (lo + hi) / 2; if (o.y + v.y * a < W.height(o.x + v.x * a, -(o.z + v.z * a))) hi = a; else lo = a; } return { x: o.x + v.x * a, d: -(o.z + v.z * a) }; } } return null; }
-  marks() { const L = W.LODGE, S = W.SHOP; return [{ name: this.ui.t('rest'), x: L.x, d: L.d, gx: W.cx(W.LEN - 12) + L.s * 9, gd: W.LEN - 12, red: 1 }, { name: this.ui.t('gshop'), x: S.x, d: S.d, gx: W.clampX(S.x, S.d - 34, 5), gd: S.d - 34 }]; }
+  marks() { const L = W.LODGE, S = W.SHOP, T = W.STORE, D = T && storeOf(W.MAP.id); return [{ name: this.ui.t('rest'), x: L.x, d: L.d, gx: W.cx(W.LEN - 12) + L.s * 9, gd: W.LEN - 12, red: 1 }, { name: this.ui.t('gshop'), x: S.x, d: S.d, gx: W.clampX(S.x, S.d - 34, 5), gd: S.d - 34 }, ...(D ? [{ name: D[this.ui.o.lang], x: T.x, d: T.d, gx: W.clampX(T.x, T.d - 34, 5), gd: T.d - 34 }] : [])]; }
   spots() { if (this.sk !== W.MAP.id) { this.sk = W.MAP.id; this.sp = [...W.features.filter(f => f.type === 'kicker' || f.type === 'cliff' || (f.type === 'stairs' && f.name)).map(f => ({ name: f.name, x: W.fx(f, f.d0), X: f.x - W.fx(f, f.d0), a: f.d0, b: f.lip, w: f.w, H: f.Hk || f.H || 3, run: 45 })), ...W.tunnels.map(t => ({ name: t.name, x: t.x, X: 0, a: t.d, b: t.d + t.L, w: t.w, H: 4.6, run: 28 })), ...W.rails.map(r => ({ rail: r, name: r.name, x: r.x, a: r.d, b: r.d + (r.raw.at(-1)[0] || 0), X: r.raw.at(-1)[2] || 0, col: r.col, run: Math.max(26, (r.run || 0) + 6) }))]; } return this.sp; }
   pick(px, py, raw) {
     const p = this.ground(px, py); if (raw) return p; for (const m of this.marks()) { const [a, b] = this.to(m.x, m.d, 6); if (Math.hypot(px - a, py - b) < 30) return { x: m.gx, d: m.gd, m }; } let best = null, bd = this.ui.isTouch ? 26 : 15; for (const s of this.spots()) { for (let i = 0; i <= 6; i++) { const [a, b] = this.to(s.x + (s.X || 0) * i / 6, s.a + (s.b - s.a) * i / 6, s.rail ? 1 : (s.H || 0) * i / 12), l = Math.hypot(px - a, py - b); if (l < bd) { bd = l; best = s; } } }

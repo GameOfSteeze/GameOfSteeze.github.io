@@ -1,10 +1,11 @@
 // Yhteiset uniformit, kohinatekstuurit ja sumu, joita kaikki materiaalit käyttävät.
 import * as THREE from 'three';
 import { fbm, noise, ridged, clamp, rng } from './util.js';
+import { photo, base, texQuality } from './tex.js';
 
 export const U = {
   uTime: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uFogCol: { value: new THREE.Color() }, uFogSun: { value: new THREE.Color() }, uFogD: { value: .0001 },
-  uMist: { value: new THREE.Vector4(-350, 90, .0002, 0) }, uNight: { value: 0 }, uNoise: { value: null }, uRock: { value: null }, uShade: { value: new THREE.Color() }, uLampCol: { value: new THREE.Color(1, .86, .66) }, uHead: { value: new THREE.Vector3() }, uFill: { value: 0 }, uStorm: { value: 0 }, uLX: { value: new Float32Array(24).fill(1e4) }, uRkA: { value: new THREE.Color('#201f22') }, uRkB: { value: new THREE.Color('#5c5650') }, uGlit: { value: 1 }, uHaze: { value: 1 }, uWood: { value: 0 },
+  uMist: { value: new THREE.Vector4(-350, 90, .0002, 0) }, uNight: { value: 0 }, uNoise: { value: null }, uRock: { value: null }, uSnow: { value: null }, uShade: { value: new THREE.Color() }, uLampCol: { value: new THREE.Color(1, .86, .66) }, uHead: { value: new THREE.Vector3() }, uFill: { value: 0 }, uStorm: { value: 0 }, uLX: { value: new Float32Array(24).fill(1e4) }, uRkA: { value: new THREE.Color('#201f22') }, uRkB: { value: new THREE.Color('#5c5650') }, uGlit: { value: 1 }, uHaze: { value: 1 }, uWood: { value: 0 },
 };
 export const FOG_FN = `
 uniform vec3 uFogCol, uFogSun, uSun; uniform float uFogD, uHaze; uniform vec4 uMist;
@@ -33,7 +34,7 @@ export function patch(mat, o = {}) {
       #endif
       vWP = (modelMatrix * w4).xyz; vWN = normalize(mat3(modelMatrix) * n3); }
       ` + (o.vEnd || ''));
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN; uniform sampler2D uNoise, uRock; uniform float uTime, uNight; uniform vec3 uShade, uLampCol; uniform float uLX[24];\n' + FOG_FN + (o.fHead || ''))
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN; uniform sampler2D uNoise, uRock, uSnow; uniform float uTime, uNight; uniform vec3 uShade, uLampCol; uniform float uLX[24];\n' + FOG_FN + (o.fHead || ''))
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (o.fColor || ''))
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (o.fNormal || ''))
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (o.fRough || ''))
@@ -66,7 +67,7 @@ export function ambient(renderer, env, k, light, later) {
   S.environment = env; S.environmentIntensity = k; const rt = new THREE.WebGLRenderTarget(2, 1, { type: THREE.HalfFloatType }), T = renderer.getRenderTarget(), tm = renderer.toneMapping, D = new Uint16Array(8); renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(rt); renderer.clear(); renderer.render(S, cam); const wait = later && renderer.readRenderTargetPixelsAsync(rt, 0, 0, 2, 1, D); if (!later) renderer.readRenderTargetPixels(rt, 0, 0, 2, 1, D); renderer.setRenderTarget(T); renderer.toneMapping = tm;
   const f = i => { const v = THREE.DataUtils.fromHalfFloat(D[i]); return isFinite(v) ? v * Math.PI : .5; }, set = () => { light.color.setRGB(f(0), f(1), f(2)); light.groundColor.setRGB(f(4), f(5), f(6)); light.intensity = 1; rt.dispose(); }; if (wait) { light.color.setRGB(.5, .5, .5); light.groundColor.setRGB(.4, .4, .4); light.intensity = 1; wait.then(set, () => rt.dispose()); } else set(); mt.dispose(); gs.forEach(g => g.dispose());
 }
-export const std = (p, o) => bare ? lean(p, o) : patch(new THREE.MeshStandardMaterial(p), o.key === 'st' && !o.fColor ? { ...o, fColor: FINE } : o.key === 'pl0' && !p.transparent ? { ...WEAR, ...o, key: 'pl0w' } : o);
+export const std = (p, o0) => { const o = photo(p, o0); return bare ? lean(p, o) : patch(new THREE.MeshStandardMaterial(p), o.key === 'st' && !o.fColor ? { ...o, fColor: FINE } : o.key === 'pl0' && !p.transparent ? { ...WEAR, ...o, key: 'pl0w' } : o); };
 
 export function canvasTex(w, h, draw, o = {}) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
@@ -77,21 +78,14 @@ function dataTex(n, fn) {
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const c = fn(x / n, y / n), i = (y * n + x) * 4; for (let k = 0; k < 4; k++) d[i + k] = clamp(c[k]) * 255; }
   const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
 }
-export function makeTextures() {
+export function makeTextures(q) {
   // r = pehmeä kohina, g/b = pinnan kallistus (normaali), a = hieno rae
   const N = 256, hgt = new Float32Array(N * N), R = rng(3);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) hgt[y * N + x] = fbm(x / N * 8, y / N * 8, 5, 8);
   const at = (a, n, x, y) => a[((y + n) % n) * n + (x + n) % n];
   U.uNoise.value = dataTex(N, (u, v) => { const x = Math.round(u * N), y = Math.round(v * N); return [.5 + hgt[y * N + x] * .8, .5 + (at(hgt, N, x + 1, y) - at(hgt, N, x - 1, y)) * 3.2, .5 + (at(hgt, N, x, y + 1) - at(hgt, N, x, y - 1)) * 3.2, R()]; });
-  // Kallio: lohkeileva, kerroksellinen pinta
-  const M = 1024, rk = new Float32Array(M * M);
-  for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) {
-    const u = x / M * 6, v = y / M * 6; let s = 0, a = .5, f = 1; // seitsemän kerrosta: isoista lohkareista hiushalkeamiin
-    const w = noise(u, v, 6) * .5;
-    for (let i = 0; i < 6; i++) { let n = 1 - Math.abs(noise((u + w) * f, (v * 1 + w) * f, 6 * f)); s += a * n * n; a *= .45; f *= 2; }
-    rk[y * M + x] = s;
-  }
-  U.uRock.value = dataTex(M, (u, v) => { const x = Math.round(u * M), y = Math.round(v * M); return [rk[y * M + x], .5 + (at(rk, M, x + 1, y) - at(rk, M, x - 1, y)) * 3., .5 + (at(rk, M, x, y + 1) - at(rk, M, x, y - 1)) * 3., .5 + fbm(u * 5, v * 5, 4, 5)]; });
+  // Kallio ja lumi valokuvasta: korkeus tai kirkkaus, kallistus x ja y, sävy
+  texQuality(q); return base(U);
 }
 // Kallion ja lumen sekoitus: sama koodi maastolle ja irtokiville
 export const ROCK_FN = `uniform vec3 uRkA, uRkB; uniform float uFill;
