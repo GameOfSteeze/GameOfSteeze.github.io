@@ -53,11 +53,11 @@ export class Roulette {
   name(k) { return k[0] === 'n' && k !== 'n0' ? `${this.T.num} ${k.slice(1)}` : this.T[k]; }
   mult(k) { return k[0] === 'n' ? 36 : OUT[k][0] + 1; }
   lay() { this.bets.clear(); if (this.pick) this.bets.set(this.pick, this.stake); this.felt(); this.draw(); }
-  choose(k) { if (this.t > 0) return; this.pick = k; this.msg = ''; this.show = null; this.f.snd.hit(1500, 900, .05, .12, .6, 5000); this.lay(); }
+  choose(k) { if (this.t > 0) return; this.pick = k; this.msg = ''; this.show = null; this.f.snd.sfx('chipLay', .6) || this.f.snd.hit(1500, 900, .05, .12, .6, 5000); this.lay(); }
   bet(i) { const L = stakes(this.f.cash); if (this.t > 0 || !L.length) return; this.stake = L[clamp(i, 0, L.length - 1)]; this.msg = ''; this.lay(); }
   // panos ei voi ylittää rahoja
   fit() { const L = stakes(this.f.cash); let i = L.length - 1; while (i > 0 && L[i] > this.stake) i--; this.stake = L[i] || 5; return i < 0 ? 0 : i; }
-  spin() { if (this.t > 0) return; const s = this.stake; if (!this.pick) { this.msg = this.T.pick; this.draw(); this.f.snd.tick(); return; } if (s > this.f.cash) { this.f.W.ui.toast(this.T.out); this.f.snd.tick(); return; } this.f.pay(-s); this.t = T; this.n = Math.floor(Math.random() * N); this.f.game.busy = 1; this.msg = ''; this.show = null; this.tk = 0; this.f.snd.clank(); this.draw(); }
+  spin() { if (this.t > 0) return; const s = this.stake; if (!this.pick) { this.msg = this.T.pick; this.draw(); this.f.snd.tick(); return; } if (s > this.f.cash) { this.f.W.ui.toast(this.T.out); this.f.snd.tick(); return; } this.f.pay(-s); this.t = T; this.n = Math.floor(Math.random() * N); this.f.game.busy = 1; this.msg = ''; this.show = null; this.tk = 0; this.f.snd.clank('ball', .7); this.draw(); }
   open() { this.t = 0; this.msg = ''; this.show = null; document.body.classList.add('rouletting'); const p = this.p ||= el('div', 'roul'); if (!p.parentNode) { document.getElementById('wild').append(p); for (const k of ['pointerdown', 'mousedown', 'click', 'touchstart']) p.addEventListener(k, e => e.stopPropagation()); } p.hidden = false; this.lang = null; this.fit(); this.lay(); }
   shut() { document.body.classList.remove('rouletting'); if (this.p) this.p.hidden = true; }
   // paneeli: vasemmalla pyörä, josta numeron voi napauttaa, oikealla panos ja isot kohdat
@@ -87,10 +87,10 @@ export class Roulette {
   }
   place(u, spin) { const i = ORDER.indexOf(this.n), out = 1 - u, th = -this.a + i * SEG + (spin ? 9.5 * Math.PI * 2 * out * out : 0), k = smooth(.55, .92, u), r = .418 - (.418 - .222) * (spin ? k : 1), hop = spin ? Math.abs(Math.sin(u * 46)) * .02 * smooth(.72, .8, u) * (1 - smooth(.86, .97, u)) : 0; this.ball.position.set(Math.cos(th) * r, (spin ? .068 - .045 * k : .023) + hop, Math.sin(th) * r); }
   frame(dt) {
-    const on = this.t > 0; this.v = on ? 1.5 : Math.max(.12, (this.v || .12) - dt * .35); this.a += this.v * dt; this.rot.rotation.y = this.a; if (on) { this.t -= dt; const u = clamp(1 - this.t / T); this.place(u, true); this.tk -= dt; if (this.tk < 0 && u < .97) { this.tk = .05 + .22 * u; this.f.snd.hit(2400 + Math.random() * 500, 1500, .03, .05 + .07 * smooth(.6, .8, u), 1.2, 7000); } if (this.t <= 0) this.end(); } else this.place(1, false);
+    const on = this.t > 0; this.v = on ? 1.5 : Math.max(.12, (this.v || .12) - dt * .35); this.a += this.v * dt; this.rot.rotation.y = this.a; if (on) { this.t -= dt; const u = clamp(1 - this.t / T); this.place(u, true); this.tk -= dt; if (this.tk < 0 && u < .97) { this.tk = .05 + .22 * u; this.f.snd.sfx('hitWood', 4 * (.05 + .07 * smooth(.6, .8, u)), 2.1) || this.f.snd.hit(2400 + Math.random() * 500, 1500, .03, .05 + .07 * smooth(.6, .8, u), 1.2, 7000); } if (this.t <= 0) this.end(); } else this.place(1, false);
   }
   end() {
-    this.t = 0; const f = this.f, n = this.n, T0 = this.T, s = this.stake, w = s * pays(this.pick, n), c = n ? RED.has(n) ? T0.r : T0.b : T0.g; if (f.game) f.game.busy = 0; this.show = n; this.gain = w; this.last.unshift(n); this.last.length = Math.min(9, this.last.length); if (w) { f.pay(w); f.snd.bank(); if (w >= s * 10) { setTimeout(() => f.snd.bank(), 260); f.W.rumble(.7, 300); } } else f.snd.tick(); this.msg = `${n} ${c}. ${w ? `${T0.won} ${eur(w)}` : `${T0.lost} ${eur(s)}`}`; this.fit(); this.lay();
+    this.t = 0; const f = this.f, n = this.n, T0 = this.T, s = this.stake, w = s * pays(this.pick, n), c = n ? RED.has(n) ? T0.r : T0.b : T0.g; if (f.game) f.game.busy = 0; this.show = n; this.gain = w; this.last.unshift(n); this.last.length = Math.min(9, this.last.length); if (w) { f.pay(w); f.snd.bank('chips', .8); f.snd.sfx('win', .45, 1, .15); if (w >= s * 10) { setTimeout(() => f.snd.bank(), 260); f.W.rumble(.7, 300); } } else f.snd.tick(); this.msg = `${n} ${c}. ${w ? `${T0.won} ${eur(w)}` : `${T0.lost} ${eur(s)}`}`; this.fit(); this.lay();
   }
   // pallon pyöriessä kamera menee pyörän ylle
   view(cam) { const w = innerWidth / innerHeight, x = AT.x, z = WZ + AT.z + .45, k = this.vk = clamp((this.vk || 0) + (this.t > 0 ? .03 : -.05)), q = k * k * (3 - 2 * k); cam.position.set(x, 2.1 - .42 * q, z + .75 - .3 * q); cam.lookAt(x, .8, z + (w < 1 ? .5 : .46) * (1 - q)); return w < 1 ? 74 : 58; }

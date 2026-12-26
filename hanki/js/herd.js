@@ -62,7 +62,7 @@ export class Herd {
   // yksi osuma: kohde lentää, pomo ottaa vain osan
   ram(p, x, y, z, dx, dz, T) {
     const w = this.w, now = performance.now(); for (const t of T) { if (t.sub) continue; const r = (t.boss ? t.r + 1.5 : 1.25), a = t.p.x - x, b = t.p.z - z; if (a * a + b * b > r * r || Math.abs(t.p.y - y - 1) > (t.boss ? 5 : 2)) continue; const id = t.boss ? 'b' : t.F; if ((p.hit.get(id) || 0) > now) continue; p.hit.set(id, now + 1100);
-      const v = V(dx, .55 + Math.random() * .35, dz).multiplyScalar(t.boss ? 1 : 1.9); if (t.F) w.bleed(t.p.clone(), v.clone().normalize(), .8); w.blast = 2; t.hit(t.boss ? 90 : 1000, v, 1); w.blast = 0; w.snd.hit(120, 40, .18, .6, 1, 700); w.rumble(.4, 80); }
+      const v = V(dx, .55 + Math.random() * .35, dz).multiplyScalar(t.boss ? 1 : 1.9); if (t.F) w.bleed(t.p.clone(), v.clone().normalize(), .8); w.blast = 2; t.hit(t.boss ? 90 : 1000, v, 1); w.blast = 0; w.snd.sfx('punchB', .9, .8) || w.snd.hit(120, 40, .18, .6, 1, 700); w.rumble(.4, 80); }
   }
   // jokaiselle porolle oma vihollinen: pomo ensin, sitten poliisit ja sotilaat, sitten muut laskijat. Lauma jakautuu, eikä kaveria jahdata.
   hunt(T) {
@@ -87,7 +87,7 @@ export class Herd {
         if (!air && !w.q.low && Math.random() < dt * 7) w.bits.add({ x: p.x, y: p.y + .1, z: pz }, [rnd(2), 2 + Math.random() * 3, -s * v * .3], .04 + Math.random() * .05, '#f3f7ff', 1.2);
       }
       O.position.set(px, py, pz); O.rotation.set(pitch + Math.sin(p.ph + .9) * .085, yaw, 0); O.scale.setScalar(p.k); O.updateMatrix(); m.setMatrixAt(n, O.matrix); this.gait.setXY(n, p.ph, 1); n++; }
-    m.count = n; m.instanceMatrix.needsUpdate = this.gait.needsUpdate = true; const v = clamp(1.2 - near / 55); w.snd.layer('herd', n ? v * 1.5 : 0, 150); if (v > .3) { w.shake?.(v * .1); if (Math.random() < dt * 16) { w.snd.hit(95 + Math.random() * 45, 42, .08, .22 * v, .8, 420); } if (Math.random() < dt * 7) w.snd.bell(v); }
+    m.count = n; m.instanceMatrix.needsUpdate = this.gait.needsUpdate = true; const v = clamp(1.2 - near / 55); w.snd.layer('herd', n ? v * 1.5 : 0, 150); if (v > .3) { w.shake?.(v * .1); if (Math.random() < dt * 16) { w.snd.sfx('hitSnow', .55 * v, 1.1) || w.snd.hit(95 + Math.random() * 45, 42, .08, .22 * v, .8, 420); } if (Math.random() < dt * 7) w.snd.bell(v); }
   }
   smash(x) { const w = this.w, P = w.rest.panes; let b = 0; P.forEach((p, i) => { if (Math.abs(p.x - x) < Math.abs(P[b].x - x)) b = i; }); w.rest.crash(b); w.shake?.(.4); }
 }
