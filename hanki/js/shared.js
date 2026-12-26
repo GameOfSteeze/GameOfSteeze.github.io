@@ -4,10 +4,10 @@ import { fbm, noise, ridged, clamp, rng } from './util.js';
 
 export const U = {
   uTime: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uFogCol: { value: new THREE.Color() }, uFogSun: { value: new THREE.Color() }, uFogD: { value: .0001 },
-  uMist: { value: new THREE.Vector4(-350, 90, .0002, 0) }, uNight: { value: 0 }, uNoise: { value: null }, uRock: { value: null }, uShade: { value: new THREE.Color() }, uLampCol: { value: new THREE.Color(1, .86, .66) }, uHead: { value: new THREE.Vector3() }, uFill: { value: 0 }, uStorm: { value: 0 }, uLX: { value: new Float32Array(24).fill(1e4) }, uRkA: { value: new THREE.Color('#201f22') }, uRkB: { value: new THREE.Color('#5c5650') }, uGlit: { value: 1 }, uWood: { value: 0 },
+  uMist: { value: new THREE.Vector4(-350, 90, .0002, 0) }, uNight: { value: 0 }, uNoise: { value: null }, uRock: { value: null }, uShade: { value: new THREE.Color() }, uLampCol: { value: new THREE.Color(1, .86, .66) }, uHead: { value: new THREE.Vector3() }, uFill: { value: 0 }, uStorm: { value: 0 }, uLX: { value: new Float32Array(24).fill(1e4) }, uRkA: { value: new THREE.Color('#201f22') }, uRkB: { value: new THREE.Color('#5c5650') }, uGlit: { value: 1 }, uHaze: { value: 1 }, uWood: { value: 0 },
 };
 export const FOG_FN = `
-uniform vec3 uFogCol, uFogSun, uSun; uniform float uFogD; uniform vec4 uMist;
+uniform vec3 uFogCol, uFogSun, uSun; uniform float uFogD, uHaze; uniform vec4 uMist;
 vec3 airlight(vec3 col, vec3 wp, vec3 cam){
   vec3 r = wp - cam; float dist = length(r); vec3 v = r / max(dist, .001);
   float od = uFogD * dist;
@@ -16,9 +16,11 @@ vec3 airlight(vec3 col, vec3 wp, vec3 cam){
   od += min(uMist.z * exp(base) * integ * dist, 6.);
   float s = max(dot(v, uSun), 0.);
   vec3 fc = mix(uFogCol, uFogSun, .75 * pow(s, 5.) + .25 * pow(s, 40.));
-  return mix(col, fc, 1. - exp(-od));
+  return mix(col, fc, 1. - exp(-od * uHaze));
 }`;
 // Lisää materiaaliin sumun ja halutut omat palat.
+// karhea pinta ilman ympäristön peilausta: pehmeä taivaanvalo riittää, säästää puhelimen tehoa
+const MATTE = '#if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_PMREM )\n iblIrradiance += getIBLIrradiance( geometryNormal );\n#endif';
 export function patch(mat, o = {}) {
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U, o.uniforms || {});
@@ -37,6 +39,7 @@ export function patch(mat, o = {}) {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (o.fRough || ''))
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (o.fEmis || ''))
       .replace('#include <opaque_fragment>', (o.fOut || '') + '\n#include <opaque_fragment>\ngl_FragColor.rgb = airlight(gl_FragColor.rgb, vWP, cameraPosition);');
+    if (o.matte) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_maps>', MATTE);
   };
   mat.fog = false; mat.customProgramCacheKey = () => o.key || JSON.stringify([o.vPos, o.fColor, o.fNormal, o.fEmis, o.fOut, o.fRough]);
   return mat;

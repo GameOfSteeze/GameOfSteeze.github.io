@@ -61,8 +61,21 @@ const SNOW_F = {
     // tuuli kuljettaa lunta pinnan yli
     if (uStorm > .01) { float w1 = texture2D(uNoise, vec2((vWP.x - uTime * 13.) * .016 + vWP.z * .006, vWP.z * .085)).r, w2 = texture2D(uNoise, vec2((vWP.x - uTime * 21.) * .05, vWP.z * .31 + w1)).r; outgoingLight = mix(outgoingLight, uFogCol * 1.35, smoothstep(.42, .72, w1 * .62 + w2 * .38) * .75 * uStorm); } }`,
 };
+// Puhelin ja kannettava: sama lumi, mutta kallio lasketaan vain siellä missä sitä voi olla, yhdestä suunnasta kolmen sijaan
+const LITE = (() => {
+  const S = { ...SNOW_F, key: 'snowL', matte: true }, sw = (k, a, b) => { if (!S[k].includes(a)) throw new Error('lumi: ' + a.slice(0, 40)); S[k] = S[k].replace(a, b); };
+  S.fHead = S.fHead.replace(ROCK_FN, `uniform vec3 uRkA, uRkB; uniform float uFill; vec3 gB; float gD;
+  vec3 triN(sampler2D t, vec3 p, vec3 n, float s, out float h, out float tone){ float l = log2(max(gD * s * 2.2, 1.)); vec4 X; vec3 r = vec3(0.);
+    if (gB.x > gB.y && gB.x > gB.z) { X = textureLod(t, p.zy * s, l); r.zy = X.gb - .5; } else if (gB.y > gB.z) { X = textureLod(t, p.xz * s, l); r.xz = X.gb - .5; } else { X = textureLod(t, p.xy * s, l); r.xy = X.gb - .5; } h = X.r; tone = X.a; return r; }`);
+  sw('fColor', 'float rh, rt, rh2, rt2; vec3 r1 = triN(uRock, vWP, wn, .021, rh, rt), r2 = triN(uRock, vWP, wn, .16, rh2, rt2);\n    float rh3, rt3; vec3 r0 = triN(uRock, vWP, wn, .0042, rh3, rt3); float nz = texture2D(uNoise, vWP.xz * .011).r, nz2 = texture2D(uNoise, vWP.xz * .07).r;',
+    'float nz = texture2D(uNoise, vWP.xz * .011).r, nz2 = texture2D(uNoise, vWP.xz * .07).r; float rh = .5, rt = .5, rh2 = .5, rt2 = .5, rh3 = .5, rt3 = .5, rS = .5; vec3 r0 = vec3(0.), r1 = vec3(0.), r2 = vec3(0.); gD = dist; bool rk = vAux.x < .995 || abs(vAux.z) > .001; if (rk) { gB = pow(abs(wn), vec3(2.)) + (nz2 - .5) * vec3(.3, 0., -.3); r1 = triN(uRock, vWP, wn, .021, rh, rt); r0 = triN(uRock, vWP, wn, .0042, rh3, rt3); if (dist < 300.) r2 = triN(uRock, vWP, wn, .16, rh2, rt2); rS = textureLod(uRock, gB.x > gB.y && gB.x > gB.z ? vWP.zy * vec2(.0075, .0032) : gB.y > gB.z ? vWP.xz * .0055 : vWP.xy * vec2(.0075, .0032), 3.4).r; }');
+  sw('fColor', 'vec3 bS = pow(abs(wn), vec3(4.)); bS /= bS.x + bS.y + bS.z; float rS = texture2D(uRock, vWP.zy * vec2(.0075, .0032), 2.6).r * bS.x + texture2D(uRock, vWP.xz * .0055, 2.6).r * bS.y + texture2D(uRock, vWP.xy * vec2(.0075, .0032), 2.6).r * bS.z; ', '');
+  sw('fColor', 'float trk = 0., tg = 0.; for (int j', 'float trk = 0., tg = 0.; if (dist < 85. && vAux.x > .01) for (int j'); sw('fColor', 'texture2D(uNoise, vec2(vWP.z * .0022', 'textureLod(uNoise, vec2(vWP.z * .0022'); sw('fColor', '.17 + fj * .23)).r)', '.17 + fj * .23), 0.).r)');
+  sw('fColor', 'if (vAux.z < -.02) rock *=', 'if (rk && dist < 50.) { float rh4, rt4; vec3 r4 = triN(uRock, vWP, wn, .71, rh4, rt4); float nk = 1. - smoothstep(14., 50., dist); rock *= mix(1., .45 + 1.1 * rh4, nk); gN = normalize(gN + r4 * 1.5 * nk * gRock); } if (vAux.z < -.02) rock *=');
+  return S;
+})();
 export function makeTerrain(scene, q) {
-  const mat = std({ roughness: .8, metalness: 0 }, SNOW_F); const group = new THREE.Group(); scene.add(group);
+  const mat = std({ roughness: .8, metalness: 0 }, q.fit ? LITE : SNOW_F); const group = new THREE.Group(); scene.add(group);
   const v = { x: 0, y: 0, z: 0 };
   // yleinen ruudukko: [x0,x1] × [d0,d1], askel s, helma reunoille
   function patchGeo(x0, d0, nx, nd, s, fn, skirt, skip) {
@@ -89,7 +102,7 @@ export function makeTerrain(scene, q) {
   const need = (c, l) => c.lod[l] || (c.lod[l] = add(patchGeo(c.x, c.d, S / steps[l], S / steps[l], steps[l], W.height, .6 + steps[l] * .5), true));
   for (const c of chunks) { need(c, 2); }
   const inA = (x, d) => x > X0 && x < X1 && d > D0 && d < D1, B = [-912, 912, -768, 2448], inB = (x, d) => x > B[0] + 48 && x < B[1] - 48 && d > B[2] + 48 && d < B[3] - 48;
-  add(patchGeo(B[0], B[2], 228, 402, 8, W.height, 60, inA)); add(patchGeo(-7680, -3840, 320, 294, 48, (x, d) => W.macroRaw(x, d, 5), 0, inB));
+  if (q.low) add(patchGeo(B[0], B[2], 114, 201, 16, W.height, 60, inA)); else add(patchGeo(B[0], B[2], 228, 402, 8, W.height, 60, inA)); add(patchGeo(-7680, -3840, 320, 294, 48, (x, d) => W.macroRaw(x, d, 5), 0, inB));
   const L0 = q.lod0, L1 = q.lod1; let queue = [];
   return {
     mat, group, dispose() { scene.remove(group); group.traverse(o => o.geometry?.dispose()); },
