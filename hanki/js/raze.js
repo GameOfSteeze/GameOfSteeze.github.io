@@ -3,22 +3,25 @@ import * as THREE from 'three';
 import * as W from './world.js';
 import { clamp } from './util.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), rnd = (a = 1) => (Math.random() - .5) * 2 * a;
+// kaupat, ravintola ja hissit kestävät kaiken
+export const safe = o => !o.tree && (Math.hypot(o.x - W.LODGE.x, o.d - W.LODGE.d) < 4 || Math.hypot(o.x - W.SHOP.x, o.d - W.SHOP.d) < 6 || (Math.abs(o.x - W.STORE.x) < 9 && Math.abs(o.d - W.STORE.d) < 12) || Math.abs(o.x - W.LIFTX) < 4.5);
 export const solid = o => !o.tree && !o.gone && ((o.hw >= 2 && o.h >= 5) || (o.r >= .8 && o.h >= 7));
 export class Raze {
   constructor(wild) { this.w = wild; this.parts = []; this.saved = new Map(); this.inst = []; this.lost = []; this.fires = []; this.q = []; this.pend = []; this.lodge = this.tower = false; }
   // paikka rakennuksen pohjan suhteen
   inside(o, x, d, m) { const dx = x - o.x, dd = d - o.d; if (!o.hw) return dx * dx + dd * dd < (o.r + m) ** 2; const c = Math.cos(o.ry || 0), s = Math.sin(o.ry || 0); return Math.abs(dx * c + dd * s) < o.hw + m && Math.abs(dx * s - dd * c) < o.hl + m; }
   // lentokoneen runko tai räjähdys osuu
-  sweep(p, rad = 3, v = null) { let n = 0; for (const o of [...W.obstacles]) if (solid(o) && Math.abs(o.d + p.z) < o.r + rad + 1 && p.y < o.y + o.h + 2 && this.inside(o, p.x, -p.z, rad)) { this.boom(o, p, v); n++; } return n; }
-  hit(p, R, k = 1) { for (const o of [...W.obstacles]) if (solid(o) && Math.abs(o.d + p.z) < o.r + R && p.y < o.y + o.h + R && this.inside(o, p.x, -p.z, R * .45)) { o.dam = (o.dam || 0) + k; if (o.dam >= 1) this.boom(o, p); } }
+  sweep(p, rad = 3, v = null) { let n = 0; for (const o of [...W.obstacles]) if (solid(o) && Math.abs(o.d + p.z) < o.r + rad + 1 && p.y < o.y + o.h + 2 && this.inside(o, p.x, -p.z, rad)) { if (safe(o)) { p.y = Math.min(p.y + 1.6, o.y + o.h + 3); this.spark(p); } else this.boom(o, p, v); n++; } return n; }
+  hit(p, R, k = 1) { for (const o of [...W.obstacles]) if (solid(o) && !safe(o) && Math.abs(o.d + p.z) < o.r + R && p.y < o.y + o.h + R && this.inside(o, p.x, -p.z, R * .45)) { o.dam = (o.dam || 0) + k; if (o.dam >= 1) this.boom(o, p); } }
   // Vedon aikana kaikki eteen tuleva hajoaa: iso rakennus lohkareiksi, puu lentoon, kivi kappaleiksi
   // kopterin ohjus kaataa myös puut, kivet, pylväät ja autot räjähdyksen ympäriltä
   fell(p, R) {
-    const rr = R * .9 + 1, L = W.obstacles.filter(o => !o.gone && !o.len && !o.block && !solid(o) && Math.abs(o.d + p.z) < rr + o.r && p.y < o.y + o.h + R).map(o => [Math.hypot(o.x - p.x, o.d + p.z) - o.r, o]).filter(e => e[0] < rr).sort((a, b) => a[0] - b[0]).slice(0, this.w.q.bare ? 4 : this.w.q.low ? 6 : 12);
+    const rr = R * .9 + 1, L = W.obstacles.filter(o => !o.gone && !safe(o) && !o.len && !o.block && !solid(o) && Math.abs(o.d + p.z) < rr + o.r && p.y < o.y + o.h + R).map(o => [Math.hypot(o.x - p.x, o.d + p.z) - o.r, o]).filter(e => e[0] < rr).sort((a, b) => a[0] - b[0]).slice(0, this.w.q.bare ? 4 : this.w.q.low ? 6 : 12);
     let n = 0; for (const [, o] of L) { const dx = o.x - p.x, dz = -o.d - p.z, l = Math.hypot(dx, dz) || 1; if (this.smash(o, p, V(dx / l * 13, 0, dz / l * 13), true)) n++; } if (n) this.w.score(60 * n, this.w.t('thru')); return n;
   }
+  spark(p) { const n = performance.now(); if (n < (this.sp || 0)) return; this.sp = n + 220; this.w.bits.burst(p, this.w.q.low ? 5 : 14, 7, .04, '#ffcf80', .5); this.w.snd.clank?.('carDoor', .3); }
   smash(o, p, v, quiet) {
-    if (o.gone) return true; if (Math.hypot(o.x - W.LODGE.x, o.d - W.LODGE.d) < 2) return false; const w = this.w, low = w.q.low, sp = Math.hypot(v.x, v.z);
+    if (o.gone) return true; if (safe(o)) { this.spark(p); return false; } const w = this.w, low = w.q.low, sp = Math.hypot(v.x, v.z);
     if (o.block) { const i = w.blocks.findIndex(b => b.ob.includes(o)); if (i >= 0) w.blocks.splice(i, 1)[0].drop(); o.gone = true; w.explode(V(o.x, o.y + .6, -o.d), 3); w.score(300, w.t('thru')); return true; }
     if (!o.len) { if (solid(o)) { this.boom(o, p.clone(), v); return true; } const f = w.props().fell(o), lv = clamp(1.2 - Math.hypot(o.x - w.r.com.x, o.d + w.r.com.z) / 120, .1, 1); if (f) { w.snd.sfx('crack', lv, .75); w.snd.sfx('treeFall', .9 * lv, .8, .9); w.snd.sfx('bush', .5 * lv, .8, .5); } if (!f) { this.boom(o, p.clone(), v, quiet ? 2 : 1); return true; }
       o.gone = true; W.dropObstacle(o); this.lost.push(o); const at = V(o.x, o.y + Math.min(1.2, o.h * .4), -o.d), n = f.tree ? 1 : low ? 3 : 6;
@@ -29,7 +32,7 @@ export class Raze {
     if (!quiet) { w.snd.boom(.55); w.shake(.7); w.rumble(.8, 160); w.score(100, w.t('thru')); } const cap = w.q.bare ? 40 : low ? 70 : 170; while (this.parts.length > cap) this.free(this.parts.shift()); return true;
   }
   boom(o, p, v, small) {
-    if (o.gone) return; const T = o.set === 'tower' ? W.TOWER : null, set = o.set ? W.obstacles.filter(k => k.set === o.set) : [o]; for (const k of set) { k.gone = true; W.dropObstacle(k); this.lost.push(k); } if (o.set) o = set.reduce((a, b) => b.h > a.h ? b : a); const w = this.w, bare = w.q.bare, G = w.props().group, m = o.hw ? 1.7 : 1.5, tall = o.h > 20, top = o.y + o.h, vol = Math.max(60, T ? 5200 : set.length * (o.hw ? 4 * o.hw * o.hl : 3 * o.r * o.r + 10) * o.h), s = clamp(Math.cbrt(vol / (bare ? 9 : w.q.low ? 16 : 30)), 1.8, bare ? 9 : 4.4);
+    if (o.gone) return; if (safe(o)) return this.spark(p); const T = o.set === 'tower' ? W.TOWER : null, set = o.set ? W.obstacles.filter(k => k.set === o.set) : [o]; for (const k of set) { k.gone = true; W.dropObstacle(k); this.lost.push(k); } if (o.set) o = set.reduce((a, b) => b.h > a.h ? b : a); const w = this.w, bare = w.q.bare, G = w.props().group, m = o.hw ? 1.7 : 1.5, tall = o.h > 20, top = o.y + o.h, vol = Math.max(60, T ? 5200 : set.length * (o.hw ? 4 * o.hw * o.hl : 3 * o.r * o.r + 10) * o.h), s = clamp(Math.cbrt(vol / (bare ? 9 : w.q.low ? 16 : 30)), 1.8, bare ? 9 : 4.4);
     if (Math.hypot(o.x - W.LODGE.x, o.d - W.LODGE.d) < 2) this.lodge = true; if (W.TOWER && T) this.tower = true;
     const bin = new Map(), A = V(), B = V(), C = V(), M = new THREE.Matrix4(), L = (x, y, z) => T ? Math.abs(x - T.x) < 8.5 && -z > T.d - 15 && -z < T.d1 + 1 && y > W.height(x, -z) + 1.4 : set.length > 1 ? y > o.y - 2.5 && set.some(k => this.inside(k, x, -z, 3.5)) : y > o.y - 2.5 && this.inside(o, x, -z, y > o.y + 7 && tall ? m + 3.4 : m); G.updateMatrixWorld(); w.props().lod?.full();
     const RR = T ? 100 : set.length > 1 ? 34 : 6, box = new THREE.Box3(V(o.x - o.r - RR, T ? -1e4 : o.y - 3, -o.d - o.r - RR), V(o.x + o.r + RR, top + 40, -o.d + o.r + RR)), bb = new THREE.Box3();

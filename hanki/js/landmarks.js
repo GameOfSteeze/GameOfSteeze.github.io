@@ -9,6 +9,7 @@ import { lodge } from './lodges.js';
 import { stadium } from './stadium.js';
 import { std, canvasTex, U } from './shared.js';
 import { lerp, clamp, noise } from './util.js';
+import { kabin } from './tornit.js';
 import { logGate, hangSign, lantern, logCabin, drift, icicles, mound } from './forms.js';
 
 // Verkkoaidat maalin jälkeen: rinteen poikki kulkeva aita ohjaa joko ravintolaan tai hissille. Pomoportaali on 38 m ylempänä.
@@ -120,8 +121,7 @@ export function makeLandmarks(ctx) {
   if (W.MAP.id === 'kaira') { // --- Hyppyrimäki: torni, vauhtimäki, pukit ---
     const T = W.TOWER, { x, d, H, L, g0, yT, u: f } = T, yC = yT + 1.6, N = 60, conc = concrete('#a9aaa8'), red = steel(RED, .6, .1), con = [], rd = [], sn = [], st = [], lat = [];
     con.push(box(3.2, H + 7.6, 4.2, x - 3.1, g0 + H / 2 - .2, -d + 5), box(3.2, H + 7.6, 4.2, x + 3.1, g0 + H / 2 - .2, -d + 5)); for (let y = 8; y < H - 4; y += 8) con.push(box(3.4, .7, 3, x, g0 + y, -d + 5));
-    rd.push(box(12, 5.4, 8.6, x, yC + 4.6, -d + 5)); con.push(box(13, .8, 9.6, x, yC + 1.6, -d + 5), box(13, .7, 9.6, x, yC + 7.7, -d + 5)); sn.push(box(12.6, .5, 9.2, x, yC + 8.25, -d + 5)); st.push(cyl(.08, .14, 11, x + 4, yC + 13, -d + 5, 8), cyl(.05, .08, 7, x - 4.4, yC + 11, -d + 7, 8));
-    const win = []; for (let i = 0; i < 5; i++) win.push(box(1.7, 1.5, .1, x + (i - 2) * 2.15, yC + 6.2, -d + 9.33), box(1.7, 2, .1, x + (i - 2) * 2.15, yC + 5.6, -d + .67)); for (const e of [-1, 1]) for (let i = 0; i < 3; i++) win.push(box(.1, 1.7, 1.9, x + e * 6.03, yC + 5.6, -d + 5 + (i - 1) * 2.5)); mesh(mergeGeo(win), glow('#ffcf90', .35, 1.5), false);
+    { const pane78 = std({ color: '#141a20', emissive: '#ffd9a0', roughness: .06, metalness: .1, envMapIntensity: 1.5 }, { key: 'lasi' }); upd.push(() => { pane78.emissiveIntensity = lerp(.02, 1.6, U.uNight.value); }); const K = { conc: [], red: [], dark: [], steel: [], win: [], snow: [], lamp: [] }; kabin(K); const KM = { conc, red, dark: black, steel: steel('#8e979d', .45, .5), win: pane78, snow: snowCap, lamp: glow('#ffe2b0', 1, 4) }; for (const k in K) mesh(mergeGeo(K[k]).translate(x, yC + 1.2, -d + 5), KM[k], k !== 'win' && k !== 'lamp'); }
     for (let i = 0; i < N; i++) { const u = i / N, v = (i + 1) / N, a = d + L * u, b = d + L * v, ya = f(u), yb = f(v), len = Math.hypot(b - a, yb - ya) + .06, an = Math.atan2(yb - ya, b - a), put = (w, h, X, o) => box(w, h, len, 0, 0, 0).rotateX(an).translate(x + X, (ya + yb) / 2 + o, -(a + b) / 2);
       con.push(put(5.4, .5, 0, -.35)); sn.push(put(3.9, .22, 0, .02)); for (const e of [-1, 1]) { rd.push(put(.16, 1.35, e * 2.62, .4)); st.push(put(.09, .09, e * 2.62, 1.75)); if (i % 2) st.push(box(.07, .7, .07, x + e * 2.62, (ya + yb) / 2 + 1.4, -(a + b) / 2)); lat.push(put(.22, .3, e * 2.1, -2.2)); lat.push(box(.12, 1.9, .12, 0, 0, 0).rotateX(an + (i % 2 ? .85 : -.85)).translate(x + e * 2.1, (ya + yb) / 2 - 1.35, -(a + b) / 2)); } }
     for (const u of [.16, .34, .53, .73, .95]) { const a = d + L * u, y = Y(x, a), h = f(u) - y - .6; for (const e of [-1, 1]) con.push(box(.8, h + 2.4, 1, 0, 0, 0).rotateZ(e * 1.3 / Math.max(6, h)).translate(x + e * 2.7, y + h / 2 - 1, -a)); for (let k = 1; k < h / 7; k++) con.push(box(6, .5, .6, x, y + k * 7, -a)); W.addObstacle({ x, d: a, y, r: 3, h, set: 'tower' }); }
@@ -133,7 +133,7 @@ export function makeLandmarks(ctx) {
       rail2.push(box(3.4, .1, .22, x, T.f(d) + .5, -d + .3)); for (const e of [-1.6, 1.6]) rail2.push(box(.1, .6, .1, x + e, T.f(d) + .25, -d + .3)); mesh(mergeGeo(pt), steel('#7d848a', .55, .6)); mesh(mergeGeo(rail2), red); W.addObstacle({ x, d: d - 10.7, y: g0, hw: 5.4, hl: 1.5, h: H, set: 'tower' }); board(sign('HYPPYRIMÄKI\nPORTAAT YLÖS', 768, 330, '#c80d15', '#ffffff', 92), x + 9.5, d - 14, 4.4, 1.9, 1.3, -.2, true); const lp = []; for (let i = 0; i < 4; i++) lp.push(new THREE.SphereGeometry(.13, 12, 8).translate(x + 4.9, g0 + 7.6 + i * 12.5, -d + 10.7)); mesh(mergeGeo(lp), glow('#ffd49a', 1, 5), false);
     }
     mesh(mergeGeo(con), conc); mesh(mergeGeo(rd), red); mesh(mergeGeo(sn), snowCap); mesh(mergeGeo(st), black); mesh(mergeGeo(lat), steel('#5a6066', .5, .5)); W.addObstacle({ x, d: d - 4, y: g0, r: 5, h: H + 12, set: 'tower' });
-    plate(10.4, x, yC + 3.6, -d + 9.36, 0, lit); plate(7.6, x + 6.06, yC + 3.2, -d + 5, Math.PI / 2, lit); plate(7.6, x - 6.06, yC + 3.2, -d + 5, -Math.PI / 2, lit);
+    plate(10.4, x, yC + 3.35, -d + 9.42, 0, lit); plate(7.6, x + 6.13, yC + 3.25, -d + 5, Math.PI / 2, lit); plate(7.6, x - 6.13, yC + 3.25, -d + 5, -Math.PI / 2, lit);
   }
   if (W.MAP.id === 'neulat') { // --- Kivikirkko: torni ja kuparihuippu ---
     const { x, d } = M[0], y = low(x, d, 9) - .5, z = -d, stone = concrete('#b9b0a0'), G = [], cop = [], sn = [], dk = [], win = []; G.push(box(11, 38, 11, x, y + 18, z + 6), box(12.2, 1, 12.2, x, y + 26, z + 6), box(12.4, 1.2, 12.4, x, y + 37.2, z + 6), box(14, 15, 26, x, y + 6.5, z - 12)); for (const e of [-1, 1]) for (let i = 0; i < 4; i++) G.push(box(1.2, 11, 1.6, x + e * 7.4, y + 5, z - 3 - i * 6));

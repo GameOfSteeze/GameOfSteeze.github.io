@@ -1,4 +1,5 @@
 // Reilit, boksit, vaijerit ja hissit. Paneelit, putket ja kyltit seuraavat reilin oikeaa muotoa.
+import { chair } from './tornit.js';
 import * as THREE from 'three';
 import * as W from './world.js';
 import { std, U } from './shared.js';
@@ -71,8 +72,8 @@ export function makePark({ mesh, inst, steel, black, upd, nightE, shade, q, merg
   G.tube.forEach((l, i) => l.length && mesh(mergeGeo(l), COL[i])); if (G.leg.length) mesh(mergeGeo(G.leg), galv); put(G.berm, snowCap, false); if (G.pile.length) mesh(mergeGeo(G.pile), snowCap, false); if (G.galv.length) mesh(mergeGeo(G.galv), galv);
 
   // --- Hissit: linja kahden pisteen välillä, pylväät, vaijerit ja liikkuvat tuolit ---
-  const chairG = mergeGeo([cyl(.035, .035, 1.3, 0, -.65, 0, 7), cyl(.03, .03, 1.15, -.0, -1.75, .28, 7).rotateX(.0), box(.06, .06, .34, 0, -1.25, .13), box(2.2, .05, .5, 0, -2.75, 0), box(2.2, .05, .05, 0, -2.2, .3), cyl(.022, .022, .62, -1.08, -2.5, .26, 6), cyl(.022, .022, .62, 1.08, -2.5, .26, 6), box(.05, .05, .95, -1.08, -2.42, -.1), box(.05, .05, .95, 1.08, -2.42, -.1), box(2.16, .045, .045, 0, -2.38, -.55), box(1.6, .04, .22, 0, -3.18, -.5), cyl(.018, .018, .8, -.5, -2.8, -.53, 6), cyl(.018, .018, .8, .5, -2.8, -.53, 6), box(.3, .16, .42, 0, .02, 0)]);
-  const padG = mergeGeo([box(2.08, .1, .48, 0, -2.69, 0), box(2.08, .52, .08, 0, -2.4, .27, 0, .12)]), padM = std({ color: RED, roughness: .7 }, { key: 'st', fEmis: nightE + shade }), dummy = new THREE.Object3D();
+  const [chairG, padG] = chair();
+  const padM = std({ color: RED, roughness: .7 }, { key: 'st', fEmis: nightE + shade }), dummy = new THREE.Object3D();
   const TW = { steel: [], dark: [], red: [], rubber: [], snow: [], conc: [] }, ropes = [], signs = [];
   function lift(A, B, n, H, chairsN, speed, o = {}) { // A, B = [x, d]
     const ar = o.arm || 1, dx = B[0] - A[0], dd = B[1] - A[1], L = Math.hypot(dx, dd), ux = dx / L, uz = -dd / L, sx = -uz, sz = ux, ry = Math.atan2(-ux, -uz), T = [...Array(n + 1)].map((_, i) => { const x = A[0] + dx * i / n, d = A[1] + dd * i / n, y = W.height(x, d); return { x, d, y, s: L * i / n }; });
