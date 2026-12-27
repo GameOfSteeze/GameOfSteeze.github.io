@@ -10,7 +10,7 @@ import { smooth, clamp } from './util.js';
 export const SPOTS = {};
 export const SNOW_F = {
   key: 'snow', vHead: 'attribute vec4 aux; varying vec4 vAux;', vPos: 'vAux = aux;',
-  fHead: ROCK_FN + `uniform float uStorm, uGlit, uWood; varying vec4 vAux; vec3 gN; float gRock, gSp;
+  fHead: ROCK_FN + `uniform sampler2D uCaveT; uniform float uCaveK, uCaveN; uniform float uStorm, uGlit, uWood; varying vec4 vAux; vec3 gN; float gRock, gSp;
   vec3 lampLight(vec3 p, vec3 n){ vec3 s = vec3(0.); float d = -p.z, k = floor((d - 36.) / ${W.LAMP_GAP}. + .5);
     for (int j = -2; j <= 2; j++) { float i = k + float(j); if (i < 0. || i > 23.) continue;
       vec3 L = vec3(uLX[int(i)], 0., -(36. + i * ${W.LAMP_GAP}.)) - vec3(p.x, 0., p.z); L.y = 9.5 - (L.z) * -.24; float r2 = dot(L, L); vec3 l = L / sqrt(r2);
@@ -62,7 +62,7 @@ export const SNOW_F = {
   }`,
   fNormal: 'normal = normalize((viewMatrix * vec4(gN, 0.)).xyz);',
   fRough: 'roughnessFactor = mix(.78, .92, gRock);',
-  fEmis: 'if (uNight > .01) totalEmissiveRadiance += diffuseColor.rgb * (lampLight(vWP, gN) * .5 + vec3(1., .84, .68) * uFill * (.6 + .4 * gN.y)) * uNight;',
+  fEmis: 'if (uCaveK > .5) totalEmissiveRadiance += diffuseColor.rgb * texture2D(uCaveT, vec2((vWP.x + 128.) / 256., (100. - vWP.z) / 1600.)).rgb * (.45 + .55 * gN.y) * uCaveN; if (uNight > .01) totalEmissiveRadiance += diffuseColor.rgb * (lampLight(vWP, gN) * .5 + vec3(1., .84, .68) * uFill * (.6 + .4 * gN.y)) * uNight;',
   fOut: `{ float lum = dot(reflectedLight.directDiffuse, vec3(.33)); outgoingLight += vec3(1.2) * gSp * lum * 3.;
     // valo siroaa lumessa: varjon raja saa kylmän sävyn
     outgoingLight += uShade * .055 * (1. - gRock) * (1. - uNight) * (1. - smoothstep(.0, .5, lum));
@@ -133,7 +133,7 @@ export function makeTerrain(scene, q) {
     chunks.forEach((c, i) => { const id = B.addInstance(B.addGeometry(G[i])); B.setMatrixAt(id, I); c.lod[2] = { set visible(v) { B.setVisibleAt(id, v); } }; G[i].dispose(); }); group.add(B);
   } else for (const c of chunks) { need(c, 2); }
   const inA = (x, d) => x > X0 && x < X1 && d > D0 && d < D1, B = [-912, 912, -768, 2448], inB = (x, d) => x > B[0] + 48 && x < B[1] - 48 && d > B[2] + 48 && d < B[3] - 48;
-  if (q.low) add(patchGeo(B[0], B[2], 114, 201, 16, W.height, 60, inA)); else add(patchGeo(B[0], B[2], 228, 402, 8, W.height, 60, inA)); add(patchGeo(-7680, -3840, q.bare ? 160 : 320, q.bare ? 147 : 294, q.bare ? 96 : 48, (x, d) => W.macroRaw(x, d, 5), 0, inB));
+  if (W.MAP.look.cave) ; else if (q.low) add(patchGeo(B[0], B[2], 114, 201, 16, W.height, 60, inA)); else add(patchGeo(B[0], B[2], 228, 402, 8, W.height, 60, inA)); if (!W.MAP.look.cave) add(patchGeo(-7680, -3840, q.bare ? 160 : 320, q.bare ? 147 : 294, q.bare ? 96 : 48, (x, d) => W.macroRaw(x, d, 5), 0, inB));
   if (!q.bare) new Lod(group, q, true);
   const L0 = q.lod0, L1 = q.lod1; let queue = [];
   return {

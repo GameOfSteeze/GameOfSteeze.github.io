@@ -9,7 +9,7 @@ const L = { fi: { go: 'Lentorata', gate: 'Portti', miss: 'Ohi, +3 s', cut: 'Pylv
   en: { go: 'Air race', gate: 'Gate', miss: 'Missed, +3 s', cut: 'Pylon hit, +2 s', fin: 'Finish', rec: 'New record', best: 'Record', gold: 'Gold', silver: 'Silver', bronze: 'Bronze', off: 'Race cancelled', tip: 'The faster you fly, the more you earn', end: 'Finish', start: 'Start', nopen: 'Clean flight' } };
 const time = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0').replace('.', ',')}`, eur = n => Math.round(n).toLocaleString('fi') + ' €';
 // Mapin luonne: mutkan leveys, mutkien tiheys ja vaihe
-const SWAY = { kaira: [26, 1, 0], neulat: [34, 1.25, 1], betoni: [6, 1.6, 2], kirsikka: [24, 1.5, .5], vuono: [40, .9, 2.4], jatti: [30, 1.1, 1.6], metsa: [22, 1.7, 3] };
+const SWAY = { kaira: [26, 1, 0], neulat: [34, 1.25, 1], betoni: [6, 1.6, 2], kirsikka: [24, 1.5, .5], vuono: [40, .9, 2.4], jatti: [30, 1.1, 1.6], jaaluola: [12, 1.2, .7], kristalli: [12, 1.3, 1.9], metsa: [22, 1.7, 3] };
 export const BASE = { heli: 3000, jet: 8000 };
 // Palkkio: vertailuajassa BASE, siitä jyrkästi ylös, kun aika paranee
 export const prize = (kind, par, t, rate) => Math.round(BASE[kind] * rate * clamp(Math.pow(par / t, 5), .1, 6) / 10) * 10;

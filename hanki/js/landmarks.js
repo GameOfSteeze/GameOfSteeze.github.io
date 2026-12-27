@@ -31,7 +31,7 @@ function fences(sd, { mesh, group, nightE, shade, box, mergeGeo }) {
 // Paikka mutkan jälkeen siinä suunnassa, johon laskija katsoo ennen kuin rinne kääntyy
 const ahead = (i, off, dd = 12) => { const z = W.MAP.zones[i], s = Math.sign(z.X); return { x: z.c0 + z.X - s * (W.HALF + off), d: z.d0 + z.L + dd, s: -s }; };
 export function marks() {
-  if (!W.MAP.zones.length) return [];
+  if (!W.MAP.zones.length || W.MAP.look.cave) return [];
   switch (W.MAP.id) {
     case 'kaira': return [{ ...ahead(0, 17), w: 9, a: 26, b: 250 }];
     case 'neulat': return [{ ...ahead(1, 20, 22), w: 11, a: 16, b: 30 }];

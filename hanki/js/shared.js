@@ -5,7 +5,7 @@ import { photo, base, texQuality } from './tex.js';
 
 export const U = {
   uTime: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uFogCol: { value: new THREE.Color() }, uFogSun: { value: new THREE.Color() }, uFogD: { value: .0001 },
-  uMist: { value: new THREE.Vector4(-350, 90, .0002, 0) }, uNight: { value: 0 }, uNoise: { value: null }, uRock: { value: null }, uSnow: { value: null }, uShade: { value: new THREE.Color() }, uLampCol: { value: new THREE.Color(1, .56, .19) }, uHead: { value: new THREE.Vector3() }, uFill: { value: 0 }, uStorm: { value: 0 }, uLX: { value: new Float32Array(24).fill(1e4) }, uRkA: { value: new THREE.Color('#201f22') }, uRkB: { value: new THREE.Color('#5c5650') }, uGlit: { value: 1 }, uHaze: { value: 1 }, uWood: { value: 0 },
+  uMist: { value: new THREE.Vector4(-350, 90, .0002, 0) }, uNight: { value: 0 }, uNoise: { value: null }, uRock: { value: null }, uSnow: { value: null }, uShade: { value: new THREE.Color() }, uLampCol: { value: new THREE.Color(1, .56, .19) }, uHead: { value: new THREE.Vector3() }, uFill: { value: 0 }, uStorm: { value: 0 }, uLX: { value: new Float32Array(24).fill(1e4) }, uRkA: { value: new THREE.Color('#201f22') }, uRkB: { value: new THREE.Color('#5c5650') }, uGlit: { value: 1 }, uCaveT: { value: null }, uCaveK: { value: 0 }, uCaveN: { value: 1 }, uHaze: { value: 1 }, uWood: { value: 0 },
 };
 export const FOG_FN = `
 uniform vec3 uFogCol, uFogSun, uSun; uniform float uFogD, uHaze; uniform vec4 uMist;

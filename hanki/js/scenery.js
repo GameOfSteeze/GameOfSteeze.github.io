@@ -6,6 +6,7 @@ import { makeHouses } from './houses.js';
 import { RED } from './park.js';
 import { buildSites } from './sites.js';
 import { makeCaves } from './caves.js';
+import { makeCavern } from './cavern.js';
 import { car, carMat } from './cars.js';
 import { rng, noise, lerp, clamp } from './util.js';
 
@@ -20,6 +21,7 @@ export function makeScenery(ctx) {
   const tri = (w, len, h) => { const s = new THREE.Shape(); s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(0, h); s.closePath(); return new THREE.ExtrudeGeometry(s, { depth: len, bevelEnabled: false }).translate(0, 0, -len / 2); };
   const H = makeHouses(ctx), MD = W.MAP.D, X = W.wx, busy = ctx.busy;      // D ja X siirtävät maiseman mutkittelevan rinteen mukaan
 
+  if (C.cave) { makeCavern(ctx); }
   if (C.ice) { // --- Neulajää: jääseinämät, jääkaaret, hirsikylä ja kirkko ---
     const ice = std({ color: '#8fc4e4', roughness: .16, metalness: 0, envMapIntensity: 1.5 }, { key: 'ice', fColor: 'float ib = texture2D(uNoise, vWP.xy * .06 + vWP.z * .04).r, ic = texture2D(uNoise, vWP.zy * vec2(.05, .4)).r; diffuseColor.rgb = mix(vec3(.16, .42, .62), vec3(.72, .87, .95), smoothstep(.3, .7, ib * .6 + ic * .5)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.9, .93, .97), smoothstep(.55, .85, normalize(vWN).y));', fNormal: 'vec3 cn = texture2D(uNoise, vWP.xy * .23 + vWP.z * .19).gba - .5; normal = normalize(normal + (viewMatrix * vec4(cn, 0.)).xyz * .35);', fEmis: nightE + 'totalEmissiveRadiance += vec3(.03, .09, .13) * (1. - uNight * .6);' });
     for (let i = 0; i < 3; i++) scatter(rockGeo(200 + i * 9, q.low), ice, 34, () => { const band = [[150, 270], [510, 650], [870, 985]][(R() * 3) | 0], s = R() < .5 ? -1 : 1, z = 2.2 + R() * 5.5, d = MD(band[0]) + R() * (MD(band[1]) - MD(band[0])), x = X(s * (W.HALF + 6 + z * 1.3 + R() * 55), d); if (s > 0 && Math.abs(x - W.LIFTX) < 9) return; return { x, d, s: z, w: .55 + R() * .4, dy: z * .25, rx: (R() - .5) * .5, rz: (R() - .5) * .5, ob: z * .75, oh: 1.5 }; });

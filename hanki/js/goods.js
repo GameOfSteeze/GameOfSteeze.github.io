@@ -10,7 +10,8 @@ export const STORES = [
   { id: 'talo', map: 'vuono', boss: 4, fi: 'Kiinteistöt', en: 'Real estate', dfi: 'Talot maksavat vuokraa joka laskusta', den: 'Buildings pay rent on every run' },
   { id: 'muoti', map: 'metsa', boss: 5, max: 1e9, fi: 'Muotitalo', en: 'Fashion house', dfi: 'Pelin parhaat ja kalleimmat vaatteet', den: 'The best and most expensive clothes' },
 ];
-export const storeOf = map => STORES.find(s => s.map === map);
+const ALSO = { jaaluola: 'urheilu', kristalli: 'koru' };      // luolissa sivuliike
+export const storeOf = map => STORES.find(s => s.map === map || s.id === ALSO[map]);
 // 0 = kuuluu kaikille alusta asti
 const PRICE = {
   jacket: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1200, 2500, 800, 900, 1500, 2000, 3000, 3500, 4000, 6000, 2200, 9000, 7500, 12000, 15000, 28000, 60000, 120000, 160000, 85000, 220000, 0],

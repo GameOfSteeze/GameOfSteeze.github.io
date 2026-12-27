@@ -1,6 +1,7 @@
 // Taivas, valaistus ja neljä vuorokaudenaikaa.
 import * as THREE from 'three';
 import { U, ambient } from './shared.js';
+import * as W from './world.js';
 const C = h => new THREE.Color(h);
 // gr: [kylläisyys, varjojen sävy, valojen sävy]
 export const TIMES = {
@@ -10,6 +11,13 @@ export const TIMES = {
   sumu:  { el: 34, az: 24, sun: '#c4d6f2', si: .85, amb: .95, top: '#2c3e58', mid: '#4b6482', hor: '#6e89a4', glow: '#a9bccd', cloud: '#8198b2', cloudD: '#2d3d54', fog: '#566f8e', fogS: '#70879f', fd: .0062, mist: [-300, 160, .001], night: .34, storm: 1, exp: .92, cov: .33, shade: '#5676b4', gr: [1.08, '#02060e', '#f4f9ff'] },
   yo:    { el: 26, az: 150, sun: '#8fa9e0', si: .22, amb: .1, top: '#03060f', mid: '#081225', hor: '#142338', glow: '#8ea6cc', cloud: '#26344f', cloudD: '#0d1526', fog: '#0d182b', fogS: '#17263e', fd: .00012, mist: [-330, 80, .0008], night: 1, exp: .98, cov: .62, shade: '#2c477c', gr: [1.12, '#060814', '#ffffff'] },
 };
+// Luolissa valo tulee katon aukoista: sama tunnelma joka päivä, yöllä vain jää, kiteet ja lyhdyt hehkuvat
+const CAVE = {
+  jaa: { el: 66, az: 24, sun: '#bfe6ff', si: 1.25, amb: .55, top: '#4f9fd0', mid: '#1c5f96', hor: '#0f3f6c', glow: '#bfe8ff', cloud: '#7fc4ea', cloudD: '#1b5d92', fog: '#1d5d8e', fogS: '#3d8fc0', fd: .0021, mist: [-900, 60, .0001], night: .45, exp: .98, cov: .5, shade: '#3f8fd8', glit: 1.8, gr: [1.1, '#010a16', '#f6fbff'], k: 1, flare: 0, cave: 1 },
+  kide: { el: 64, az: -26, sun: '#ffe3bd', si: 1.05, amb: .4, top: '#6a5a78', mid: '#3a2f48', hor: '#241c30', glow: '#ffdcb0', cloud: '#a08ab0', cloudD: '#3a3048', fog: '#2c2238', fogS: '#5a4356', fd: .0019, mist: [-900, 60, .0001], night: .55, exp: 1.02, cov: .5, shade: '#6a58a8', glit: 1.8, gr: [1.1, '#0a0514', '#fffaf2'], k: 1, flare: 0, cave: 1 },
+};
+for (const c of Object.values(CAVE)) c.yo = { ...c, si: c.si * .22, amb: c.amb * .42, night: .9, k: .3, fd: c.fd * .8 };
+export const timeOf = n => { const c = CAVE[W.MAP.look.cave]; return c ? TIMES[n].night > .5 ? c.yo : c : TIMES[n]; };
 export class Sky {
   constructor(scene, renderer, q) {
     this.scene = scene; this.r = renderer;
@@ -48,7 +56,7 @@ export class Sky {
   wide(on) { if (!!this.isW === on) return; this.isW = on; if (on) this.q0 ??= { shadow: this.sm, shadowR: this.sr }; this.setShadow(on ? { shadow: Math.max(2048, this.q0.shadow), shadowR: 260 } : this.q0); this.sun.shadow.normalBias = on ? .4 : this.nb ?? .05; }
   setShadow(q) { const s = this.sun.shadow, r = q.shadowR; s.mapSize.set(q.shadow, q.shadow); Object.assign(s.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: r > 200 ? 900 : 420 }); s.camera.updateProjectionMatrix(); if (s.map) { s.map.dispose(); s.map = null; } this.sr = r; this.sm = q.shadow; }
   set(name) {
-    const t = TIMES[name]; this.name = name; this.t = t; const u = this.u;
+    const t = timeOf(name); this.name = name; U.uCaveK && (U.uCaveK.value = t.cave || 0, U.uCaveN.value = t.k ?? 1); this.t = t; const u = this.u;
     for (const k of ['top', 'mid', 'hor', 'glow', 'cloud', 'cloudD']) u[k].value.set(t[k]); u.cov.value = t.cov; U.uNight.value = t.night; U.uStorm.value = t.storm || 0; u.sunDisc.value = t.storm ? 0 : 1; u.size.value = t.size || 1; u.halo.value = t.halo || 0; U.uGlit.value = t.glit || 1;
     const e = t.el * Math.PI / 180, a = t.az * Math.PI / 180; U.uSun.value.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
     U.uFogCol.value.set(t.fog); U.uFogSun.value.set(t.fogS); U.uFogD.value = t.fd; U.uMist.value.set(...t.mist, 0); U.uShade.value.set(t.shade);

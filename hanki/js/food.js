@@ -22,7 +22,7 @@ export const FOODS = [
 // Joka mapissa oma keittiö. w = kuinka paljon juoma nousee päähän
 export const THEMES = {
   kaira: { name: 'HUIPPUTUPA', L: [0, 1, 2] }, neulat: { name: 'JÄÄBAARI', L: [11, 6, 2] }, betoni: { name: 'GRILLI 24', L: [8, 1, 7] }, kirsikka: { name: 'KIRSIKKA IZAKAYA', L: [3, 4, 5] },
-  vuono: { name: 'MAJAKKAKROUVI', L: [6, 10, 0] }, jatti: { name: 'PARKKIKIOSKI', L: [8, 0, 2] }, metsa: { name: 'KELOKÄMPPÄ', L: [9, 10, 6] },
+  vuono: { name: 'MAJAKKAKROUVI', L: [6, 10, 0] }, jatti: { name: 'PARKKIKIOSKI', L: [8, 0, 2] }, jaaluola: { name: 'RAILOBAARI', L: [11, 6, 0] }, kristalli: { name: 'LOUHOSTUPA', L: [1, 9, 2] }, metsa: { name: 'KELOKÄMPPÄ', L: [9, 10, 6] },
 };
 export const DRINKS = [
   { drink: 'olut', eur: 5, w: .22, fi: 'Iso olut', en: 'Large beer', dfi: 'Kylmä. Kolme on jo liikaa', den: 'Cold. Three is too many' },
@@ -39,7 +39,7 @@ export const SNACKS = [
 const FEUR = [8, 7, 7, 9, 8, 5, 8, 9, 6, 11, 8, 5];
 export const menuOf = id => [...(THEMES[id] || THEMES.kaira).L.map(k => ({ ...FOODS[k], k, eur: FEUR[k] })), ...SNACKS, { drink: 'talo_' + (HOUSE[id] ? id : 'kaira'), ...(HOUSE[id] || HOUSE.kaira) }, ...DRINKS.map(d => d.drink === 'angel' ? { ...d, eur: BOSSEUR[id] || d.eur, look: 'angel_' + id } : d)];
 // pomon juoma maksaa sitä enemmän, mitä pidemmälle tarina on edennyt
-export const BOSSEUR = { kaira: 50, neulat: 200, betoni: 350, kirsikka: 600, vuono: 1000, metsa: 2000 };
+export const BOSSEUR = { kaira: 50, neulat: 200, betoni: 350, kirsikka: 600, vuono: 1000, jaaluola: 1400, kristalli: 1700, metsa: 2000 };
 export { makeDrink } from './drinks.js';
 let M; const mats = () => M ||= (() => { const m = (c, r = .7, o = {}) => std({ color: c, roughness: r, ...o }, { key: 'food', fColor: 'diffuseColor.rgb *= .78 + .44 * texture2D(uNoise, (vWP.xy + vWP.zz) * 9.).r;' }); return {
   bun: m('#b8651f', .45), patty: m('#3a1d10', .8), cheese: m('#f0a21a', .4), leaf: m('#4f8a24', .6), tomato: m('#b8200f', .35), fry: m('#dfa030', .55), saus: m('#a33a1c', .32), cut: m('#d98a66', .5), ketch: m('#a80c05', .22), must: m('#d9a008', .3), relish: m('#5f8f2a', .4), chick: m('#b06a20', .75), dip: m('#e9e0c4', .3), seed: m('#ead9ae', .6), paper: m('#e8e2d4', .9, { side: THREE.DoubleSide }), wick: m('#9a6a35', .8), board: m('#7a5230', .6), tray: m('#1d1f22', .5), red: m('#c80d15', .5), white: m('#ecebe6', .5), drink: m('#2c120a', .15) }; })();

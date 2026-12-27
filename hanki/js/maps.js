@@ -151,6 +151,37 @@ export const MAPS = [
     } },
 
   // Metsä: polut [matka, sivupaikka, puolileveys] kulkevat puiden seassa, muu alue on täynnä puita (world.js grow)
+  // --- Luolamapit: koko rinne kulkee vuoren sisällä. Katto ja seinät: world.js roof(), cavern.js ---
+  { id: 'jaaluola', plain: 1, pace: 1.3, hw: 25, cut: [], bends: [], wind: [[124, 74, 30], [330, 78, -42], [530, 78, 40], [762, 80, -40], [952, 78, 36], [1176, 72, -24]], name: 'Sininen luola', fi: 'Jäätikön sisällä: jyrkkiä mutkia, isoja hyppyjä ja jääreilejä', en: 'Inside the glacier: tight turns, big jumps and ice rails', time: 'paiva', len: 1330,
+    sl: [[-400, .02], [-12, 0], [0, .1], [12, .33], [90, .3], [120, .24], [185, .34], [222, .35], [250, .25], [330, .24], [430, .24], [520, .25], [600, .35], [640, .34], [670, .25], [780, .24], [880, .24], [960, .25], [1020, .37], [1066, .36], [1090, .26], [1200, .23], ...END(1330)],
+    look: { cave: 'jaa', trees: 0, crown: 0, birch: 0, rocks: 0, lift: 1, hut: 1, rock: ['#0a1a29', '#24506e'] },
+    land: (x, d, o, h) => { const ax = Math.abs(x), k = smooth(HALF - 1, HALF + 14, ax); return h + k * (1.8 + 1.5 * noise(d / 41, x > 0 ? 3.3 : 9.1)) + k * 2.2 * fbm(x / 34, d / 34, 3); },
+    build({ rail, cannon, stairs, quarter, mega, giga, kicker, cx }) {
+      const X = (o, d) => cx(d) + o, M = (o, d, ...a) => mega(X(o, d), d, ...a), G = (o, d, ...a) => giga(X(o, d), d, ...a), T = (k, o, d, ...a) => rail(k, X(o, d), d, ...a);
+      T('tube', -12, 44, line(11, .5, .6), 'Jääpuikko', 1); T('box', 12, 44, arc(8, .5, 1.1), 'Railosilta', 0); kicker(X(0, 76), 76, 8, 21, 'Halkeama', 9, 'kuilu');
+      M(-8, 222, 25, 29, 'Railo', 9, 18, 58); M(8, 230, 32, 31, 'Railo XL', 10, 20, 66);
+      G(-15, 424, 74, 5, 'Jääkaari', 'kaari', 3.8); G(1, 430, 66, 0, 'Sinikaide', 'putki', .6); cannon(X(16, 428), 428, 34, 9.5, 4.2, 'Sulavesiputki', 2, [7, 26, 60]);
+      M(0, 640, 40, 32, 'Jäätikkö', 13, 22, 76);
+      for (const s of [-1, 1]) quarter(X(s * 9, 895), 846, 98, 6.4, s); G(0, 860, 70, 0, 'Lohikäärmeen selkä', 'mato', 1.2);
+      M(-9, 1062, 34, 33, 'Pudotus', 10, 21, 72); M(9, 1068, 42, 32, 'Pudotus XL', 11, 22, 82);
+      T('tube', -13, 1262, sweep(13, .55, 1.4), 'Viimeinen puikko', 1); T('box', 0, 1258, whip(12, .55, .9), 'Aaltojää', 0); T('tube', 13, 1262, arc(12, .5, 1.4), 'Portti', 2);
+    } },
+
+  { id: 'kristalli', plain: 1, pace: 1.3, hw: 24, cut: [], bends: [], wind: [[78, 78, -32], [306, 76, 44], [508, 74, -44], [586, 74, 42], [850, 74, -44], [928, 74, 36], [1190, 76, -34]], name: 'Kristallisali', fi: 'Jättiläiskiteitä, mutkaputkia ja pelin pisimmät reilit', en: 'Giant crystals, winding pipes and the longest rails', time: 'paiva', len: 1400,
+    sl: [[-400, .02], [-12, 0], [0, .1], [12, .32], [100, .26], [160, .35], [196, .36], [225, .26], [330, .25], [470, .24], [560, .25], [650, .35], [690, .36], [720, .26], [820, .24], [960, .3], [1010, .37], [1050, .36], [1080, .26], [1200, .24], ...END(1400)],
+    look: { cave: 'kide', trees: 0, crown: 0, birch: 0, rocks: .7, lift: 1, hut: 1, rock: ['#15131a', '#4a4350'] },
+    land: (x, d, o, h) => { const ax = Math.abs(x), k = smooth(HALF - 1, HALF + 14, ax); return h + k * (2 + 1.7 * noise(d / 37, x > 0 ? 6.3 : 2.1)) + k * 3 * fbm(x / 29, d / 29, 3); },
+    build({ rail, cannon, stairs, quarter, mega, giga, kicker, cx }) {
+      const X = (o, d) => cx(d) + o, M = (o, d, ...a) => mega(X(o, d), d, ...a), G = (o, d, ...a) => giga(X(o, d), d, ...a), T = (k, o, d, ...a) => rail(k, X(o, d), d, ...a);
+      T('tube', -11, 42, arc(9, .5, 1.1), 'Kvartsi', 3); T('tube', 11, 42, line(11, .5, .6), 'Hohkakide', 4);
+      M(0, 196, 33, 32, 'Geodi', 12, 20, 70);
+      G(-14, 398, 100, 3, 'Jättikide', 'laituri', 3.2); G(1, 402, 96, 0, 'Ametistikaari', 'kaari', 5.2); G(15, 398, 92, -2, 'Kidemato', 'mato', 1.8);
+      M(-9, 690, 32, 33, 'Louhos', 10, 21, 70); M(9, 696, 42, 32, 'Louhos XL', 11, 22, 82);
+      T('box', -13, 818, whip(10, .55, .9), 'Särmä', 0); T('tube', 13, 814, udf(12, .5, 1.3), 'Porras', 3);
+      M(0, 1046, 48, 33, 'Sydänkide', 14, 24, 88);
+      T('tube', -12, 1318, cork(13, .55, .8), 'Korkkiruuvi', 4); G(1, 1306, 62, 0, 'Loppukaari', 'kaari', 3); cannon(X(14, 1316), 1316, 20, 5.4, 2.8, 'Kidetykki', 3);
+    } },
+
   { id: 'metsa', plain: 1, pace: 1.6, hw: 22, cut: [], bends: [], wind: [[164, 66, 14], [310, 66, -17], [610, 66, 16], [760, 62, -13]], name: 'Kelohonka', fi: 'Tiivis metsä: polkuja, pujottelua, puureilejä ja hyppyjä puiden välistä', en: 'Tight forest: trails, slalom, wooden rails and jumps between trees', time: 'aamu', len: 940,
     sl: [[-400, .02], [-12, 0], [0, .1], [12, .3], [60, .24], [160, .215], [240, .24], [310, .21], [390, .24], [460, .205], [540, .24], [610, .21], [690, .245], [760, .215], [840, .235], ...END(940)],
     look: { wood: 1.6, trees: 1, crown: 0, birch: 1, rocks: .5, lift: 1, hut: 1, forest: 1, rock: ['#25272b', '#5d6066'] },

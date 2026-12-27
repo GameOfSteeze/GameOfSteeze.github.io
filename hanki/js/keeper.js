@@ -6,7 +6,7 @@ import { STYLES } from './ui.js';
 import { applyFrame } from './anim.js';
 import { Walker, faceOn, faceSync } from './rest.js';
 import { clamp, wrapPi } from './util.js';
-const WHO = { kaira: 3, neulat: 8, betoni: 5, kirsikka: 1, vuono: 6, jatti: 10, metsa: 4 };
+const WHO = { kaira: 3, neulat: 8, betoni: 5, kirsikka: 1, vuono: 6, jatti: 10, jaaluola: 7, kristalli: 9, metsa: 4 };
 export class Keeper {
   // at: paikka, korkeus, etäisyys tiskistä, kasvo ja asu; oletuksena asekauppias
   constructor(scene, q, base, dress, at) { Object.assign(this, { scene, q, base, dress, at }); this.id = null; }

@@ -8,7 +8,7 @@ import { water } from './tornit.js';
 const KIND = ['mast', 'water', 'house', 'watch', 'tanks'];
 // tasaiset paikat vuorotellen molemmin puolin rataa
 export function sites(marks) {
-  if (W.MAP.id === 'betoni') return []; const R = rng(77), o = [], Y = W.height; let i = 0;
+  if (W.MAP.id === 'betoni' || W.MAP.look.cave) return []; const R = rng(77), o = [], Y = W.height; let i = 0;
   for (let d = 70; d < W.LEN - 30; d += 62) {
     const s = i % 2 ? 1 : -1; let b = null; for (let t = 0; t < 26; t++) {
       const D = d + R() * 40, x = W.cx(D) + s * (W.hw(D) + 24 + R() * 44), r = 6; if (Math.abs(x - W.LIFTX) < 17 || Math.hypot(x - W.LODGE.x, D - W.LODGE.d) < 34 || Math.hypot(x - W.SHOP.x, D - W.SHOP.d) < 30 || Math.hypot(x - W.STORE.x, D - W.STORE.d) < 34) continue;

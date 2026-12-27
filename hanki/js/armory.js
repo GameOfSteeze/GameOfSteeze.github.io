@@ -10,8 +10,8 @@ import { lerp } from './util.js';
 const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z);
 const tube = (pts, r, s = 20, k = 8) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V(...p))), s, r, k);
 const beam = (a, b, r, k = 12, r2 = r) => { const A = V(...a), v = V(...b).sub(A), l = v.length(); return new THREE.CylinderGeometry(r2, r, l, k).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), v.normalize())).translate(A.x + v.x * l / 2, A.y + v.y * l / 2, A.z + v.z * l / 2); };
-export const NAMES = { kaira: 'ERÄTARVIKE', neulat: 'RAUTAKAIVOS', betoni: 'VARAOSAT', kirsikka: 'KATANA', vuono: 'VERKOT JA RAUTA', jatti: 'HUOLTO', metsa: 'METSÄSTYS' };
-const LIGHT = { kaira: ['#ffb45e', '#ff2418'], neulat: ['#9fd8ff', '#ffb050'], betoni: ['#ff4fa0', '#38d6ff'], kirsikka: ['#ff9a4a', '#ff3a22'], vuono: ['#ffd08a', '#ff5a2a'], jatti: ['#f4f8ff', '#ff2418'], metsa: ['#ffa64a', '#ff7a2a'] };
+export const NAMES = { kaira: 'ERÄTARVIKE', neulat: 'RAUTAKAIVOS', betoni: 'VARAOSAT', kirsikka: 'KATANA', vuono: 'VERKOT JA RAUTA', jatti: 'HUOLTO', jaaluola: 'JÄÄHAKKU', kristalli: 'LOUHOS', metsa: 'METSÄSTYS' };
+const LIGHT = { kaira: ['#ffb45e', '#ff2418'], neulat: ['#9fd8ff', '#ffb050'], betoni: ['#ff4fa0', '#38d6ff'], kirsikka: ['#ff9a4a', '#ff3a22'], vuono: ['#ffd08a', '#ff5a2a'], jatti: ['#f4f8ff', '#ff2418'], jaaluola: ['#a8e0ff', '#ffb050'], kristalli: ['#ffcf9a', '#b05aff'], metsa: ['#ffa64a', '#ff7a2a'] };
 
 export function armory(ctx, glow) {
   const { group, snowCap, upd, nightE, shade, steel, RED, rockGeo, rockM } = ctx, id = W.MAP.id, { x, d, s } = W.SHOP, f = -s, Y = W.height, lg = new THREE.Group();

@@ -26,11 +26,17 @@ function lane() {
   for (let d = 0; d < LN; d++) { let c = 0, w = MAP.hw || HALF, g = 0; for (const z of MAP.zones) { const u = clamp((d - z.d0 - 3) / (z.L - 17)), v = clamp((d - z.d0) / z.L), b = Math.sin(Math.PI * v) ** 2; c += z.X * u * u * (3 - 2 * u); if (z.type === 'gully') { w -= 6 * b; g = Math.max(g, smooth(0, .22, v) * smooth(1, .78, v)); } else if (z.type === 'vuori') w += 6 * b; else if (z.type !== 'mutka') w += (z.type === 'split' ? 13 : 9) * b; } CX[d] = c; HW[d] = w; GU[d] = g; }
   for (let d = 0; d < LN; d++) { let s = 0; for (let i = -5; i <= 5; i++) { const e = clamp(d + i, 1, LN - 2); s += CX[e + 1] - 2 * CX[e] + CX[e - 1]; } CK[d] = s / 11; }
 }
+// --- Luolamapit: seinien paikat, katon korkeus ja lumivalli seinän juurella. Hissi, mökki ja kaupat mahtuvat sisään. ---
+export const caveL = d => cx(d) - hw(d) - 27 - 6 * noise(d / 47, 3.1) - 24 * smooth(LEN - 50, LEN, d), caveR = d => LIFTX + 18 + 5 * noise(d / 53, 9.2), CE = [-46, 84];
+export const caveH = d => { const k = clamp((d - CE[0]) / 60), e = clamp((LEN + CE[1] - d) / 60), q = v => Math.sqrt(1 - (1 - v) * (1 - v)); return (40 + 9 * noise(d / 83, 5.5) + 6 * noise(d / 37, 1.7)) * q(k) * q(e); };
+export const floorY = d => profile(d);
+export const roof = (x, d) => { if (!MAP.look.cave) return 1e9; const l = caveL(d), r = caveR(d), u = Math.min(1, Math.abs(x - (l + r) / 2) / ((r - l) / 2)); return profile(d) + caveH(d) * Math.pow(1 - Math.pow(u, 2.8), .36); };
+const caveWall = (x, d) => { const e = Math.max(caveL(d) + 3 - x, x - caveR(d) + 3, CE[0] + 14 - d, d - LEN - CE[1] + 12); return e <= -6 ? 0 : 2.4 * smooth(-6, 3, e) + 90 * smooth(1, 30, e); };
 export function macroRaw(x, d, oct = 8) {
   const u = x - tab(CX, d), w = tab(HW, d), au = Math.abs(u), sg = u < 0 ? -1 : 1; let h = MAP.land(sg * Math.max(0, au - w + HALF), d, oct, profile(d), SEA);
   const k = tab(CK, d), g = tab(GU, d); if (au < w + 60 && (Math.abs(k) > .0005 || g > 0)) { const f = 1 - smooth(w + 8, w + 58, au), uc = clamp(u, -w - 4, w + 4), out = -sg * Math.sign(k);
     h += f * (-uc * k * 5 + (out > 0 ? 2.6 * smooth(w - 11, w + 3, au) * smooth(0, .02, Math.abs(k)) : 0) + g * 5.5 * smooth(5, w + 5, au)); }
-  const t = onTrack(x, d); if (t) h = lerp(h, profile(d) + track.c, t);
+  const t = onTrack(x, d); if (t) h = lerp(h, profile(d) + track.c, t); if (MAP.look.cave) h += caveWall(x, d);
   return h;
 }
 
@@ -74,7 +80,7 @@ export const AIRG = 1.02;
 export function flight(f, v, pop = 3) { const m = f.k - slopeAt(f.lip), c = 1 / Math.hypot(1, m), s = m * c; let x = 0, vx = v * c - pop * s, vy = v * s + pop * c, y = height(f.x, f.lip - .05), t = 0; for (; t < 8; t += 1 / 60) { vy -= 9.81 * AIRG / 60; x += vx / 60; y += vy / 60; if (y < height(f.x, f.lip + x)) break; } return { x, t }; }
 // --- Hissin vaijeri: sama muoto kuin lift.js piirtää. Laskija pääsee sen päälle omasta hyppyristään. ---
 export const cables = [], cableNow = { side: 0, d: 0 };      // cableNow: missä pelaaja liukuu, tuolit väistävät siitä
-export const LIFTS = { kaira: 'tuoli', neulat: 'gondoli', betoni: 'ilmarata', kirsikka: 'tuoli', vuono: 'koysirata', jatti: 'ankkuri', metsa: 'ankkuri' };
+export const LIFTS = { kaira: 'tuoli', neulat: 'gondoli', betoni: 'ilmarata', kirsikka: 'tuoli', vuono: 'koysirata', jatti: 'ankkuri', jaaluola: 'tuoli', kristalli: 'gondoli', metsa: 'ankkuri' };
 export const ropeOf = () => { const kind = LIFTS[MAP.id] || 'tuoli', big = kind === 'koysirata', T = kind === 'ankkuri', top = 14, bot = LEN + 20; return { kind, big, T, top, bot, H: big ? 15 : kind === 'gondoli' ? 11 : T ? 5.4 : 9.5, n: Math.max(4, Math.round((bot - top) / (big ? 190 : T ? 62 : 88))), side: T ? 2.9 * .55 : 2.9 }; };
 let track = null; const onTrack = (x, d) => track && d > track.a - 25 && d < track.b + 25 ? (1 - smooth(6, 15, Math.abs(x - track.x))) * smooth(track.a - 25, track.a, d) * (1 - smooth(track.b, track.b + 25, d)) : 0; export const groomed = onTrack;
 function cableSpot() { // hyppyrin paikka ja sen sileä vauhtilinja hissin vieressä
@@ -274,7 +280,7 @@ const push = f => { offs.at(-1).f.push(f); for (let b = Math.floor(f.d0 / BIN); 
 export function offroad(avoid = []) {
   offs.length = 0; offB.clear(); if (MAP.id === 'betoni') return; let seed = 3121 + LEN; const R = () => (seed = seed * 16807 % 2147483647) / 2147483647, K = ['pudotus', 'kumpareet', 'nokka', 'portaat', 'lippa', 'seina'], hit = (x, d, L, w) => avoid.some(o => Math.abs(x - o.x) < o.w + w / 2 + 3 && d + L + 12 > o.d - o.a && d - 14 < o.d + o.b)
     || [LODGE, SHOP, STORE].some(o => o && Math.abs(x - o.x) < 15 + w / 2 && Math.abs(d + L / 2 - o.d) < 22 + L / 2) || (Math.abs(x - LIFTX) < 7 + w / 2) || (TOWER && Math.abs(x - TOWER.x) < 20 && d + L > TOWER.d - 25 && d < TOWER.d1 + 100) || features.some(f => f.d0 != null && d + L > f.d0 - 8 && d < f.end + 10 && Math.abs(x - f.x) < (f.r || 8) + w / 2 + 2) || rails.some(r => d + L > r.d - 8 && d < r.d1 + 14 && Math.abs(x - r.x) < 9 + w / 2) || tunnels.some(t => d + L > t.d - 14 && d < t.d + t.L + 14 && Math.abs(x - t.x) < t.w + 10) || obstacles.some(o => d + L > o.d - o.r && d - 8 < o.d + o.r && Math.abs(x - o.x) < o.r + w / 2);
-  for (const s of [-1, 1]) { let i = s > 0 ? 3 : 0; for (let d = 46 + R() * 20; d < LEN - 95;) { const kind = K[i % K.length], L = 50, w = 13; let best = null; for (let t = 0; t < 26; t++) { const D = d + R() * 26, x = cx(D) + s * (hw(D) + 12 + w / 2 + R() * 24); if (hit(x, D, L, w)) continue; let e = 0; for (let a = -12; a <= L + 16; a += 7) { const g = height(x, D + a - 3) - height(x, D + a + 3), side = Math.abs(height(x + 4, D + a) - height(x - 4, D + a)) / 8, gr = g / 6; e += Math.max(0, .13 - gr) * 9 + Math.max(0, gr - .62) * 5 + Math.max(0, side - .16) * 5; if (Math.abs(x) > 116) e += 9; } e += Math.abs(Math.abs(x - cx(D)) - hw(D) - 20) * .012; if (!best || e < best.e) best = { x, d: D, e }; }
+  for (const s of [-1, 1]) { let i = s > 0 ? 3 : 0; for (let d = 46 + R() * 20; d < LEN - 95;) { const kind = K[i % K.length], L = 50, w = 13; let best = null; for (let t = 0; t < 26; t++) { const D = d + R() * 26, x = cx(D) + s * (hw(D) + 12 + w / 2 + R() * 24); if (hit(x, D, L, w)) continue; let e = 0; for (let a = -12; a <= L + 16; a += 7) { const g = height(x, D + a - 3) - height(x, D + a + 3), side = Math.abs(height(x + 4, D + a) - height(x - 4, D + a)) / 8, gr = g / 6; e += Math.max(0, .13 - gr) * 9 + Math.max(0, gr - .62) * 5 + Math.max(0, side - .16) * 5; if (Math.abs(x) > 116 || MAP.look.cave && (x + w / 2 > caveR(D + a) - 6 || x - w / 2 < caveL(D + a) + 6)) e += 9; } e += Math.abs(Math.abs(x - cx(D)) - hw(D) - 20) * .012; if (!best || e < best.e) best = { x, d: D, e }; }
     i++; if (!best || best.e > 4.4) { d += 34; continue; } offs.push({ x: best.x, a: best.d, b: best.d + L, w, k: 0, kind, s, f: [] }); const [len] = OFF[kind](best.x, best.d, R, s); offs.at(-1).b = best.d + len; d = best.d + len + 16 + R() * 22; } }
 }
 export function height(x, d) {

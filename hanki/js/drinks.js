@@ -34,6 +34,8 @@ export const HOUSE = {
   kirsikka: { fi: 'Kirsikkahighball', en: 'Sakura highball', eur: 16, w: .24, dfi: 'Kuplia, jäätä ja kirsikankukkia', den: 'Bubbles, ice and cherry blossoms' },
   vuono: { fi: 'Majakkavahdin muuli', en: "Lighthouse keeper's mule", eur: 18, w: .28, dfi: 'Kuparimuki, inkivääriä ja limeä', den: 'Copper mug, ginger and lime' },
   jatti: { fi: 'Pusku-energiajuoma', en: 'Pusku energy drink', eur: 6, w: .02, dfi: 'Ei nouse päähän, pitää vain hereillä', den: 'No alcohol, it just keeps you awake' },
+  jaaluola: { fi: 'Railovesi', en: 'Crevasse water', eur: 22, w: .3, dfi: 'Kymmenen tuhatta vuotta vanhaa jäätä ja giniä', den: 'Ten thousand year old ice and gin' },
+  kristalli: { fi: 'Ametistifizz', en: 'Amethyst fizz', eur: 24, w: .3, dfi: 'Violettia kuplivaa, kidesokeri reunassa', den: 'Purple bubbles with a crystal sugar rim' },
   metsa: { fi: 'Kuksakahvi', en: 'Kuksa coffee', eur: 20, w: .3, dfi: 'Nokipannukahvia ja pieni terästys pahkakupista', den: 'Campfire coffee with a kick, from a burl cup' },
 };
 // jääpala, minttu, limelohko
@@ -61,13 +63,13 @@ export function makeDrink(id0) {
 
 function house(map, { T, g, add, liq, vapor }) {
   const R = rng(9);
-  if (map === 'neulat') { // jäästä veistetty lasi
+  if (map === 'neulat' || map === 'jaaluola') { // jäästä veistetty lasi
     const w = lathe([[0, -.06], [.032, -.06], [.036, -.054], [.039, .05], [.036, .054], [.031, .05], [.0265, -.034], [0, -.036]], 9).toNonIndexed(); w.computeVertexNormals(); liq([[0, -.034], [.0262, -.034], [.0295, .034], [0, .034]], [[-.034, '#0a4fc4'], [0, '#1c86ea'], [.034, '#8fdcff']]); add(wob(w, 45, .05), T.ice, 2); add(mergeGeo([cube(.017, .008, .036, .006, .4, .3), cube(.015, -.011, .037, -.007, .8, 1.2)]), T.ice, 3);
     add(slice(.021, .003).rotateX(1.45).rotateY(.4).translate(.03, .056, 0), T.m('#f0d02a', .4)); add(slice(.018, .0034).rotateX(1.45).rotateY(.4).translate(.03, .056, 0), T.m('#fbeb9a', .35)); const L = []; for (let i = 0; i < 90; i++) { const a = R() * 6.28; L.push(new THREE.BoxGeometry(.0018, .0018, .0018).rotateX(R() * 3).translate(Math.cos(a) * (.032 + R() * .006), .053 + R() * .002, Math.sin(a) * (.032 + R() * .006))); } add(mergeGeo(L), T.sugar); return g; }
   if (map === 'betoni') { // läpinäkyvä muki, kupu, kaksivärinen jäähile ja leveä pilli
     const q = lathe([[0, -.07], ...Array.from({ length: 34 }, (_, i) => [.0265 + .008 * i / 33, -.07 + .115 * i / 33]), [.033, .055], [.03, .062], [.024, .069], [.016, .074], [0, .077]], 90); tint(q, [[-.07, '#fff'], [.08, '#fff']]); const p = q.attributes.position, c = q.attributes.color, A = new THREE.Color('#e0123c'), B = new THREE.Color('#0a6fe8'), o = new THREE.Color(); for (let i = 0; i < p.count; i++) { const t = Math.max(0, Math.min(1, .5 + (p.getX(i) + p.getY(i) * .12 + .009 * noise(p.getY(i) * 70, p.getZ(i) * 60)) * 60)); o.copy(A).lerp(B, t); const k = .8 + .5 * noise(i * .37, i * .11); c.setXYZ(i, o.r * k, o.g * k, o.b * k); } wob(q, 330, .045); add(q, T.liq);
     add(lathe([[0, -.074], [.028, -.074], [.0375, .05], [.039, .05], [.039, .054], [.0365, .055]]), T.clear, 2); add(lathe([[.0375, .055], [.036, .072], [.027, .088], [.012, .095], [.0085, .0955]]), T.clear, 3); add(lathe([[.0372, .05], [.0405, .05], [.0405, .056], [.0372, .056]]), T.m('#e9edf0', .3), 2); const s = T.m('#ffd23a', .35), S = tube([[-.004, 0, 0], [0, .09, 0], [.004, .125, 0], [.02, .143, 0]], .0052, 30, 14); add(S, s); return g; }
-  if (map === 'kirsikka') { // korkea lasi, jäät päällekkäin, kuplia, kukkia ja oksa
+  if (map === 'kirsikka' || map === 'kristalli') { // korkea lasi, jäät päällekkäin, kuplia, kukkia ja oksa
     liq([[0, -.07], [.0215, -.07], [.0232, .06], [0, .06]], [[-.07, '#f7a3b8'], [-.01, '#fbd0d6'], [.06, '#fdf1dc']]); add(bubbles(80, .0229, -.06, .058, 5, .0009), T.m('#ffffff', .1)); add(lathe([[0, -.08], [.024, -.08], [.0255, -.076], [.0272, .078], [.026, .079], [.0248, .076], [.0225, -.071], [0, -.072]]), T.glass, 2); add(mergeGeo([cube(.026, .002, .062, 0, .3, .5), cube(.02, -.006, .08, .004, .7, 1.4)]), T.ice, 3);
     const pk = T.m('#f6a8c0', .55, { side: THREE.DoubleSide }); add(mergeGeo([petal(.012, .074, .014, .0075, 0), petal(.03, .112, .004, .0085, .4), petal(.022, .094, -.006, .007, 1), petal(.037, .13, 0, .006, .8)]), pk); add(mergeGeo([[.012, .076, .014], [.03, .114, .004], [.022, .096, -.006], [.037, .132, 0]].map(q => new THREE.SphereGeometry(.0018, 8, 6).translate(...q))), T.gold); add(taper([[-.004, -.03, 0], [.006, .05, .002], [.018, .09, 0], [.04, .14, 0]], .0022), T.cin); return g; }
   if (map === 'vuono') { // vasaroitu kuparimuki
