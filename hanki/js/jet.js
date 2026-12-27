@@ -35,7 +35,7 @@ export function jetMesh() {
 }
 export class Jet extends Pilot {
   constructor(s) { super(s); this.jet = true; this.base = 1.96; this.sp = 0; }
-  park() { if (!this.o) this.o = jetMesh(); this.place([-9, -11, -13, 14, -16, 17, -20, 21], 5, 7.5); this.sp = 0; this.o.userData.gear.visible = true; }
+  park() { this.used = false; if (!this.o) this.o = jetMesh(); this.place([-9, -11, -13, 14, -16, 17, -20, 21], 5, 7.5); this.sp = 0; this.o.userData.gear.visible = true; }
   near(x, z) { return !!this.o?.parent && !this.on && !this.lost && Math.hypot(x - this.pos.x, z - this.pos.z) < 6.2; }
   // aina eteenpäin: ohjaus kallistaa, ylös ja alas nostavat ja laskevat, eteen kaasuttaa
   step(dt, x, y, up, down) {

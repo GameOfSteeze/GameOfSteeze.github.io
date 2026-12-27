@@ -9,13 +9,13 @@ import { clamp, damp, wrapPi, lerp } from './util.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI, G = 13;
 // kuljettajan paikka: kelkassa istutaan penkillä, autoissa kuljettaja on lasien takana piilossa
 export const RIDER = V(.48, .88, 1.98);
-export const riderPose = (pos, q, out) => { const p = RIDER.clone().applyQuaternion(q).add(pos); return seatPose(0, p, q, out, .016); };
+export const riderPose = (pos, q, out, back = 0) => { const p = RIDER.clone().add(V(0, back * .06, back * .5)).applyQuaternion(q).add(pos); return seatPose(0, p, q, out, .016); };
 export class Auto extends Pilot {
   constructor(s, low) { super(s); this.car = true; this.low = low; this.base = 0; this.level = 0; this.kind = -1; this.steer = 0; this.air = 0; this.spin = V(); this.turnt = 0; this.tip = 0; this.slip = 0; this.f = 0; this.ev = []; this.out = new Float32Array(FR); }
   get spec() { return AUTOS[Math.max(0, this.kind)]; }
   get top() { return AUTOS[Math.max(0, this.kind)]?.hp || 300; }
   set(k) { if (this.kind === k && this.o) return; const up = !!this.o?.parent; this.o?.removeFromParent(); this.kind = k; this.level = k + 1; this.o = autoMesh(k, this.low); this.o.rotation.order = 'YXZ'; if (up) this.scene.add(this.o); }
-  park() { if (this.kind < 0) return; this.place([5, -5, 7, -7, 9, -9, 12, -12, 15, -15, 19, -19], 2.6); this.reset(); }
+  park() { if (this.kind < 0) return; this.used = false; this.place([5, -5, 7, -7, 9, -9, 12, -12, 15, -15, 19, -19], 2.6); this.reset(); }
   // omistajan viereen: kaupan pihalle tai kutsuttaessa
   bring(x, z, yaw) { this.hp = this.top; this.backT = 0; this.scene.add(this.o); this.on = this.lost = false; for (const [a, b] of [[4, -2], [-4, -2], [4, -6], [-4, -6], [0, -7], [6, 2], [-6, 2], [0, 7], [8, -8], [-8, -8]]) { const X = x + a * Math.cos(yaw) + b * Math.sin(yaw), Z = z - a * Math.sin(yaw) + b * Math.cos(yaw); if (W.obstacles.some(o => Math.hypot(o.x - X, o.d + Z) < o.r + 2.4)) continue; this.pos.set(X, W.height(X, -Z), Z); this.yaw = yaw; this.reset(); return true; } this.pos.set(x + 4, W.height(x + 4, -z), z); this.yaw = yaw; this.reset(); return false; }
   reset() { this.v.set(0, 0, 0); this.air = this.tip = this.slip = this.f = this.turnt = 0; this.spin.set(0, 0, 0); this.ev.length = 0; this.settle(1); this.draw(0); }
@@ -44,7 +44,7 @@ export class Auto extends Pilot {
     else { p.y = y0 + v.y * h; if (p.y <= g.y) { p.y = g.y; const hit = vy - v.y, off = Math.cos(wrapPi(this.pitch - g.p)) * Math.cos(this.roll - g.r), t = this.air; this.air = 0; v.y = clamp(vy, -60, 30); const side = Math.abs(v.x * Math.cos(this.yaw) - v.z * Math.sin(this.yaw)), n = Math.round(Math.abs(this.turnt) / (2 * PI)); this.pitch = wrapPi(this.pitch); if (off < .35) { this.tip = 1.1; v.multiplyScalar(.25); this.hp -= 40; this.ev.push(['roll', hit]); } else { if (hit > 9) v.multiplyScalar(.9); this.ev.push(['land', hit, t, n, Math.sign(this.turnt), Math.round(Math.abs(this.whirl || 0) / PI) * 180, side]); } } }
   }
   // esteet: monsteriauto jyrää, muut kimpoavat
-  bump(A) { const p = this.pos, H = this.o.userData.half; for (const e of [-1, 1]) { const s = Math.sin(this.yaw), c = Math.cos(this.yaw), k = e * (H[1] - H[0] * .8), X = p.x + s * k, D = -(p.z + c * k), o = W.pushOut(X, p.y + .5, D, H[0]); if (!o) continue; const vx = this.v.x, vd = -this.v.z, n = vx * o.nx + vd * o.nd; if (A.crush && this.crush?.(o.o, this)) continue; p.x += o.x - X; p.z -= o.d - D; if (n >= 0) continue; this.v.x -= o.nx * n * 1.3; this.v.z += o.nd * n * 1.3; this.yaw = wrapPi(this.yaw + clamp(-(o.nx * c + -o.nd * -s) * e * n * -.004, -.05, .05)); if (n < -3) { this.ev.push(['hit', -n]); if (n < -9) this.hp -= (-n - 9) * 4; } } }
+  bump(A) { const p = this.pos, H = this.o.userData.half; for (const e of [-1, 1]) { const s = Math.sin(this.yaw), c = Math.cos(this.yaw), k = e * (H[1] - H[0] * .8), X = p.x + s * k, D = -(p.z + c * k), o = W.pushOut(X, p.y + .5, D, H[0]); if (!o) continue; const vx = this.v.x, vd = -this.v.z, n = vx * o.nx + vd * o.nd; if (this.crush?.(o.o, this)) continue; p.x += o.x - X; p.z -= o.d - D; if (n >= 0) continue; this.v.x -= o.nx * n * 1.3; this.v.z += o.nd * n * 1.3; this.yaw = wrapPi(this.yaw + clamp(-(o.nx * c + -o.nd * -s) * e * n * -.004, -.05, .05)); if (n < -3) { this.ev.push(['hit', -n]); if (n < -9) this.hp -= (-n - 9) * 4; } } }
   draw(dt) { const o = this.o; if (!o) return; o.position.copy(this.pos); o.rotation.set(this.pitch, this.yaw, this.roll, 'YXZ'); o.userData.spin(dt, this.f || 0, -this.steer * .5); }
   pose() { return riderPose(this.pos, this.o.quaternion, this.out); }
 }

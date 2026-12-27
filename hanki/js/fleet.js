@@ -18,28 +18,30 @@ class Craft {
 }
 // matkustaja: samat kentät kuin omalla kopterilla, mutta omistaja lentää
 class Guest {
-  constructor(fleet) { this.f = fleet; this.guest = true; this.jet = false; this.level = 1; this.p = null; this.seat = 1; this.c = null; this.on = false; this.lost = false; this.pos = V(); this.v = V(); this.out = new Float32Array(FR); this.yaw = 0; this.rpm = 0; }
+  constructor(fleet) { this.fl = fleet; this.guest = true; this.jet = false; this.level = 1; this.p = null; this.seat = 1; this.c = null; this.on = false; this.lost = false; this.pos = V(); this.v = V(); this.out = new Float32Array(FR); this.yaw = 0; this.rpm = 0; }
   get o() { return this.c?.o; } get name() { return this.p?.name || ''; }
   get alt() { return this.c?.alt || 0; }
-  get gone() { return !this.c?.vis || !this.f.m.has(this.p); }
+  // kaverin autossa: samat tiedot, joita auton kamera tarvitsee
+  get car() { return !!this.c?.car; } get kind() { return this.c.lvl - 1; } get spec() { return AUTOS[this.kind]; } get air() { return 0; } get f() { return -(this.v.x * Math.sin(this.yaw) + this.v.z * Math.cos(this.yaw)); } get pitch() { return this.c.o?.rotation.x || 0; }
+  get gone() { return !this.c?.vis || !this.fl.m.has(this.p); }
   step() { const c = this.c; this.pos.copy(c.pos); this.v.copy(c.v); this.yaw = c.yaw; this.rpm = c.rpm; }
-  pose() { return seatPose(this.seat, this.c.pos, this.c.q, this.out, .016); }
+  pose() { if (this.car) return riderPose(this.c.pos, this.c.q, this.out, this.seat); return seatPose(this.seat, this.c.pos, this.c.q, this.out, .016); }
   hide() { } fall() { return false; }
 }
 export class Fleet {
   constructor(o) { Object.defineProperties(this, Object.getOwnPropertyDescriptors(o)); this.m = new Map(); this.guest = new Guest(this); this.key = ''; this.F = new Map(); this.bots = new Map(); this.t = 0; }
-  // omat koneet muille: [taso, x, y, z, suunta, nokka, kallistus, lentääkö]
-  card() { const e = h => { if (!h.o?.parent || h.lost) return 0; const f = v => Math.round(v * 100) / 100; return h.on ? [h.level, 0, 0, 0, 0, 0, 0, 1] : [h.level, f(h.pos.x), f(h.pos.y), f(h.pos.z), f(h.yaw), f(h.pitch), f(h.roll), 0]; }; return { u: UID, k: [e(this.copter), e(this.jet), e(this.auto)], r: this.guest.on && this.guest.p?.uid ? [this.guest.p.uid, this.guest.seat] : 0 }; }
+  // omat koneet muille vasta kun omistaja on käynyt kyydissä: [taso, x, y, z, suunta, nokka, kallistus, lentääkö]
+  card() { const e = h => { if (!h.o?.parent || h.lost || !h.used && !h.on) return 0; const f = v => Math.round(v * 100) / 100; return h.on ? [h.level, 0, 0, 0, 0, 0, 0, 1] : [h.level, f(h.pos.x), f(h.pos.y), f(h.pos.z), f(h.yaw), f(h.pitch), f(h.roll), 0]; }; return { u: UID, k: [e(this.copter), e(this.jet), e(this.auto)], r: this.guest.on && this.guest.p?.uid ? [this.guest.p.uid, this.guest.seat, this.guest.car ? 1 : 0] : 0 }; }
   recv(p, m) {
-    p.uid = typeof m.u === 'string' ? m.u.slice(0, 12) : ''; p.k = [0, 1, 2].map(i => { const a = Array.isArray(m.k) && m.k[i]; return Array.isArray(a) && a.length === 8 && a.every(Number.isFinite) && Math.abs(a[1]) < 2000 && Math.abs(a[2]) < 3000 && Math.abs(a[3]) < 5000 ? [clamp(Math.round(a[0]), 1, i === 2 ? AUTOS.length : 7), ...a.slice(1)] : 0; }); p.ride = Array.isArray(m.r) && typeof m.r[0] === 'string' ? [m.r[0].slice(0, 12), clamp(m.r[1] | 0, 1, PLACES.length - 1)] : 0;
+    p.uid = typeof m.u === 'string' ? m.u.slice(0, 12) : ''; p.k = [0, 1, 2].map(i => { const a = Array.isArray(m.k) && m.k[i]; return Array.isArray(a) && a.length === 8 && a.every(Number.isFinite) && Math.abs(a[1]) < 2000 && Math.abs(a[2]) < 3000 && Math.abs(a[3]) < 5000 ? [clamp(Math.round(a[0]), 1, i === 2 ? AUTOS.length : 7), ...a.slice(1)] : 0; }); const was = p.ride?.[0]; p.ride = Array.isArray(m.r) && typeof m.r[0] === 'string' ? [m.r[0].slice(0, 12), clamp(m.r[1] | 0, 1, PLACES.length - 1), m.r[2] ? 1 : 0] : 0; if (p.ride && p.ride[0] === UID && was !== UID) this.joined?.(p);
     // samaa paikkaa ei voi varata kahdesti: pienempi tunnus jää
-    const g = this.guest; if (g.on && p.ride && p.ride[0] === g.p?.uid && p.ride[1] === g.seat && p.uid < UID) { const s = this.free(g.p); if (s) g.seat = s; }
+    const g = this.guest; if (g.on && p.ride && p.ride[0] === g.p?.uid && p.ride[1] === g.seat && !!p.ride[2] === g.car && p.uid < UID) { const s = this.free(g.p, g.c); if (s) g.seat = s; }
   }
   drop(p) { const L = this.m.get(p); if (L) for (const c of L) c.free(); this.m.delete(p); }
-  taken(uid) { return [...this.net.peers.values()].filter(q => q.ride && q.ride[0] === uid).map(q => q.ride[1]); }
-  free(p) { const t = this.taken(p.uid); for (let i = 1; i < PLACES.length; i++) if (!t.includes(i)) return i; return 0; }
-  // lähin kaverin kopteri, johon mahtuu
-  near(x, y, z) { for (const [p, [c]] of this.m) if (c.vis && p.uid && c.alt < 2.2 && Math.hypot(c.pos.x - x, c.pos.z - z) < 4.2 && Math.abs(c.pos.y - y) < 4) { const s = this.free(p); if (!s) continue; const g = this.guest; g.p = p; g.c = c; g.seat = s; g.level = c.lvl; g.lost = false; g.step(); return g; } return null; }
+  taken(uid, car) { return [...this.net.peers.values()].filter(q => q.ride && q.ride[0] === uid && !!q.ride[2] === !!car).map(q => q.ride[1]); }
+  free(p, c) { const t = this.taken(p.uid, c.car), n = c.car ? AUTOS[c.lvl - 1].room + 1 : PLACES.length; for (let i = 1; i < n; i++) if (!t.includes(i)) return i; return 0; }
+  // lähin kaverin kopteri tai auto, johon mahtuu
+  near(x, y, z) { for (const [p, L] of this.m) for (const c of [L[0], L[2]]) if (c.vis && p.uid && c.alt < 2.2 && Math.hypot(c.pos.x - x, c.pos.z - z) < 4.2 && Math.abs(c.pos.y - y) < 4) { const s = this.free(p, c); if (!s) continue; const g = this.guest; g.p = p; g.c = c; g.seat = s; g.level = c.lvl; g.lost = false; g.step(); return g; } return null; }
   spots() { const o = []; for (const L of this.m.values()) for (const k of L) if (k.vis && !k.on) o.push(k.pos); return o; }
   // muiden koneet paikoilleen; kutsutaan ruudun alussa ennen omaa istumapaikkaa
   update(dt, now, map, inn) {
@@ -52,7 +54,7 @@ export class Fleet {
   }
   // istuuko tämä hahmo jossain koneessa: palauttaa asennon, null = piilossa, undefined = ei istu
   sit(p) {
-    let c, s; if (p.r) { s = this.bots.get(p); if (!s) return undefined; const h = this.copter; if (!h.o?.parent) return null; c = { pos: h.pos, q: h.o.quaternion }; } else if (p.code > 3.5 && p.ride) { s = p.ride[1]; if (p.ride[0] === UID) { const h = this.copter; if (!h.o?.parent) return null; c = { pos: h.pos, q: h.o.quaternion }; } else { const q = [...this.m.keys()].find(q => q.uid === p.ride[0]); c = q && this.m.get(q)[0]; if (!c?.vis) return null; } } else if (Math.round(p.code) === 2 && this.m.get(p)?.[0].vis) { s = 0; c = this.m.get(p)[0]; } else if (Math.round(p.code) === 3) return null; else if (Math.round(p.code) === 12) { const q = this.m.get(p)?.[2]; if (!q?.vis || q.lvl !== 1) return null; let F = this.F.get(p); if (!F) this.F.set(p, F = new Float32Array(FR)); return riderPose(q.pos, q.q, F); } else return undefined;
+    let c, s; if (p.r) { s = this.bots.get(p); if (!s) return undefined; const h = this.copter; if (!h.o?.parent) return null; c = { pos: h.pos, q: h.o.quaternion }; } else if (p.code > 3.5 && p.ride) { s = p.ride[1]; if (p.ride[2]) { const own = p.ride[0] === UID, a = own ? this.auto : this.m.get([...this.m.keys()].find(q => q.uid === p.ride[0]))?.[2]; if (own ? !a.o?.parent || a.kind : !a?.vis || a.lvl !== 1) return null; let F = this.F.get(p); if (!F) this.F.set(p, F = new Float32Array(FR)); return riderPose(a.pos, own ? a.o.quaternion : a.q, F, s); } if (p.ride[0] === UID) { const h = this.copter; if (!h.o?.parent) return null; c = { pos: h.pos, q: h.o.quaternion }; } else { const q = [...this.m.keys()].find(q => q.uid === p.ride[0]); c = q && this.m.get(q)[0]; if (!c?.vis) return null; } } else if (Math.round(p.code) === 2 && this.m.get(p)?.[0].vis) { s = 0; c = this.m.get(p)[0]; } else if (Math.round(p.code) === 3) return null; else if (Math.round(p.code) === 12) { const q = this.m.get(p)?.[2]; if (!q?.vis || q.lvl !== 1) return null; let F = this.F.get(p); if (!F) this.F.set(p, F = new Float32Array(FR)); return riderPose(q.pos, q.q, F); } else return undefined;
     let F = this.F.get(p); if (!F) this.F.set(p, F = new Float32Array(FR)); return seatPose(s, c.pos, c.q, F, .016);
   }
   // yksinpelissä lähellä olevat kaverit hyppäävät kyytiin

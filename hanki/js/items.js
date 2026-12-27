@@ -3,13 +3,16 @@ import * as THREE from 'three';
 import { std, canvasTex } from './shared.js';
 import { mergeGeo, box, cyl } from './props.js';
 import { makeDrink } from './food.js';
+import { gagItem } from './pila.js';
 export const ITEMS = {
   olut: { fi: 'Olut', en: 'Beer', w: .22, dfi: 'Nousee vähän päähän', den: 'Goes a little to your head' }, shotti: { fi: 'Minttushotti', en: 'Mint shot', w: .4, dfi: 'Menee suoraan jalkoihin', den: 'Goes straight to your legs' }, koka: { fi: 'Kokaiini', en: 'Cocaine', dfi: 'Elämä 250 ja tuplatemput 75 s', den: 'Health 250 and bigger tricks for 75 s' },
+  raketti: { fi: 'Raketti', en: 'Rocket', fw: 1, dfi: 'Tähtää ja laukaise', den: 'Aim and launch' }, pata: { fi: 'Ilotulitepata', en: 'Firework battery', fw: 1, dfi: 'Laske maahan ja mene kauemmas', den: 'Set it down and step back' },
   pullo: { fi: 'Pullo', en: 'Bottle', thr: 36, dfi: 'Heitä jotakuta', den: 'Throw it at someone' }, lumi: { fi: 'Lumipallo', en: 'Snowball', thr: 3, dfi: 'Heitä kaveria', den: 'Throw it at a friend' },
   evas: { fi: 'Eväsburgeri', en: 'Burger to go', heal: 60, dfi: 'Parantaa 60 elämää', den: 'Heals 60' }, kaakao: { fi: 'Kuuma kaakao', en: 'Hot cocoa', heal: 35, dfi: 'Parantaa 35 elämää', den: 'Heals 35' },
   ea: { fi: 'Ensiapulaukku', en: 'First aid kit', heal: 200, dfi: 'Parantaa kerralla täyteen', den: 'Heals you to full' }, keitto: { fi: 'Mummon keitto', en: "Granny's soup", heal: 200, top: 175, dfi: 'Elämä täyteen ja 75 päälle', den: 'Full health and 75 on top' },
 };
 let M; export function itemMesh(id) {
+  if (id === 'raketti' || id === 'pata') { const g = new THREE.Group(), o = gagItem(id); o.scale.setScalar(id === 'pata' ? .5 : 1); g.add(o); return g; }
   if (id === 'olut') { // tölkki: olut kulkee mukana rinteessä
     const m = M ||= {}; m.can ||= std({ map: canvasTex(512, 256, (c, w, h) => { c.fillStyle = '#e9e4d8'; c.fillRect(0, 0, w, h); c.fillStyle = '#c80d15'; c.fillRect(0, h * .16, w, h * .5); c.fillStyle = '#fff'; c.font = '900 92px "Archivo Black", Impact, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; for (const x of [.25, .75]) c.fillText('OLUT', w * x, h * .42); c.fillStyle = '#17181a'; c.font = '600 30px "Archivo Narrow", sans-serif'; for (const x of [.25, .75]) c.fillText('5,2 %   0,5 l', w * x, h * .8); }), roughness: .3, metalness: .35 }, { key: 'canm' }); m.al ||= std({ color: '#c9cdd1', roughness: .25, metalness: .85 }, { key: 'gun' });
     const g = new THREE.Group(), a = new THREE.Mesh(new THREE.CylinderGeometry(.034, .034, .13, 28, 1, true).translate(0, .02, 0), m.can), b = new THREE.Mesh(mergeGeo([new THREE.CylinderGeometry(.027, .034, .014, 28).translate(0, .092, 0), new THREE.CylinderGeometry(.034, .026, .014, 28).translate(0, -.052, 0), box(.012, .003, .022, 0, .1, .004)]), m.al); a.castShadow = b.castShadow = true; g.add(a, b); return g;

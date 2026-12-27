@@ -6,15 +6,18 @@ import { mergeGeo, box } from './props.js';
 import { smooth, lerp, clamp } from './util.js';
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 // v = huippunopeus m/s, a = kiihtyvyys, g = pito, m = törmäyskesto, crush = kaataa puut
+// Jyräysvoima 1-8: mitä parempi auto, sitä isommista esteistä se ajaa läpi. tough = esteen koko samalla asteikolla
+export const THRU = { fi: ['aidat ja kyltit', 'pienet puut', 'isot puut', 'kivet ja tiesulut', 'lohkareet', 'mökit', 'talot', 'aivan kaiken'], en: ['fences and signs', 'small trees', 'big trees', 'rocks and roadblocks', 'boulders', 'cabins', 'houses', 'everything'] };
+export const tough = o => o.len ? 1 : o.block ? 4 : o.set === 'tower' ? 8 : o.hw ? (o.hw < 1.5 ? 2 : o.h > 28 || o.hw > 9 ? 8 : o.hw >= 5.5 ? 7 : o.h >= 5 ? 6 : 5) : o.r < .8 ? (o.h < 3 ? 1 : o.h < 7 ? 2 : 3) : o.h >= 20 ? 8 : o.r < 1.3 && o.h < 3 ? 2 : o.r < 2.4 ? 4 : o.r < 4.6 ? 5 : 6;
 export const AUTOS = [
-  { id: 'kelkka', eur: 6000, boss: 0, v: 27, a: 11, g: 5, hp: 220, fi: 'Hankikiitäjä 600', en: 'Snowdart 600', dfi: 'Moottorikelkka. Kevyt, kääntyy nopeasti ja lentää hyppyreistä pitkälle.', den: 'Snowmobile. Light, turns fast and flies far off kickers.' },
-  { id: 'farmari', eur: 12000, boss: 0, v: 24, a: 7, g: 3, hp: 320, fi: 'Mummon farmari', en: 'Grandma\'s wagon', dfi: 'Vanha, ruosteinen ja luisuu joka mutkassa. Kulkee silti.', den: 'Old, rusty and slides in every corner. Still runs.' },
-  { id: 'lava', eur: 45000, boss: 1, v: 29, a: 9, g: 4.2, hp: 480, fi: 'Tukkijätkä 4x4', en: 'Lumberjack 4x4', dfi: 'Lava-auto, joka kiipeää minkä tahansa rinteen ylös.', den: 'A pickup that climbs any slope.' },
-  { id: 'ralli', eur: 150000, boss: 2, v: 38, a: 14, g: 5.4, hp: 420, fi: 'Kuura RS', en: 'Frost RS', dfi: 'Ralliauto nastarenkailla. Paras pito ja nopeat mutkat.', den: 'Rally car on studs. Best grip and fast corners.' },
-  { id: 'maasturi', eur: 350000, boss: 3, v: 35, a: 11, g: 4.8, hp: 800, fi: 'Kenraali V8', en: 'General V8', dfi: 'Musta luksusmaasturi. Panssaroitu, kestää paljon osumia.', den: 'Black luxury off-roader. Armoured, takes a lot of hits.' },
-  { id: 'urheilu', eur: 900000, boss: 4, v: 52, a: 18, g: 4.4, hp: 450, fi: 'Salama GT', en: 'Bolt GT', dfi: 'Urheiluauto. Lumella hankala, mutta suoralla armoton.', den: 'Sports car. Tricky on snow, brutal on the straights.' },
-  { id: 'monsteri', eur: 1800000, boss: 5, v: 36, a: 13, g: 4.6, hp: 1500, crush: 1, fi: 'Jyrä', en: 'The Crusher', dfi: 'Monsteriauto. Kaataa puut ja murskaa kivet ajamalla niiden yli.', den: 'Monster truck. Flattens trees and crushes rocks.' },
-  { id: 'kulta', eur: 5000000, boss: 6, v: 64, a: 24, g: 6, hp: 1000, fi: 'Loojis Aurum', en: 'Loojis Aurum', dfi: 'Kullattu superauto. Pelin nopein ja kallein.', den: 'Gold-plated supercar. The fastest and most expensive.' },
+  { id: 'kelkka', crush: 1, room: 1, eur: 6000, boss: 0, v: 27, a: 11, g: 5, hp: 220, fi: 'Hankikiitäjä 600', en: 'Snowdart 600', dfi: 'Moottorikelkka. Kevyt, kääntyy nopeasti ja lentää hyppyreistä pitkälle.', den: 'Snowmobile. Light, turns fast and flies far off kickers.' },
+  { id: 'farmari', crush: 2, room: 4, eur: 12000, boss: 0, v: 24, a: 7, g: 3, hp: 320, fi: 'Mummon farmari', en: 'Grandma\'s wagon', dfi: 'Vanha, ruosteinen ja luisuu joka mutkassa. Kulkee silti.', den: 'Old, rusty and slides in every corner. Still runs.' },
+  { id: 'lava', crush: 3, room: 4, eur: 45000, boss: 1, v: 29, a: 9, g: 4.2, hp: 480, fi: 'Tukkijätkä 4x4', en: 'Lumberjack 4x4', dfi: 'Lava-auto, joka kiipeää minkä tahansa rinteen ylös.', den: 'A pickup that climbs any slope.' },
+  { id: 'ralli', crush: 4, room: 1, eur: 150000, boss: 2, v: 38, a: 14, g: 5.4, hp: 420, fi: 'Kuura RS', en: 'Frost RS', dfi: 'Ralliauto nastarenkailla. Paras pito ja nopeat mutkat.', den: 'Rally car on studs. Best grip and fast corners.' },
+  { id: 'maasturi', crush: 5, room: 4, eur: 350000, boss: 3, v: 35, a: 11, g: 4.8, hp: 800, fi: 'Kenraali V8', en: 'General V8', dfi: 'Musta luksusmaasturi. Panssaroitu, kestää paljon osumia.', den: 'Black luxury off-roader. Armoured, takes a lot of hits.' },
+  { id: 'urheilu', crush: 6, room: 1, eur: 900000, boss: 4, v: 52, a: 18, g: 4.4, hp: 450, fi: 'Salama GT', en: 'Bolt GT', dfi: 'Urheiluauto. Lumella hankala, mutta suoralla armoton.', den: 'Sports car. Tricky on snow, brutal on the straights.' },
+  { id: 'monsteri', crush: 7, room: 3, eur: 1800000, boss: 5, v: 36, a: 13, g: 4.6, hp: 1500, fi: 'Jyrä', en: 'The Crusher', dfi: 'Monsteriauto. Jyrää puut, kivet ja talotkin ajamalla niistä läpi.', den: 'Monster truck. Drives through trees, rocks and even houses.' },
+  { id: 'kulta', crush: 8, room: 1, eur: 5000000, boss: 6, v: 64, a: 24, g: 6, hp: 1000, fi: 'Loojis Aurum', en: 'Loojis Aurum', dfi: 'Kullattu superauto. Pelin nopein. Mikään ei pysäytä sitä.', den: 'Gold-plated supercar. The fastest one. Nothing stops it.' },
 ];
 const P = { glass: 0, trim: 1, rim: 2, head: 3, tail: 4, plate: 5, chrome: 6, tire: 7, seam: 8, red: 9, amber: 10, seat: 11, drl: 12 };
 const COL = ['#0b0f13', '#141518', '#a9afb5', '#c3cdd4', '#9c0d10', '#e8e8e2', '#8f969d', '#17181a', '#060607', '#b3121a', '#e08a1a', '#3b2a20', '#ffffff', '#5a5f64', '#d9b54a', '#000000'];

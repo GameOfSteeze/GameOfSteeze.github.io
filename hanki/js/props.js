@@ -17,7 +17,7 @@ export function mergeGeo(list) { const p = [], n = [], u = [], ix = []; for (con
 // Laatikon särmät pyöristetään: terävä reuna näyttää muovilta, pyöristetty nappaa valon
 const BOX = { on: true }; export const crisp = v => { BOX.on = !v; };
 export function soft(w, h, d, r) { const g = new THREE.BoxGeometry(w, h, d, 3, 3, 3), p = g.attributes.position, n = g.attributes.normal, H = [w / 2, h / 2, d / 2], I = H.map(v => v - r), a = [0, 0, 0]; for (let i = 0; i < p.count; i++) { let l = 0; const q = [p.getX(i), p.getY(i), p.getZ(i)]; for (let k = 0; k < 3; k++) { const e = Math.abs(q[k]) > H[k] * .9 ? 1 : 0; a[k] = e ? Math.sign(q[k]) : 0; q[k] = Math.sign(q[k]) * I[k]; l += e; } l = Math.sqrt(l); p.setXYZ(i, q[0] + a[0] / l * r, q[1] + a[1] / l * r, q[2] + a[2] / l * r); n.setXYZ(i, a[0] / l, a[1] / l, a[2] / l); } return g; }
-export const box = (w, h, d, x = 0, y = 0, z = 0, ry = 0, rx = 0) => { const m = Math.min(w, h, d), g = BOX.on && m > .035 ? soft(w, h, d, Math.min(.03, m * .14)) : new THREE.BoxGeometry(w, h, d); if (rx) g.rotateX(rx); if (ry) g.rotateY(ry); return g.translate(x, y, z); };
+export const box = (w, h, d, x = 0, y = 0, z = 0, ry = 0, rx = 0) => { const m = Math.min(w, h, d), g = BOX.on && m > .035 ? soft(w, h, d, Math.min(.05, m * .14)) : new THREE.BoxGeometry(w, h, d); if (rx) g.rotateX(rx); if (ry) g.rotateY(ry); return g.translate(x, y, z); };
 export const cyl = (a, b, h, x = 0, y = 0, z = 0, s = 16) => new THREE.CylinderGeometry(a, b, h, s).translate(x, y, z);
 
 // Kuusenoksa: havut ja lumi piirretään tekstuuriin

@@ -2,7 +2,7 @@
 import { storeOf } from './goods.js';
 import * as THREE from 'three';
 import * as W from './world.js';
-import { mapCards } from './ui.js';
+import { mapCards, markWho } from './ui.js';
 import { clamp } from './util.js';
 
 const $ = s => document.querySelector(s), PITCH = 1.06, V = new THREE.Vector3();
@@ -32,7 +32,7 @@ export class MapView {
   show(on, r) {
     this.open = on; $('#map').hidden = !on; document.body.classList.toggle('mapping', on); if (!on) return; if (r) { this.me = { x: r.x, d: r.d, yaw: r.yaw }; this.c = r.d + 60; this.x = 0; }
     $('#mapn').textContent = W.MAP.name; $('#maph').textContent = this.ui.t(this.ui.isTouch ? 'maptouch' : 'maphint'); const x = $('#mapx'); x.textContent = this.ui.t('close'); x.onclick = () => this.h.close();
-    mapCards($('#maps'), W.MAP.id, this.ui.o.lang, id => { if (id === W.MAP.id) this.h.close(); else { if (this.ui.story && !this.ui.story.open(id)) return this.ui.story.locked(id, i => { this.show(false); if (i !== W.MAP.id) this.h.load(i); }); this.show(false); this.h.load(id); } }, this.ui.story);
+    mapCards($('#maps'), W.MAP.id, this.ui.o.lang, id => { if (id === W.MAP.id) this.h.close(); else { if (this.ui.story && !this.ui.story.open(id)) return this.ui.story.locked(id, i => { this.show(false); if (i !== W.MAP.id) this.h.load(i); }); this.show(false); this.h.load(id); } }, this.ui.story); markWho($('#maps'), this.ui.net, this.ui.o);
     const fi = this.ui.o.lang === 'fi'; for (const b of this.zb) { const k = b.dataset.k; b.textContent = k === 'top' ? (fi ? 'Huipulle' : 'To the top') : k === 'all' ? (fi ? 'Koko rinne' : 'Whole slope') : k; if (k === '+') b.ariaLabel = fi ? 'Lähemmäs' : 'Closer'; if (k === '\u2212') b.ariaLabel = fi ? 'Kauemmas' : 'Further'; } this.layout(true);
   }
   layout(fit) {
