@@ -6,6 +6,11 @@ import { SNOW_F, LITE, BARE } from './terrain.js';
 import { smooth, noise } from './util.js';
 
 const TOP = .34, CK = .5, T = 64;      // paksuus metreinä, karkean ruudun askel, urakartan palan koko
+// Tuulen muotoilema puuteri: pitkänomaiset aallot ja pienet kumpareet. Sama kaava verkossa ja pinnan suunnassa.
+const LUMP = `float lh(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 4375.85); }
+float ln2(vec2 p){ vec2 i = floor(p), f = p - i; f = f * f * f * (f * (f * 6. - 15.) + 10.); return mix(mix(lh(i), lh(i + vec2(1., 0.)), f.x), mix(lh(i + vec2(0., 1.)), lh(i + 1.), f.x), f.y); }
+float lump(vec2 p){ float a = ln2(vec2(p.x * .5 + p.y * .28, p.y * .95 - p.x * .3)), b = ln2(p * 1.55 + 7.), k = ln2(p * .17 + 3.); return (.75 * (a - .5) + .32 * (b - .5) * a) * (.35 + 1.1 * k); }
+`;
 export class Powder {
   constructor(scene, q) {
     const N = this.N = q.bare ? 128 : q.low ? 160 : q.px > 1 ? 352 : 256, K = this.K = q.bare ? .25 : q.low ? .2 : .13; this.R = N * K / 2; this.scene = scene; this.tiles = new Map(); this.ci = this.cj = 1e9; this.any = false;
@@ -15,15 +20,15 @@ export class Powder {
     const S = q.bare ? BARE : q.fit ? LITE : SNOW_F, F = v => v.toFixed(4), R = this.R;
     const smp = `float df(vec2 p){ return clamp((texture2D(uDef, (p / ${F(K)} + .5) / ${N}.).r * 255. - 128.) / 127., -1., 1.); }`;
     this.mat = std({ roughness: .8, metalness: 0 }, { ...S, key: S.key + 'P', uniforms: this.u,
-      vHead: `uniform sampler2D uDef; uniform highp sampler2D uHt; uniform vec2 uPO, uPC; uniform float uPX; varying vec4 vAux; varying float vDep; ${smp}
+      vHead: LUMP + `uniform sampler2D uDef; uniform highp sampler2D uHt; uniform vec2 uPO, uPC; uniform float uPX; varying vec4 vAux; varying float vDep; ${smp}
         vec2 hc(ivec2 c){ return texelFetch(uHt, ivec2(mod(vec2(c), ${M}.)), 0).rg; }
         vec2 hs(vec2 p){ vec2 g = p / ${F(CK)}; ivec2 i = ivec2(floor(g)); vec2 f = g - floor(g); return mix(mix(hc(i), hc(i + ivec2(1, 0)), f.x), mix(hc(i + ivec2(0, 1)), hc(i + 1), f.x), f.y); }`,
       vPos: `{ vec2 p = position.xz + uPO; vec2 h = hs(p), hx = hs(p + vec2(${F(CK)}, 0.)) - hs(p - vec2(${F(CK)}, 0.)), hz = hs(p + vec2(0., ${F(CK)})) - hs(p - vec2(0., ${F(CK)})); float ed = 1. - smoothstep(${F(R * .72)}, ${F(R * .97)}, max(abs(p.x - uPC.x), abs(p.y - uPC.y)));
-        vDep = h.y * ed; float c = df(p); transformed = vec3(p.x, h.x + vDep * (1. - c) + .012 * ed, p.y); objectNormal = normalize(vec3(-(hx.x + hx.y * ed), ${F(CK * 2)}, -(hz.x + hz.y * ed))); vAux = vec4(0., 0., 0., position.x + uPX); }`,
-      fHead: `uniform sampler2D uDef; varying float vDep; ${smp}\n` + S.fHead,
+        vDep = h.y * ed; float c = df(p); transformed = vec3(p.x, h.x + vDep * (1. - c) * (1. + lump(p)) + .012 * ed, p.y); objectNormal = normalize(vec3(-(hx.x + hx.y * ed), ${F(CK * 2)}, -(hz.x + hz.y * ed))); vAux = vec4(0., 0., 0., position.x + uPX); }`,
+      fHead: LUMP + `uniform sampler2D uDef; varying float vDep; ${smp}\n` + S.fHead,
       fColor: `if (vDep < .016) discard;\n` + S.fColor + `
         { vec3 wn = normalize(vWN); vec2 p = vWP.xz; float e = ${F(K * .75)}, c = df(p); vec2 g = vec2(df(p + vec2(e, 0.)) - df(p - vec2(e, 0.)), df(p + vec2(0., e)) - df(p - vec2(0., e))) / (2. * e) * vDep;
-          float cr = texture2D(uNoise, p * 2.3).r - .5, bz = clamp(length(g) * 1.5, 0., 1.); gN = normalize(mix(gN, wn, .55 * smoothstep(.03, .2, vDep))); gN = normalize(gN + vec3(g.x, 0., g.y) * 1.15 + vec3(cr, 0., cr) * .7 * bz); gRock = 0.;
+          float cr = texture2D(uNoise, p * 2.3).r - .5, bz = clamp(length(g) * 1.5, 0., 1.); gN = normalize(mix(gN, wn, .55 * smoothstep(.03, .2, vDep))); { float l0 = lump(p); vec2 lg = vec2(lump(p + vec2(.07, 0.)) - l0, lump(p + vec2(0., .07)) - l0) / .07 * vDep * (1. - max(c, 0.)); gN = normalize(gN - vec3(lg.x, 0., lg.y)); } gN = normalize(gN + vec3(g.x, 0., g.y) * 1.15 + vec3(cr, 0., cr) * .7 * bz); gRock = 0.;
           // uran seinämä varjostaa pohjaa auringon suunnasta, pohjalla sininen hajavalo
           vec2 sd = normalize(uSun.xz + 1e-4); float tl = uSun.y / max(length(uSun.xz), .05), hh = -c * vDep, sh = 0.; for (int i = 1; i < 6; i++) { float s = float(i) * .085; sh = max(sh, (-df(p + sd * s) * vDep - hh - s * tl) * 14.); }
           float dk = clamp(sh, 0., 1.) * (1. - uNight), oc = smoothstep(.05, .9, c) * smoothstep(.05, .25, vDep); diffuseColor.rgb *= mix(vec3(1.), vec3(.5, .6, .84), dk * .8) * mix(vec3(1.), vec3(.66, .75, .93), oc * .72); diffuseColor.rgb *= 1. + .05 * clamp(-c * 4., 0., 1.); }` });

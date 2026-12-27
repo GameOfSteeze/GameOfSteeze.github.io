@@ -1,4 +1,5 @@
 // Puut, kivet, reilit, valot, hissi ja muu rinteen kalusto. Kaikki muodot luodaan koodissa.
+import { berm } from './relief.js';
 import * as THREE from 'three';
 import { Lod, lighter, weld } from './lod.js';
 import * as W from './world.js';
@@ -116,6 +117,8 @@ export function makeProps(scene, renderer, q) {
   const rockM = std({ roughness: .9 }, { key: 'rock', ph: { t: 'kivi', k: 1, c: .1, n: 1.3, s: 1.7 }, vHead: 'varying float vCav;', vPos: 'vCav = uv.x;', fHead: ROCK_FN + 'varying float vCav; vec3 gN;', fColor: `{ vec3 pc = diffuseColor.rgb; vec3 wn = normalize(vWN); float a, b, c, d; vec3 r1 = triN(uRock, vWP, wn, .06, a, b), r2 = triN(uRock, vWP, wn, .33, c, d); float nz = texture2D(uNoise, vWP.xz * .13).r; float sn = smoothstep(.5, .68, wn.y + (nz - .5) * .7 - (a - .5) * .35);
     gN = normalize(mix(wn + r1 * .8 + r2 * .35, wn + (texture2D(uNoise, vWP.xz * .5).gbr - .5) * vec3(.3, 0., .3), sn)); float e, f; vec3 r3 = triN(uRock, vWP, wn, 1.1, e, f); float cq = clamp(vCav, -1., 1.); sn = clamp(sn + max(cq, 0.) * smoothstep(.1, .5, wn.y) * .9 - max(-cq, 0.) * .35, 0., 1.); float e2, f2, nr = 1. - smoothstep(4., 16., length(vWP - cameraPosition)); vec3 r4 = nr > .01 ? triN(uRock, vWP, wn, 3.9, e2, f2) * nr : vec3(e2 = .5, 0., 0.) * 0.; if (nr <= .01) e2 = .5; gN = normalize(gN + (r3 * .3 + r4 * .3) * (1. - sn)); vec3 rock = mix(uRkA * 8.5, uRkB * 4.2, clamp(b * 1.1 + (c - .5) * .5, 0., 1.)) * (.45 + .8 * a) * (.45 + .85 * e) * .9 * (1. + (e2 - .5) * .7 * nr) * mix(1., cq > 0. ? .38 : 1.45, min(1., abs(cq) * 1.1)); float li = smoothstep(.62, .7, texture2D(uNoise, vWP.xy * .37 + vWP.z * .2).r); rock *= mix(vec3(1.), pc * 1.15, .85); phN *= 1. - sn; rock = mix(rock, vec3(.3, .3, .22), li * .12); diffuseColor.rgb = mix(rock, vec3(.88, .905, .945), sn); }`, fNormal: 'normal = normalize((viewMatrix * vec4(gN, 0.)).xyz);', fEmis: nightE + shade });
   if (C.rocks) for (let i = 0; i < 4; i++) scatter(rockGeo(i * 13 + 4, q.low), rockM, Math.round(60 * C.rocks), () => { const s = R() < .5 ? -1 : 1, near = R() < .35, d = -40 + R() * 1560, x = W.wx(s * (W.HALF + (near ? 9 : 26) + R() * (near ? 16 : 90)), d); if (s > 0 && Math.abs(x - W.LIFTX) < 8) return; const z = near ? .8 + R() * 1.6 : 1.5 + Math.pow(R(), 2) * 6.5; return { x, d, s: z, w: .8 + R() * .6, dy: -z * .15, rx: (R() - .5) * .6, rz: (R() - .5) * .6, ob: z * .85, oh: .75 }; }, !q.low);
+  // tuulen kasaama lumi kivien ympärillä: kivi istuu hangessa eikä sen päällä
+  if (C.rocks && !q.bare) { const L = []; for (const [o, all] of cull) if (o.material === rockM) for (const [x, d, s] of all) if (s > .9 && Math.abs(x - W.cx(d)) < W.hw(d) + (q.low ? 22 : 55)) L.push(berm(x, d, s * .82, 0, 0, .22 + s * .17, true, -.45)); if (L.length) mesh(mergeGeo(L), snowCap, false); }
 
   // --- Reilit, boksit ja hissit ---
   const black = steel('#1b1d20', .4, .55), galv = steel('#8b9298', .42, .6), logo = LOGO();

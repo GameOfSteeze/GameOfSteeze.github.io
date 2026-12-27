@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import * as W from './world.js';
 import { U } from './shared.js';
 import { rng, lerp } from './util.js';
-import { mound } from './forms.js';
+import { berm } from './relief.js';
 const KIND = ['mast', 'water', 'house', 'watch', 'tanks'];
 // tasaiset paikat vuorotellen molemmin puolin rataa
 export function sites(marks) {
@@ -27,7 +27,7 @@ export function buildSites(ctx, H) {
     const n = Math.round(h / .32), pts = []; for (let i = 0; i <= n * 4; i++) pts.push(new THREE.Vector2(R0 + .045 * Math.sin(i / 4 * 2 * Math.PI), i / (n * 4) * (h + 1))); B.tank.push(new THREE.LatheGeometry(pts, 44).translate(X, y0, Z)); const T = y0 + h + 1, m = Math.round(R0 * 5);
     for (let i = 0; i < m; i++) { const a = i / m * 6.2832; B.steel.push(box(.09, h + .9, .07, 0, 0, 0).translate(0, (h + 1) / 2, R0 + .06).rotateY(a).translate(X, y0, Z)); }
     for (const k of [.25, .55, .85]) B.red.push(new THREE.TorusGeometry(R0 + .07, .06, 8, 44).rotateX(Math.PI / 2).translate(X, y0 + h * k + 1, Z));
-    B.steel.push(new THREE.ConeGeometry(R0 + .14, R0 * .42, 44, 1, true).translate(X, T + R0 * .21, Z), new THREE.TorusGeometry(R0 + .12, .05, 8, 44).rotateX(Math.PI / 2).translate(X, T, Z), cyl(.32, .32, .6, X, T + R0 * .42, Z, 18), new THREE.ConeGeometry(.5, .28, 18).translate(X, T + R0 * .42 + .5, Z)); B.snow.push(new THREE.LatheGeometry([[R0 + .1, .02], [R0 + .06, .2], [R0 * .7, R0 * .13 + .24], [.42, R0 * .4 + .12]].map(p => new THREE.Vector2(...p)), 44).translate(X, T, Z), mound(R0 * 1.12, .55, X).translate(X, y0 + .9, Z));
+    B.steel.push(new THREE.ConeGeometry(R0 + .14, R0 * .42, 44, 1, true).translate(X, T + R0 * .21, Z), new THREE.TorusGeometry(R0 + .12, .05, 8, 44).rotateX(Math.PI / 2).translate(X, T, Z), cyl(.32, .32, .6, X, T + R0 * .42, Z, 18), new THREE.ConeGeometry(.5, .28, 18).translate(X, T + R0 * .42 + .5, Z)); B.snow.push(new THREE.LatheGeometry([[R0 + .1, .02], [R0 + .06, .2], [R0 * .7, R0 * .13 + .24], [.42, R0 * .4 + .12]].map(p => new THREE.Vector2(...p)), 44).translate(X, T, Z), berm(X, -Z, R0 + .05, 0, 0, .75, true));
     const at = (u, v, w) => V(X + u, v, Z + back * (R0 + w)), top = T + .9; for (const u of [-.24, .24]) bar(B.dark, at(u, y0 + .8, .22), at(u, top, .22), .025, 8); for (let q = y0 + 1.2; q < top; q += .3) bar(B.dark, at(-.24, q, .22), at(.24, q, .22), .016, 6);
     for (let q = y0 + 3.2; q < top; q += .9) B.dark.push(new THREE.TorusGeometry(.38, .014, 6, 18, Math.PI * 1.15).rotateX(Math.PI / 2 * -back).translate(X, q, Z + back * (R0 + .26))); for (const u of [-.36, 0, .36]) bar(B.dark, at(u, y0 + 3.2, .26 + Math.sqrt(.145 - u * u)), at(u, top, .26 + Math.sqrt(.145 - u * u)), .012, 6);
     for (let i = 0; i < 14; i++) { const a = i * .4488, b = a + .4488, p = (q, v) => V(X + Math.sin(q) * R0 * .96, T + .1 + v, Z + Math.cos(q) * R0 * .96); bar(B.dark, p(a, 0), p(a, .95), .02, 6); for (const v of [.5, .95]) bar(B.dark, p(a, v), p(b, v), .016, 6); }
