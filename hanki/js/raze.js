@@ -31,7 +31,7 @@ export class Raze {
   boom(o, p, v, small) {
     if (o.gone) return; const T = o.set === 'tower' ? W.TOWER : null, set = o.set ? W.obstacles.filter(k => k.set === o.set) : [o]; for (const k of set) { k.gone = true; W.dropObstacle(k); this.lost.push(k); } if (o.set) o = set.reduce((a, b) => b.h > a.h ? b : a); const w = this.w, bare = w.q.bare, G = w.props().group, m = o.hw ? 1.7 : 1.5, tall = o.h > 20, top = o.y + o.h, vol = Math.max(60, T ? 5200 : set.length * (o.hw ? 4 * o.hw * o.hl : 3 * o.r * o.r + 10) * o.h), s = clamp(Math.cbrt(vol / (bare ? 9 : w.q.low ? 16 : 30)), 1.8, bare ? 9 : 4.4);
     if (Math.hypot(o.x - W.LODGE.x, o.d - W.LODGE.d) < 2) this.lodge = true; if (W.TOWER && T) this.tower = true;
-    const bin = new Map(), A = V(), B = V(), C = V(), M = new THREE.Matrix4(), L = (x, y, z) => T ? Math.abs(x - T.x) < 8.5 && -z > T.d - 15 && -z < T.d1 + 1 && y > W.height(x, -z) + 1.4 : set.length > 1 ? y > o.y - 2.5 && set.some(k => this.inside(k, x, -z, 3.5)) : y > o.y - 2.5 && this.inside(o, x, -z, y > o.y + 7 && tall ? m + 3.4 : m); G.updateMatrixWorld();
+    const bin = new Map(), A = V(), B = V(), C = V(), M = new THREE.Matrix4(), L = (x, y, z) => T ? Math.abs(x - T.x) < 8.5 && -z > T.d - 15 && -z < T.d1 + 1 && y > W.height(x, -z) + 1.4 : set.length > 1 ? y > o.y - 2.5 && set.some(k => this.inside(k, x, -z, 3.5)) : y > o.y - 2.5 && this.inside(o, x, -z, y > o.y + 7 && tall ? m + 3.4 : m); G.updateMatrixWorld(); w.props().lod?.full();
     const RR = T ? 100 : set.length > 1 ? 34 : 6, box = new THREE.Box3(V(o.x - o.r - RR, T ? -1e4 : o.y - 3, -o.d - o.r - RR), V(o.x + o.r + RR, top + 40, -o.d + o.r + RR)), bb = new THREE.Box3();
     G.traverse(k => {
       if (!k.isMesh || !k.geometry?.attributes.position || k.isBatchedMesh) return;

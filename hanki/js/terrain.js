@@ -1,5 +1,6 @@
 // Maaston verkko tarkkuustasoineen ja lumen, latu-uran ja kallion varjostus.
 import * as THREE from 'three';
+import { Lod } from './lod.js';
 import * as W from './world.js';
 import { std, U, ROCK_FN } from './shared.js';
 import { smooth, clamp } from './util.js';
@@ -114,7 +115,7 @@ export function makeTerrain(scene, q) {
       ring.forEach((a, k) => { const o = (N + k) * 3; for (let c = 0; c < 3; c++) { pos[o + c] = pos[a * 3 + c]; nor[o + c] = nor[a * 3 + c]; } for (let c = 0; c < 4; c++) aux[(N + k) * 4 + c] = aux[a * 4 + c]; pos[o + 1] -= skirt; const b = ring[(k + 1) % per], a2 = N + k, b2 = N + (k + 1) % per; idx.push(a, a2, b, b, a2, b2); }); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('aux', new THREE.BufferAttribute(aux, 4)); g.setIndex(idx); g.computeBoundingSphere(); return g;
   }
-  const add = (g, cast) => { const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.castShadow = !!cast; m.matrixAutoUpdate = false; group.add(m); return m; };
+  const add = (g, cast) => { const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.castShadow = !!cast; m.matrixAutoUpdate = false; m.renderOrder = q.bare ? 0 : 1; group.add(m); return m; };
   const S = 32, X0 = -128, X1 = 128, D0 = -96, D1 = 1600, chunks = [];
   for (let x = X0; x < X1; x += S) for (let d = D0; d < D1; d += S) chunks.push({ x, d, cx: x + S / 2, cd: d + S / 2, core: Math.abs(x + S / 2) < 100, lod: [null, null, null], cur: -1 });
   const steps = [.5, 2, 4];
@@ -125,6 +126,7 @@ export function makeTerrain(scene, q) {
   } else for (const c of chunks) { need(c, 2); }
   const inA = (x, d) => x > X0 && x < X1 && d > D0 && d < D1, B = [-912, 912, -768, 2448], inB = (x, d) => x > B[0] + 48 && x < B[1] - 48 && d > B[2] + 48 && d < B[3] - 48;
   if (q.low) add(patchGeo(B[0], B[2], 114, 201, 16, W.height, 60, inA)); else add(patchGeo(B[0], B[2], 228, 402, 8, W.height, 60, inA)); add(patchGeo(-7680, -3840, q.bare ? 160 : 320, q.bare ? 147 : 294, q.bare ? 96 : 48, (x, d) => W.macroRaw(x, d, 5), 0, inB));
+  if (!q.bare) new Lod(group, q, true);
   const L0 = q.lod0, L1 = q.lod1; let queue = [];
   return {
     mat, group, dispose() { scene.remove(group); group.traverse(o => o.geometry?.dispose()); },
