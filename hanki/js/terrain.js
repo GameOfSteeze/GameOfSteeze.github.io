@@ -63,6 +63,9 @@ export const SNOW_F = {
   fOut: `{ float lum = dot(reflectedLight.directDiffuse, vec3(.33)); outgoingLight += vec3(1.2) * gSp * lum * 3.;
     // valo siroaa lumessa: varjon raja saa kylmän sävyn
     outgoingLight += uShade * .055 * (1. - gRock) * (1. - uNight) * (1. - smoothstep(.0, .5, lum));
+    // vastavaloon katsottaessa valo kulkee lumirakeiden läpi: varjopuoli ja harjat hehkuvat kylmänsinisinä, kuopat syvenevät
+    { vec3 vd = normalize(vWP - cameraPosition), wn = normalize(vWN); float nl = dot(gN, uSun), nd = 1. - smoothstep(12., 70., length(vWP - cameraPosition)), wr = smoothstep(-.35, .12, nl) * (1. - smoothstep(.12, .5, nl)); outgoingLight += diffuseColor.rgb * vec3(.42, .62, 1.) * wr * (.05 + .16 * pow(max(dot(vd, uSun), 0.), 3.)) * (1. - gRock) * (1. - uNight) * smoothstep(-.02, .2, uSun.y);
+      float cv = texture2D(uSnow, vWP.xz * .5).r - .5 + (texture2D(uSnow, vWP.xz * 1.9).r - .5) * .7; outgoingLight *= 1. + cv * .3 * nd * (1. - gRock) * mix(vec3(1.), vec3(1.12, 1., .86), .8); }
     // tuuli kuljettaa lunta pinnan yli
     if (uStorm > .01) { float w1 = texture2D(uNoise, vec2((vWP.x - uTime * 13.) * .016 + vWP.z * .006, vWP.z * .085)).r, w2 = texture2D(uNoise, vec2((vWP.x - uTime * 21.) * .05, vWP.z * .31 + w1)).r; outgoingLight = mix(outgoingLight, uFogCol * 1.35, smoothstep(.42, .72, w1 * .62 + w2 * .38) * .75 * uStorm); } }`,
 };
