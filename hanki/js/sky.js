@@ -5,7 +5,7 @@ const C = h => new THREE.Color(h);
 // gr: [kylläisyys, varjojen sävy, valojen sävy]
 export const TIMES = {
   aamu:  { el: 6, az: -20, sun: '#ff9f78', si: 4, amb: .8, top: '#1d3a94', mid: '#8a70c4', hor: '#ff9f98', glow: '#ffa06a', cloud: '#ffc2bc', cloudD: '#6a58a4', fog: '#c79ad0', fogS: '#ffb08a', fd: .00008, mist: [-150, 34, .006], night: 0, exp: .84, cov: .5, shade: '#6f70f0', size: 1.6, glit: 1.4, gr: [1.14, '#0a0620', '#fff7f0'] },
-  paiva: { el: 17.5, az: 12, sun: '#fff6e8', si: 5.4, amb: .8, top: '#0a3f96', mid: '#2f7fd2', hor: '#9ed4f6', glow: '#fff2cf', cloud: '#ffffff', cloudD: '#9dbfe4', fog: '#8cc0ea', fogS: '#f6f2e2', fd: .00004, mist: [-330, 60, .0003], night: 0, exp: .82, cov: .66, shade: '#6a96ee', halo: 1, size: 1.25, glit: 2.6, flare: 1, gr: [1.16, '#01060f', '#fffcf4'] },
+  paiva: { el: 17.5, az: 12, sun: '#fff6e8', si: 5.2, amb: .84, top: '#0a3f96', mid: '#2f7fd2', hor: '#9ed4f6', glow: '#fff2cf', cloud: '#ffffff', cloudD: '#9dbfe4', fog: '#8cc0ea', fogS: '#f6f2e2', fd: .00004, mist: [-330, 60, .0003], night: 0, exp: .82, cov: .66, shade: '#8fa6cc', bn: '#f1ece4', bk: .62, ed: .5, halo: 1, size: 1.25, glit: 2.6, flare: 1, gr: [1.05, '#02050b', '#fffbf2'] },
   ilta:  { el: 3.4, az: 9, sun: '#ff9a5c', si: 4.4, amb: .95, top: '#1f2470', mid: '#8a4a8c', hor: '#ff7430', glow: '#ff8a2c', cloud: '#ff7a48', cloudD: '#57306e', fog: '#96608c', fogS: '#ff7a30', fd: .0001, mist: [-380, 60, .0008], night: 0, exp: .86, cov: .4, shade: '#5c5cf0', size: 5.2, glit: 1.6, flare: .45, gr: [1.06, '#0a0420', '#fffaf4'] },
   sumu:  { el: 34, az: 24, sun: '#c4d6f2', si: .85, amb: .95, top: '#2c3e58', mid: '#4b6482', hor: '#6e89a4', glow: '#a9bccd', cloud: '#8198b2', cloudD: '#2d3d54', fog: '#566f8e', fogS: '#70879f', fd: .0062, mist: [-300, 160, .001], night: .34, storm: 1, exp: .92, cov: .33, shade: '#5676b4', gr: [1.08, '#02060e', '#f4f9ff'] },
   yo:    { el: 26, az: 150, sun: '#8fa9e0', si: .34, amb: .16, top: '#050a18', mid: '#0c1a33', hor: '#1c2f4d', glow: '#8ea6cc', cloud: '#26344f', cloudD: '#0d1526', fog: '#13213a', fogS: '#1f3150', fd: .00012, mist: [-330, 80, .0008], night: 1, exp: 1.05, cov: .62, shade: '#3b5c9c', gr: [1.12, '#060814', '#ffffff'] },
@@ -13,9 +13,9 @@ export const TIMES = {
 export class Sky {
   constructor(scene, renderer, q) {
     this.scene = scene; this.r = renderer;
-    this.u = { top: { value: C('#fff') }, mid: { value: C('#fff') }, hor: { value: C('#fff') }, glow: { value: C('#fff') }, cloud: { value: C('#fff') }, cloudD: { value: C('#fff') }, cov: { value: .5 }, sunDisc: { value: 1 }, size: { value: 1 }, halo: { value: 0 }, uSun: U.uSun, uTime: U.uTime, uNight: U.uNight, uNoise: U.uNoise, env: { value: 0 }, uStorm: U.uStorm, snow: { value: C('#fff') } };
+    this.u = { top: { value: C('#fff') }, mid: { value: C('#fff') }, hor: { value: C('#fff') }, glow: { value: C('#fff') }, cloud: { value: C('#fff') }, cloudD: { value: C('#fff') }, cov: { value: .5 }, sunDisc: { value: 1 }, size: { value: 1 }, halo: { value: 0 }, uSun: U.uSun, uTime: U.uTime, uNight: U.uNight, uNoise: U.uNoise, env: { value: 0 }, envD: { value: 0 }, uStorm: U.uStorm, snow: { value: C('#fff') } };
     this.mat = new THREE.ShaderMaterial({ uniforms: this.u, side: THREE.BackSide, depthWrite: false, depthTest: false, vertexShader: 'varying vec3 v; void main(){ v = position; vec4 p = projectionMatrix * vec4(mat3(modelViewMatrix) * position, 1.); gl_Position = p.xyww; }',
-      fragmentShader: `varying vec3 v; uniform vec3 top, mid, hor, glow, cloud, cloudD, uSun, snow; uniform float cov, uTime, uNight, uStorm, env, sunDisc, size, halo; uniform sampler2D uNoise;
+      fragmentShader: `varying vec3 v; uniform vec3 top, mid, hor, glow, cloud, cloudD, uSun, snow; uniform float cov, uTime, uNight, uStorm, env, envD, sunDisc, size, halo; uniform sampler2D uNoise;
       float cl(vec2 p){ return texture2D(uNoise, p).r * .56 + texture2D(uNoise, p * 2.13 + .31).r * .27 + texture2D(uNoise, p * 5.1 + .7).r * .12 + texture2D(uNoise, p * 13. + .1).r * .05; }
       void main(){ vec3 d = normalize(v); float h = d.y, s = max(dot(d, uSun), 0.);
         vec3 c = mix(hor, mid, smoothstep(-.02, .22, h)); c = mix(c, top, smoothstep(.12, .85, h));
@@ -39,10 +39,10 @@ export class Sky {
         if (h > .012) { vec2 p = d.xz / (h + .16) * .055 + vec2(uTime * mix(.00035, .006, uStorm), 0.); p.x *= .62; float a = cl(p), b = cl(p + uSun.xz * .012 + vec2(0., .004));
           float m = smoothstep(cov, cov + .05, a) * smoothstep(.012, .14, h), l = clamp(.55 + (a - b) * 7. + s * .25, 0., 1.);
           vec3 cc = mix(cloudD, cloud, l) + glow * pow(s, 14.) * .5 * (1. - uNight); c = mix(c, cc, m * .93); if (uStorm > .5) { float dk = cl(p * .6 + uTime * .002); c = mix(c * (.55 + .9 * dk), c, .15); } }
-        if (env > .5 && h < 0.) c = snow * 1.;
+        if (env > .5) { c = mix(c, vec3(dot(c, vec3(.25, .6, .15))) * vec3(.97, 1., 1.06), envD); if (h < 0.) c = snow; }
         gl_FragColor = vec4(c, 1.); }` });
     const m = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), this.mat); m.frustumCulled = false; m.renderOrder = -10; scene.add(m); this.mesh = m;
-    this.sun = new THREE.DirectionalLight('#fff', 3); this.sun.castShadow = !q.bare; if (q.bare) { this.hemi = new THREE.HemisphereLight('#fff', '#fff', 1); scene.add(this.hemi); } this.setShadow(q); this.sun.shadow.bias = -.0004; this.sun.shadow.normalBias = .05; scene.add(this.sun, this.sun.target);
+    this.sun = new THREE.DirectionalLight('#fff', 3); this.sun.castShadow = !q.bare; if (q.bare) { this.hemi = new THREE.HemisphereLight('#fff', '#fff', 1); scene.add(this.hemi); } this.setShadow(q); this.sun.shadow.bias = -.0004; this.sun.shadow.normalBias = .05; this.sun.shadow.radius = q.shadow >= 4096 ? 2.6 : 1.8; scene.add(this.sun, this.sun.target);
     this.pm = new THREE.PMREMGenerator(renderer); this.envS = new THREE.Scene(); const e = new THREE.Mesh(m.geometry, this.mat); e.frustumCulled = false; this.envS.add(e);
   }
   wide(on) { if (!!this.isW === on) return; this.isW = on; if (on) this.q0 ??= { shadow: this.sm, shadowR: this.sr }; this.setShadow(on ? { shadow: Math.max(2048, this.q0.shadow), shadowR: 260 } : this.q0); this.sun.shadow.normalBias = on ? .4 : this.nb ?? .05; }
@@ -53,7 +53,7 @@ export class Sky {
     const e = t.el * Math.PI / 180, a = t.az * Math.PI / 180; U.uSun.value.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
     U.uFogCol.value.set(t.fog); U.uFogSun.value.set(t.fogS); U.uFogD.value = t.fd; U.uMist.value.set(...t.mist, 0); U.uShade.value.set(t.shade);
     this.sun.shadow.bias = t.el < 10 ? -.0011 : -.0004; this.nb = t.el < 10 ? .16 : .05; if (!this.isW) this.sun.shadow.normalBias = this.nb; this.sun.color.set(t.sun); this.sun.intensity = t.si; this.r.toneMappingExposure = t.exp;
-    u.snow.value.set(t.mid).lerp(C('#fff'), .25).multiplyScalar(t.night === 1 ? 1 : .75); u.env.value = 1; u.sunDisc.value = 0;
+    u.snow.value.set(t.mid).lerp(C('#fff'), .25).multiplyScalar(t.night === 1 ? 1 : .75); if (t.bn) u.snow.value.set(t.bn).multiplyScalar(t.bk); u.envD.value = t.ed || 0; u.env.value = 1; u.sunDisc.value = 0;
     if (this.rt) this.rt.dispose(); this.rt = this.pm.fromScene(this.envS, .04); this.scene.environment = this.rt.texture; this.scene.environmentIntensity = t.amb * (t.night === 1 ? 3 : 1); u.env.value = 0; u.sunDisc.value = t.storm ? 0 : 1; if (this.hemi) ambient(this.r, this.rt.texture, this.scene.environmentIntensity, this.hemi);
   }
   update(p) { // varjoalue seuraa laskijaa tekselin tarkkuudella, ettei reuna väreile
