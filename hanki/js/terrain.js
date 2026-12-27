@@ -4,7 +4,7 @@ import * as W from './world.js';
 import { std, U, ROCK_FN } from './shared.js';
 import { smooth, clamp } from './util.js';
 
-const SNOW_F = {
+export const SNOW_F = {
   key: 'snow', vHead: 'attribute vec4 aux; varying vec4 vAux;', vPos: 'vAux = aux;',
   fHead: ROCK_FN + `uniform float uStorm, uGlit, uWood; varying vec4 vAux; vec3 gN; float gRock, gSp;
   vec3 lampLight(vec3 p, vec3 n){ vec3 s = vec3(0.); float d = -p.z, k = floor((d - 36.) / ${W.LAMP_GAP}. + .5);
@@ -66,7 +66,7 @@ const SNOW_F = {
     if (uStorm > .01) { float w1 = texture2D(uNoise, vec2((vWP.x - uTime * 13.) * .016 + vWP.z * .006, vWP.z * .085)).r, w2 = texture2D(uNoise, vec2((vWP.x - uTime * 21.) * .05, vWP.z * .31 + w1)).r; outgoingLight = mix(outgoingLight, uFogCol * 1.35, smoothstep(.42, .72, w1 * .62 + w2 * .38) * .75 * uStorm); } }`,
 };
 // Puhelin ja kannettava: sama lumi, mutta kallio lasketaan vain siellä missä sitä voi olla, yhdestä suunnasta kolmen sijaan
-const LITE = (() => {
+export const LITE = (() => {
   const S = { ...SNOW_F, key: 'snowL', matte: true }, sw = (k, a, b) => { if (!S[k].includes(a)) throw new Error('lumi: ' + a.slice(0, 40)); S[k] = S[k].replace(a, b); };
   S.fHead = S.fHead.replace(ROCK_FN, `uniform vec3 uRkA, uRkB; uniform float uFill; vec3 gB; float gD;
   vec3 triN(sampler2D t, vec3 p, vec3 n, float s, out float h, out float tone){ float l = log2(max(gD * s * 2.2, 1.)); vec4 X; vec3 r = vec3(0.);
@@ -79,7 +79,7 @@ const LITE = (() => {
   return S;
 })();
 // Kevyt tila: lumi, rinnekoneen ura ja kallio muutamalla kuvahaulla
-const BARE = {
+export const BARE = {
   key: 'snowB', vHead: SNOW_F.vHead, vPos: SNOW_F.vPos,
   fHead: SNOW_F.fHead.replace('int j = -2; j <= 2', 'int j = -1; j <= 1'),
   fColor: `{ vec3 wn = normalize(vWN); float dist = length(vWP - cameraPosition); float nz = texture2D(uNoise, vWP.xz * .011).r; vec4 a = texture2D(uNoise, vWP.xz * .19); float loose = 1. - vAux.x, near = 1. - smoothstep(40., 200., dist);

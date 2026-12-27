@@ -4,6 +4,8 @@ import { std, U } from './shared.js';
 import { clamp } from './util.js';
 const R = (a = 1) => (Math.random() - .5) * 2 * a;
 export const HOLE = 0, SOOT = 1, BLOOD = 2, FOOT = 3, DENT = 4;
+// puuterissa jälki nousee lumen pinnalle ja iso räjähdys painaa kuopan (main.js asettaa)
+export const soft = { h: null };
 export class Decals {
   constructor(n, lit) {
     this.n = n; this.i = 0; const g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute('position', q.attributes.position); const at = k => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * k), k); a.setUsage(THREE.DynamicDrawUsage); return a; }; this.a = at(4); this.b = at(4); this.c = at(3); g.setAttribute('a', this.a); g.setAttribute('b', this.b); g.setAttribute('c', this.c); g.instanceCount = 0; this.g = g;
@@ -18,7 +20,7 @@ export class Decals {
         al *= vf; if (al < .01) discard; if (vc.x < 2.5 && vc.x > .5) c *= mix(1., .3, uNight); gl_FragColor = vec4(c * al, al); }` });
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 3;
   }
-  add(p, n, size, kind, rot = Math.random() * 6.28, seed = Math.random()) { const i = this.i; this.i = (i + 1) % this.n; this.a.array.set([p.x, p.y, p.z, size], i * 4); this.b.array.set([n.x, n.y, n.z, rot], i * 4); this.c.array.set([kind, seed, U.uTime.value], i * 3); for (const x of [this.a, this.b, this.c]) x.needsUpdate = true; this.g.instanceCount = Math.min(this.n, Math.max(this.g.instanceCount, i + 1)); }
+  add(p, n, size, kind, rot = Math.random() * 6.28, seed = Math.random()) { const i = this.i, up = soft.h && n.y > .6 && kind !== 3 ? soft.h(p, size) : 0; this.i = (i + 1) % this.n; this.a.array.set([p.x, p.y + up, p.z, size], i * 4); this.b.array.set([n.x, n.y, n.z, rot], i * 4); this.c.array.set([kind, seed, U.uTime.value], i * 3); for (const x of [this.a, this.b, this.c]) x.needsUpdate = true; this.g.instanceCount = Math.min(this.n, Math.max(this.g.instanceCount, i + 1)); }
   clear() { this.i = 0; this.g.instanceCount = 0; }
 }
 // Paakut, sirpaleet ja lentävät esineet: painovoima, pomppu ja kitka
