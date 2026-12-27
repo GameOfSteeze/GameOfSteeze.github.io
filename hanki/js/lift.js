@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import * as W from './world.js';
 import { std, U } from './shared.js';
 import { RED } from './park.js';
+import { station as asema } from './linja.js';
 import { clamp, lerp, smooth } from './util.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -45,5 +46,6 @@ export function makeLift({ mesh, inst, steel, black, snowCap, upd, nightE, shade
     upd.push(() => { const S = ride.slots(half, l.L, ride.off); for (let i = 0; i < n; i++) { const up = i < half, s0 = up ? S[i] : (i % half / half * l.L + ride.off) % l.L, s1 = up ? Math.min(l.L, s0 + A) : s0, sL = up ? l.L - s1 : s1, x = X + (up ? -side : side), d = top + sL; m.position.set(x, l.rope(sL), -d); m.quaternion.identity(); m.scale.setScalar(1); m.updateMatrix(); hang.setMatrixAt(i, m.matrix); a.set(x, l.rope(sL) - .6, -d);
       if (up) { const dr = top + l.L - s0; b.set(x, Y(x, dr) + .8, -dr - .25); } else b.set(x, a.y - 1.5, -d); dir.copy(b).sub(a); const len = dir.length(); dir.divideScalar(len); m.quaternion.setFromUnitVectors(dn, dir); m.position.copy(a); m.scale.set(1, len - bow + .03, 1); m.updateMatrix(); cord.setMatrixAt(i, m.matrix); m.position.addScaledVector(dir, len - bow); m.scale.setScalar(1); m.updateMatrix(); bar.setMatrixAt(i, m.matrix); }
       for (const o of [hang, cord, bar]) o.instanceMatrix.needsUpdate = true; }); }
-  for (const d of [top - 3, bot + 3]) { const y = Y(X, d); station(X, d, y, big ? 9 : T ? 5 : 8, big ? 11 : 7, H + (T ? -.6 : 0) + (G ? 1 : 1)); W.addObstacle({ x: X, d, y, r: 1.2, h: 6 }); }
+  const pane = std({ color: '#141a20', emissive: '#ffd9a0', roughness: .06, metalness: .1, envMapIntensity: 1.5 }, { key: 'lasi' }), kumi = std({ color: '#17181a', roughness: .85 }, { key: 'kumi', fEmis: nightE + shade }), bet = std({ color: '#a7a49e', roughness: .9 }, { key: 'conc', fEmis: nightE + shade }), lauta = std({ color: '#7a5638', roughness: .85 }, { key: 'plank', fEmis: nightE + shade }); const slope = (x, d) => Math.abs(Y(x + 1.2, d) - Y(x - 1.2, d)) + Math.abs(Y(x, d + 1.2) - Y(x, d - 1.2)); upd.push(() => { pane.emissiveIntensity = lerp(.02, 1.6, U.uNight.value); });
+  for (const [i, d] of [top - 3, bot + 3].entries()) { const y = Y(X, d), S = asema(side, H + .64, i ? 1 : -1, i + 2), mt = { steel: steel('#8a9299', .5, .55), dark: black, red, rubber: kumi, snow: snowCap, conc: bet, win: pane, wood: lauta }, hx = [1, -1].map(e => e * (side + 3.4)).sort((a, b) => slope(X + a, d) - slope(X + b, d))[0], hy = Math.min(...[-1, 1].flatMap(a => [-1, 1].map(b => Y(X + hx + a, d + b)))) + .12; for (const [o, px, py] of [[S.main, X, y], [S.hut, X + hx, hy]]) for (const k in o) mesh(mergeGeo(o[k]).translate(px, py, -d), mt[k], k !== 'win'); W.addObstacle({ x: X + hx, d, y: hy, hw: 1.2, hl: 1.4, h: 2.6 }); W.addObstacle({ x: X, d, y, r: 1.2, h: 6 }); }
 }

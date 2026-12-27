@@ -4,6 +4,7 @@ import * as W from './world.js';
 import { std, U } from './shared.js';
 import { clamp, lerp } from './util.js';
 import { makeLift } from './lift.js';
+import { tower } from './linja.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
 export const RED = '#c80d15';
@@ -65,10 +66,10 @@ export function makePark({ mesh, inst, steel, black, upd, nightE, shade, q, merg
   // --- Hissit: linja kahden pisteen välillä, pylväät, vaijerit ja liikkuvat tuolit ---
   const chairG = mergeGeo([cyl(.035, .035, 1.3, 0, -.65, 0, 7), cyl(.03, .03, 1.15, -.0, -1.75, .28, 7).rotateX(.0), box(.06, .06, .34, 0, -1.25, .13), box(2.2, .05, .5, 0, -2.75, 0), box(2.2, .05, .05, 0, -2.2, .3), cyl(.022, .022, .62, -1.08, -2.5, .26, 6), cyl(.022, .022, .62, 1.08, -2.5, .26, 6), box(.05, .05, .95, -1.08, -2.42, -.1), box(.05, .05, .95, 1.08, -2.42, -.1), box(2.16, .045, .045, 0, -2.38, -.55), box(1.6, .04, .22, 0, -3.18, -.5), cyl(.018, .018, .8, -.5, -2.8, -.53, 6), cyl(.018, .018, .8, .5, -2.8, -.53, 6), box(.3, .16, .42, 0, .02, 0)]);
   const padG = mergeGeo([box(2.08, .1, .48, 0, -2.69, 0), box(2.08, .52, .08, 0, -2.4, .27, 0, .12)]), padM = std({ color: RED, roughness: .7 }, { key: 'st', fEmis: nightE + shade }), dummy = new THREE.Object3D();
-  const tw = [], arm = [], sheave = [], ropes = [], signs = [];
+  const TW = { steel: [], dark: [], red: [], rubber: [], snow: [], conc: [] }, ropes = [], signs = [];
   function lift(A, B, n, H, chairsN, speed, o = {}) { // A, B = [x, d]
     const ar = o.arm || 1, dx = B[0] - A[0], dd = B[1] - A[1], L = Math.hypot(dx, dd), ux = dx / L, uz = -dd / L, sx = -uz, sz = ux, ry = Math.atan2(-ux, -uz), T = [...Array(n + 1)].map((_, i) => { const x = A[0] + dx * i / n, d = A[1] + dd * i / n, y = W.height(x, d); return { x, d, y, s: L * i / n }; });
-    for (const t of T) { const top = t.y + H; tw.push(cyl(.27, .42, H + .8, t.x, t.y + H / 2 - .4, -t.d, 18), cyl(.62, .7, .5, t.x, t.y + .15, -t.d, 18)); arm.push(box(6.6 * ar, .3, .36, 0, 0, 0).rotateY(ry).translate(t.x, top, -t.d), box(.14, 1.1, .14, 0, .6, 0).translate(t.x, top, -t.d)); for (const e of [-1, 1]) { const ox = sx * 2.9 * ar * e, oz = sz * 2.9 * ar * e; arm.push(box(.12, .22, 3, 0, .32, 0).rotateY(ry).translate(t.x + ox, top, -t.d + oz)); for (let i = 0; i < 6; i++) sheave.push(new THREE.CylinderGeometry(.19, .19, .09, 14).rotateZ(Math.PI / 2).translate(0, .42, (i - 2.5) * .46).rotateY(ry).translate(t.x + ox, top, -t.d + oz)); } W.addObstacle({ x: t.x, d: t.d, y: t.y, r: .5, h: H }); signs.push([t.x, t.y + 3.4, -t.d]); }
+    for (const [ti, t] of T.entries()) { if (o.off && (!ti || ti === n)) continue; const P = tower(H, 2.9 * ar, t.d); for (const k in P) for (const g of P[k]) TW[k].push(g.rotateY(ry).translate(t.x, t.y, -t.d)); W.addObstacle({ x: t.x, d: t.d, y: t.y, r: .5, h: H }); signs.push([t.x, t.y + 3.4, -t.d]); }
     const rope = s => { const i = clamp(Math.floor(s / L * n), 0, n - 1), u = s / L * n - i; return lerp(T[i].y, T[i + 1].y, u) + H + .64 - Math.min(2.6, L / n * .028) * 4 * u * (1 - u); };
     for (const e of [-1, 1]) { const c = [], m = Math.ceil(L / 6); for (let i = 0; i <= m; i++) { const s = L * i / m; c.push(V(A[0] + ux * s + sx * 2.9 * ar * e, rope(s), -A[1] + uz * s + sz * 2.9 * ar * e)); } ropes.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(c), m * 2, .032, 5)); }
     const ch = (o.geo || [[chairG, black], [padG, padM]]).map(([g, m]) => inst(g, m, chairsN, !m.transparent)), off = o.off || (() => 0);
@@ -77,6 +78,6 @@ export function makePark({ mesh, inst, steel, black, upd, nightE, shade, q, merg
   }
   const C = W.MAP.look; makeLift({ mesh, inst, steel, black, snowCap, upd, nightE, shade, mergeGeo, box, cyl, line: lift, chairG, padG, padM, board, sign, logo });
   for (const [d0, s] of C.cross || []) { const d = W.MAP.D(d0), c = W.cx(d), e = s * (W.HALF + 9); lift([c - e, d - 26], [c + e, d + 26], 1, 16, 8, 2.2); lift([c + e, d + 26], [c + e + s * 86, d + 75], 1, 16, 10, 2.2); lift([c - e - s * 86, d - 75], [c - e, d - 26], 1, 16, 10, 2.2); }
-  if (tw.length) { mesh(mergeGeo(tw), steel('#7d868d', .5, .55)); mesh(mergeGeo(arm), black); mesh(mergeGeo(sheave), std({ color: RED, roughness: .5 }, { key: 'st', fEmis: nightE + shade })); mesh(mergeGeo(ropes), black, true); }
+  if (TW.steel.length) { mesh(mergeGeo(TW.steel), steel('#8a9299', .5, .55)); mesh(mergeGeo(TW.dark), black); mesh(mergeGeo(TW.red), std({ color: RED, roughness: .5 }, { key: 'st', fEmis: nightE + shade })); mesh(mergeGeo(TW.rubber), std({ color: '#17181a', roughness: .85 }, { key: 'kumi', fEmis: nightE + shade })); mesh(mergeGeo(TW.snow), snowCap, false); mesh(mergeGeo(TW.conc), std({ color: '#a7a49e', roughness: .9 }, { key: 'conc', fEmis: nightE + shade })); mesh(mergeGeo(ropes), black, true); }
   return { redP, wht, logoM, AS, panel, paint };
 }
