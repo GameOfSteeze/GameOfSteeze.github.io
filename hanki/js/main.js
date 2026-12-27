@@ -390,7 +390,9 @@ async function boot() {
   }
   function toggleMap() { if (mv.open) return closeMap(); if (barred()) return; if (inn) goOut(); state = 'menu'; ui.menu(false); document.body.classList.remove('playing'); mv.show(true, { x: r.pos.x, d: r.d, yaw: r.yaw }); }
   function closeMap() { mv.show(false); if (ui.started) { state = 'play'; ui.menu(false); } else ui.menu(true); }
-  async function switchMap(id, stay, guest) { snd.quiet();
+  // jos vaihto kaatuu virheeseen, sivu ladataan uudestaan suoraan pyydettyyn mappiin
+  async function switchMap(id, stay, guest) { try { await swap(id, stay, guest); } catch (e) { console.error(e); if (params.has('dev')) throw e; opt.map = id; save(); const u = new URL(location.href); u.searchParams.delete('map'); if (u.href === location.href) location.reload(); else location.replace(u.href); } }
+  async function swap(id, stay, guest) { snd.quiet();
     if (!guest && !story.open(id) && !params.has('dev')) { story.locked(id, i => { if (i !== W.MAP.id) switchMap(i); }); if (state === 'menu' && ui.started && document.getElementById('menu').hidden) { state = 'play'; ui.menu(false); } return; }
     wild.away(); if (inn) goOut(); leave(); busy = true; state = 'menu'; ui.next = id; ui.loading(MAPS.find(m => m.id === id).name); await wait(); await wait(); hideCraft(); wild.raze.clear(); props.dispose(); terrain.dispose(); renderer.renderLists.dispose(); W.loadMap(id); opt.map = id; card(); if (net.code) url(net.code); setTime(W.MAP.time); ui.load(.2); await wait();
     terrain = makeTerrain(scene, q); ui.load(.5); await wait(); props = makeProps(scene, renderer, q); ui.load(.75); await wait(); tracks.clear(); rn = rh = 0; r.reset(spotTop); an.reset(); while (terrain.update(0, 3, 6)) await wait(); ui.load(1); busy = false; if (!params.has('dev') || params.has('lataus')) setTimeout(prepare, 1500); wild.clear(); for (const b of bots) { b.gone = 0; crew.wear(b); b.scatter({ d: 3 }); } state = 'play'; ui.started = true; ui.menu(false); toTop(); if (stay) { state = 'menu'; ui.started = false; ui.menu(true); } tick(.016); draw(); ui.loaded(); if (!stay) ui.toast(W.MAP.name);
