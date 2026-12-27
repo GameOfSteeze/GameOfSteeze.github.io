@@ -12,7 +12,8 @@ import { REST as R, LEN, mir, boneOrg, makeBody, makeSkis } from './body.js';
 import { FR, ik, applyFrame, Animator } from './anim.js';
 import { THEMES, FOODS, menuOf, makeFood, eatFood, makeDrink } from './food.js';
 import { ITEMS } from './items.js';
-import { STYLE, decor, washroom, WC } from './rooms.js';
+import { STYLE, decor, WC } from './rooms.js';
+import { washroom } from './wc.js';
 import { gunMesh } from './guns.js';
 import { faceOn, faceSync, quality } from './people.js';
 export { faceOn, faceSync };
@@ -145,7 +146,7 @@ export class Restaurant {
     decor(MAP.id, { S, mesh, plain, dark, beam, top, red, steel, wood, T, RX, RZ, RH, AC, wall, cx, q });
     yield 0.43;
     inside(MAP.id, { S, T, wall, q, cx, RX, RZ, old, top: st0.top });
-    washroom({ S, mesh, plain, dark, steel, red, wall, beam, wood, RZ, sign, sg, AC });
+    washroom({ S, mesh, plain, dark, steel, red, wall, beam, wood, RZ, sign, sg, AC, q });
     yield 0.44;
     { const g = this.gunW = gunMesh(9); g.rotation.set(0, 0, -.06); g.position.set(-8.2, 2.42, .1); S.add(g); mesh(mergeGeo([box(.1, .05, .05, -8.26, 2.4, -.35), box(.1, .05, .05, -8.26, 2.33, .3)]), dark); }
     yield 0.45;

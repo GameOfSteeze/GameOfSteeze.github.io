@@ -332,6 +332,11 @@ const PO = {}; export function pushOut(x, y, d, rad = .25) {
     PO.nx = nu * c + nv * s; PO.nd = nu * s - nv * c; PO.x = x + PO.nx * m; PO.d = d + PO.nd * m; return PO; } }
   return null;
 }
+// Iso kulkija ja rakennukset: suunta ulos lähimmästä seinästä, tai null
+export function houseOut(x, y, d, rad) {
+  let X = x, D = d, hit = false; for (const o of obstacles) { if (!o.hw || Math.min(o.hw, o.hl) < .8 || o.h < 1.6 || Math.abs(d - o.d) > o.r + rad || Math.abs(x - o.x) > o.r + rad || y >= o.y + o.h) continue; const c = Math.cos(o.ry || 0), s = Math.sin(o.ry || 0), dx = X - o.x, dd = D - o.d, u = dx * c + dd * s, v = dx * s - dd * c, a = o.hw + rad - Math.abs(u), e = o.hl + rad - Math.abs(v); if (a <= 0 || e <= 0) continue; hit = true; const m = Math.min(a, e), nu = a < e ? Math.sign(u) || 1 : 0, nv = a < e ? 0 : Math.sign(v) || 1; X += (nu * c + nv * s) * m; D += (nu * s - nv * c) * m; }
+  return hit ? [X, D] : null;
+}
 // Reilin kylki: matalan reilin läpi ei kävellä eikä lasketa
 const RP = {}, RB = {}; export function railSide(x, y, d, rad = .2) {
   for (const r of rails) { if (d < r.d - .5 || d > r.d1 + .5 || Math.abs(x - r.x) > 26) continue; let bs = 0, bd = 9; for (let i = 1; i < r.pts.length; i++) { const a = r.pts[i - 1], b = r.pts[i], lx = b.x - a.x, lz = b.z - a.z, t = clamp(((x - a.x) * lx + (-d - a.z) * lz) / (lx * lx + lz * lz)), q = Math.hypot(a.x + lx * t - x, a.z + lz * t + d); if (q < bd) { bd = q; bs = lerp(r.s[i - 1], r.s[i], t); } }
