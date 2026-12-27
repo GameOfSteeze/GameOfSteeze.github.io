@@ -12,7 +12,7 @@ import { Blobs } from './blob.js';
 import { makeTextures, U, setBare } from './shared.js';
 import { Sky, TIMES } from './sky.js';
 import { makeTerrain } from './terrain.js';
-import { makeProps, ctx0 } from './props.js';
+import { makeProps, ctx0, loadRocks } from './props.js';
 import { makeBody, makeSkis } from './body.js';
 import { Animator, applyFrame, skisOnBack, FR } from './anim.js';
 import { makeTracks, makeSpray, makeSnowfall } from './fx.js';
@@ -92,7 +92,7 @@ async function boot() {
   renderer.shadowMap.enabled = !q.bare; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(64, 1, .12, 14000), post = new Post(renderer, q);
   await document.fonts?.load('900 40px "Archivo Black"').catch(() => 0);
-  ui.load(.1); await wait(); await Promise.all([makeTextures(q), loadLogos()]); ui.load(.25); await wait(); const sky = new Sky(scene, renderer, q); sky.set(opt.time); ui.load(.32); await wait();
+  ui.load(.1); await wait(); await Promise.all([makeTextures(q), loadLogos(), loadRocks()]); ui.load(.25); await wait(); const sky = new Sky(scene, renderer, q); sky.set(opt.time); ui.load(.32); await wait();
   let terrain = makeTerrain(scene, q); ui.load(.6); await wait(); let props = makeProps(scene, renderer, q); ui.load(.8); await wait();
   detail(q); const body = makeBody(q); scene.add(body.group); const gear = makeSkis(STYLES.ski[opt.look.ski].c); scene.add(...gear.skis, ...gear.poles); ui.load(.92); await wait();
   const hanki = new Powder(scene, q), tracks = makeTracks(scene), spray = makeSpray(scene, q.spray), snow = makeSnowfall(scene, q.snow);

@@ -11,7 +11,7 @@ export const SNOW_F = {
   vec3 lampLight(vec3 p, vec3 n){ vec3 s = vec3(0.); float d = -p.z, k = floor((d - 36.) / ${W.LAMP_GAP}. + .5);
     for (int j = -2; j <= 2; j++) { float i = k + float(j); if (i < 0. || i > 23.) continue;
       vec3 L = vec3(uLX[int(i)], 0., -(36. + i * ${W.LAMP_GAP}.)) - vec3(p.x, 0., p.z); L.y = 9.5 - (L.z) * -.24; float r2 = dot(L, L); vec3 l = L / sqrt(r2);
-      float cone = smoothstep(.12, .62, l.y); s += uLampCol * max(dot(n, l), 0.) * cone * 210. / (r2 + 30.); }
+      float cone = smoothstep(.12, .62, l.y); s += uLampCol * max(dot(n, l), 0.) * cone * 150. / (r2 + 75.); }
     return s; }`,
   fColor: `{
     vec3 wn = normalize(vWN); float dist = length(vWP - cameraPosition);
