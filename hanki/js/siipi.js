@@ -7,6 +7,8 @@ import { tube } from './tornit.js';
 import { model } from './models.js';
 import { clamp, damp, lerp, smooth, rng } from './util.js';
 import { Ice, water, prices, rod } from './pilkki.js';
+import { hall } from './hirvi.js';
+import { tatami } from './sushi.js';
 import { fish } from './kalat.js';
 import { Lane, LW, PIN0, BALL, PINH, score } from './keila.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), P2 = Math.PI / 2;
@@ -15,6 +17,8 @@ export const WING = {
   betoni: { side: 'back', x0: -9.4, x1: 9.2, z0: 6.8, z1: 14.9, gap: [-2.3, 1.2], h: 3.6 },
   neulat: { side: 'left', x0: -19.6, x1: -9.3, z0: -9.3, z1: 1.1, round: [-14.4, -4.1, 5.1], gap: [-5.9, -2.3], h: 4 },
   vuono: { side: 'left', x0: -19.4, x1: -9.3, z0: -6.5, z1: 1.3, gap: [-5.9, -2.3], h: 3.5 },
+  kirsikka: { side: 'left', x0: -20.4, x1: -9.3, z0: -8, z1: 2.4, gap: [-5.9, -2.3], h: 3.4 },
+  metsa: { side: 'left', x0: -20.9, x1: -9.3, z0: -8.4, z1: 2.6, gap: [-5.9, -2.3], h: 3 },
 };
 // onko piste salissa tai aukossa (m = väli seinään)
 export const within = (w, x, z, m) => (w.round ? Math.hypot(x - w.round[0], z - w.round[1]) < w.round[2] - m - .3 : x > w.x0 + m && x < w.x1 - m && z > w.z0 + m && z < w.z1 - m) || (w.side === 'back' ? x > w.gap[0] + m && x < w.gap[1] - m && z > 5.4 && z < w.z0 + 1.4 : z > w.gap[0] + m && z < w.gap[1] - m && x < -7.9 && x > w.x1 - 1.4);
@@ -165,6 +169,8 @@ export function* wing(id, R, h) {
   const w = WING[id]; if (!w) return; const { S, mesh, wall, logs, floor, beam, dark, sign, sg, q } = h, W = w.x1 - w.x0, D = w.z1 - w.z0, X = (w.x0 + w.x1) / 2, Z = (w.z0 + w.z1) / 2, H = w.h;
   if (id === 'neulat') { yield* igloo(R, h, w); lights(id, R, S); return; }
   if (id === 'vuono') { yield* veranda(R, h, w); lights(id, R, S); return; }
+  if (id === 'kirsikka') { yield* tatami(R, h, w); lights(id, R, S); return; }
+  if (id === 'metsa') { yield* hall(R, h, w); lights(id, R, S); return; }
   if (id === 'betoni') { mesh(box(W, .1, 11.2 - 6.5, X, -.05, (6.5 + 11.2) / 2), floor, false); mesh(box(5.1, .1, w.z1 - 11.2, 6.75, -.06, (w.z1 + 11.2) / 2), dark, false); }
   else mesh(box(W, .1, D, X, -.05, Z), floor, false);
   mesh(box(W + .6, .1, D + .3, X, H + .4, Z), beam, false); yield;
@@ -176,5 +182,5 @@ export function* wing(id, R, h) {
   if (id === 'betoni') { const t = canvasTex(1024, 256, (c, A, B) => { c.clearRect(0, 0, A, B); c.font = 'italic 900 170px "Archivo Black", Impact, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.shadowColor = '#ff2f8f'; c.shadowBlur = 40; c.lineWidth = 9; c.strokeStyle = '#ff9fd0'; for (let i = 0; i < 3; i++) c.strokeText('KEILAHALLI', A / 2, B / 2, A * .9); }), o = mesh(new THREE.PlaneGeometry(2.6, .65), std({ map: t, emissiveMap: t, emissive: '#fff', emissiveIntensity: 3, transparent: true, depthWrite: false }, { key: 'rmap2' }), false); o.position.set(m, 3.12, 6.44); o.rotation.y = Math.PI; R.bowl = new Bowl(R, h, w); }
   yield; lights(id, R, S);
 }
-function lights(id, R, S) { const L = R.wl = []; for (const [x, y, z, i, c] of ({ betoni: [[6.3, 2.9, 9.8, 13, '#ffd9b0'], [-4.4, 2.8, 10.4, 13, '#ff9fd0']], neulat: [[-14.6, 3.1, -4.4, 12, '#a8e0ff'], [-16.6, 1.5, -1.6, 7, '#ffb46a']], vuono: [[-12.6, 2.6, -2.2, 9, '#ffcf96'], [-17, 2.6, -2.4, 9, '#ffcf96']] }[id] || [])) { const p = new THREE.PointLight(c, i, 11, 1.6); p.position.set(x, y, z); S.add(p); L.push(p); }
+function lights(id, R, S) { const L = R.wl = []; for (const [x, y, z, i, c] of ({ betoni: [[6.3, 2.9, 9.8, 13, '#ffd9b0'], [-4.4, 2.8, 10.4, 13, '#ff9fd0']], neulat: [[-14.6, 3.1, -4.4, 12, '#a8e0ff'], [-16.6, 1.5, -1.6, 7, '#ffb46a']], kirsikka: [[-17.4, 2.1, -3.2, 13, '#ffd9a8'], [-12.6, 2.5, -1.2, 11, '#ffc2b0']], metsa: [[-15.1, 1.5, -2.9, 22, '#ff8a3a'], [-17.6, 2.7, -4.6, 13, '#ffc27a']], vuono: [[-12.6, 2.6, -2.2, 9, '#ffcf96'], [-17, 2.6, -2.4, 9, '#ffcf96']] }[id] || [])) { const p = new THREE.PointLight(c, i, 11, 1.6); p.position.set(x, y, z); S.add(p); L.push(p); }
 }
