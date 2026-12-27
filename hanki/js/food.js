@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { std, canvasTex } from './shared.js';
 import { mergeGeo, box, cyl } from './props.js';
 import { rng, noise } from './util.js';
+import { HOUSE } from './drinks.js';
 
 export const FOODS = [
   { id: 'burger', fi: 'Miniburgerit', en: 'Mini burgers', dfi: 'Kolme pientä burgeria ja ranskalaiset', den: 'Three sliders and fries' },
@@ -36,8 +37,10 @@ export const SNACKS = [
   { drink: 'kaakao', eur: 7, fi: 'Kuuma kaakao', en: 'Hot cocoa', dfi: 'Reppuun. Parantaa 35 elämää', den: 'For the backpack. Heals 35' },
 ];
 const FEUR = [8, 7, 7, 9, 8, 5, 8, 9, 6, 11, 8, 5];
-export const menuOf = id => [...(THEMES[id] || THEMES.kaira).L.map(k => ({ ...FOODS[k], k, eur: FEUR[k] })), ...SNACKS, ...DRINKS];
-let G2; export function makeDrink(id) { const M = G2 ||= { glass: std({ color: '#dfeaf0', roughness: .05, transparent: true, opacity: .32 }, { key: 'pl0' }), beer: std({ color: '#d98a12', roughness: .2 }, { key: 'pl0' }), foam: std({ color: '#f6f1e4', roughness: .9 }, { key: 'pl0' }), mint: std({ color: '#1e9a5a', roughness: .15, emissive: '#0c4a28' }, { key: 'pl0' }), angel: std({ color: '#e9e4f6', roughness: .1, emissive: '#8a86b8', emissiveIntensity: .7 }, { key: 'pl0' }) }, g = new THREE.Group(), add = (x, m) => g.add(new THREE.Mesh(x, m)); if (id === 'olut') { add(cyl(.041, .035, .17, 0, .03, 0, 20), M.glass); add(cyl(.037, .032, .13, 0, .015, 0, 20), M.beer); add(cyl(.039, .037, .025, 0, .092, 0, 20), M.foam); } else { add(cyl(.026, .02, .075, 0, .02, 0, 16), M.glass); add(cyl(.022, .018, .055, 0, .013, 0, 16), id === 'angel' ? M.angel : M.mint); } return g; }
+export const menuOf = id => [...(THEMES[id] || THEMES.kaira).L.map(k => ({ ...FOODS[k], k, eur: FEUR[k] })), ...SNACKS, { drink: 'talo_' + (HOUSE[id] ? id : 'kaira'), ...(HOUSE[id] || HOUSE.kaira) }, ...DRINKS.map(d => d.drink === 'angel' ? { ...d, eur: BOSSEUR[id] || d.eur, look: 'angel_' + id } : d)];
+// pomon juoma maksaa sitä enemmän, mitä pidemmälle tarina on edennyt
+export const BOSSEUR = { kaira: 50, neulat: 200, betoni: 350, kirsikka: 600, vuono: 1000, metsa: 2000 };
+export { makeDrink } from './drinks.js';
 let M; const mats = () => M ||= (() => { const m = (c, r = .7, o = {}) => std({ color: c, roughness: r, ...o }, { key: 'food', fColor: 'diffuseColor.rgb *= .78 + .44 * texture2D(uNoise, (vWP.xy + vWP.zz) * 9.).r;' }); return {
   bun: m('#b8651f', .45), patty: m('#3a1d10', .8), cheese: m('#f0a21a', .4), leaf: m('#4f8a24', .6), tomato: m('#b8200f', .35), fry: m('#dfa030', .55), saus: m('#a33a1c', .32), cut: m('#d98a66', .5), ketch: m('#a80c05', .22), must: m('#d9a008', .3), relish: m('#5f8f2a', .4), chick: m('#b06a20', .75), dip: m('#e9e0c4', .3), seed: m('#ead9ae', .6), paper: m('#e8e2d4', .9, { side: THREE.DoubleSide }), wick: m('#9a6a35', .8), board: m('#7a5230', .6), tray: m('#1d1f22', .5), red: m('#c80d15', .5), white: m('#ecebe6', .5), drink: m('#2c120a', .15) }; })();
 const lump = (r, s, k = .25) => { const g = new THREE.IcosahedronGeometry(r, 3), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), f = 1 + k * noise(x / r * 1.6 + s, y / r * 1.6 + z / r * 1.3 - s) + k * .5 * noise(x / r * 5 + s, z / r * 5 + y / r * 4); p.setXYZ(i, x * f * 1.25, y * f * .8, z * f); } g.computeVertexNormals(); return g; };

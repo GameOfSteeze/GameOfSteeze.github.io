@@ -254,7 +254,7 @@ export class Restaurant {
   dispose() { if (!this.scene) return; this.scene.traverse(o => { if (o.isMesh) { o.geometry.dispose(); for (const m of [].concat(o.material)) { m.map?.dispose?.(); m.dispose(); } } o.dispose?.(); }); this.view.dispose(); this.scene.environment?.dispose(); this.raid.dispose(); this.grids = null; this.scene = null; this.sol = null; this.strays = null; this.dealer = null; this.trays.clear(); }
   // pakeneva vieras: kohti ovea, pöydät kierretään
   flee(g, dt) { if (!this.stand(g)) return; g.run = 1; if (this.go(g, 2.5, RZ - .6, 3.4, dt) < .4) { g.away = true; g.b.group.visible = false; } }
-  sip(it) { this.glass = { o: makeDrink(it.drink), it }; this.scene.add(this.glass.o); this.me.bite = 1.1; this.sfx('step'); }
+  sip(it) { this.glass = { o: makeDrink(it.look || it.drink), it }; this.scene.add(this.glass.o); this.me.bite = 1.1; this.sfx('step'); }
   take(n, w, s) { s.by = n; n.seat = s; w.x = s.x; w.z = s.z; w.yaw = s.yaw; w.v = 0; w.sitT = 1; }
   put(f, s) { f.position.set(s.tx, TABH, s.tz); f.rotation.y = s.yaw; }
   // Maisema ikkunaan: kuvataan oikea rinne kerran sisään tultaessa
