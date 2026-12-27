@@ -1,4 +1,5 @@
 // Puut, kivet, reilit, valot, hissi ja muu rinteen kalusto. Kaikki muodot luodaan koodissa.
+import { SPOTS } from './terrain.js';
 import { goodsOutside } from './tavarat.js';
 import { Placed } from './models.js';
 import { berm } from './relief.js';
@@ -73,7 +74,7 @@ const LAMP = `vec3 lp = vec3(0.); { float d = -vWP.z, i = clamp(floor((d - 36.) 
 
 export const ctx0 = { all: false };   // kartta näyttää koko rinteen kerralla
 export function makeProps(scene, renderer, q) {
-  U.uLX.value.fill(1e4); W.lamps.forEach((l, i) => { U.uLX.value[i] = l.x - l.side * 2.5; }); const MK = marks(), ST = sites(MK), busy = (x, d, m = 0) => (Math.abs(x - W.SHOP.x) < 6 + m && Math.abs(d - W.SHOP.d) < 6 + m) || (Math.abs(x - W.STORE.x) < 15 + m && Math.abs(d - W.STORE.d) < 12 + m) || MK.some(k => Math.abs(x - k.x) < k.w + m && d > k.d - k.a - m && d < k.d + k.b + m) || ST.some(k => Math.abs(x - k.x) < 8 + m && Math.abs(d - k.d) < 8 + m);
+  U.uLX.value.fill(1e4); W.lamps.forEach((l, i) => { U.uLX.value[i] = l.x - l.side * 2.5; }); const MK = SPOTS.MK, ST = SPOTS.ST, busy = (x, d, m = 0) => W.offNear(x, d, Math.min(m, 3)) || (Math.abs(x - W.SHOP.x) < 6 + m && Math.abs(d - W.SHOP.d) < 6 + m) || (Math.abs(x - W.STORE.x) < 15 + m && Math.abs(d - W.STORE.d) < 12 + m) || MK.some(k => Math.abs(x - k.x) < k.w + m && d > k.d - k.a - m && d < k.d + k.b + m) || ST.some(k => Math.abs(x - k.x) < 8 + m && Math.abs(d - k.d) < 8 + m);
   crisp(q.low && !q.soft); const C = W.MAP.look, group = new THREE.Group(); scene.add(group); const upd = []; U.uFill.value = C.city ? .055 : C.stadium ? .2 : 0; U.uRkA.value.set(C.rock[0]); U.uRkB.value.set(C.rock[1]); const R = rng(2024), dummy = new THREE.Object3D();
   const nightE = `if (uNight > .01) { ${LAMP} totalEmissiveRadiance += diffuseColor.rgb * lp * uNight * .55; }`, shade = 'totalEmissiveRadiance += diffuseColor.rgb * uShade * .07 * (1. - uNight);';
   const steel = (c, r = .5, m = .4) => std({ color: c, roughness: r, metalness: m }, { key: 'st', fEmis: nightE + shade });

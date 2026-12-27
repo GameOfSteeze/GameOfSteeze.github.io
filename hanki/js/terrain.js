@@ -1,10 +1,13 @@
 // Maaston verkko tarkkuustasoineen ja lumen, latu-uran ja kallion varjostus.
+import { marks } from './landmarks.js';
+import { sites } from './sites.js';
 import * as THREE from 'three';
 import { Lod } from './lod.js';
 import * as W from './world.js';
 import { std, U, ROCK_FN } from './shared.js';
 import { smooth, clamp } from './util.js';
 
+export const SPOTS = {};
 export const SNOW_F = {
   key: 'snow', vHead: 'attribute vec4 aux; varying vec4 vAux;', vPos: 'vAux = aux;',
   fHead: ROCK_FN + `uniform float uStorm, uGlit, uWood; varying vec4 vAux; vec3 gN; float gRock, gSp;
@@ -98,6 +101,8 @@ export const BARE = {
   fNormal: SNOW_F.fNormal, fEmis: SNOW_F.fEmis, fOut: 'outgoingLight += uShade * .055 * (1. - gRock) * (1. - uNight) * (1. - smoothstep(.0, .5, dot(reflectedLight.directDiffuse, vec3(.33))));',
 };
 export function makeTerrain(scene, q) {
+  // paikat, joissa seisoo jotain, lasketaan ennen vapaalaskun muotoja, jotta ne pysyvät erillään
+  const MK = marks(), ST = sites(MK); SPOTS.MK = MK; SPOTS.ST = ST; W.offroad([...MK, ...ST.map(b => ({ x: b.x, d: b.d, w: 9, a: 12, b: 12 }))]);
   const mat = std({ roughness: .8, metalness: 0 }, q.bare ? BARE : q.fit ? LITE : SNOW_F); const group = new THREE.Group(); scene.add(group);
   const v = { x: 0, y: 0, z: 0 };
   // yleinen ruudukko: [x0,x1] × [d0,d1], askel s, helma reunoille
