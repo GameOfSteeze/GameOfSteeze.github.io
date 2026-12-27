@@ -22,6 +22,8 @@ export class Animator {
   }
   // Jousi: osa kehosta tulee perässä ja heilahtaa hieman yli, jolloin liike näyttää rennolta eikä jäykältä
   spr(n, v, w, z, dt) { const s = this.s, q = this.vs ||= {}; let u = q[n] || 0; const N = Math.max(1, Math.ceil(dt * 90)), h = dt / N; for (let i = 0; i < N; i++) { u += ((v - s[n]) * w * w - 2 * z * w * u) * h; s[n] += u * h; } q[n] = u; }
+  // Kuinka paljon suksea on nostettava, ettei mikään kohta siitä painu reilin sisään
+  clear(r, c, q, f) { const R = r.rail, p = W.railAt(R, clamp(r.railS, 0, R.len), {}), l = Math.hypot(p.tx, p.tz) || 1, tx = p.tx / l, tz = p.tz / l, a = V(), g = {}; let up = 0; for (let k = -8; k <= 8; k++) { const z = k * .1, zz = Math.max(Math.abs(z) - .14, 0), y = zz * zz * (this.j.flex[z < 0 ? f : f + 1] || 0) + Math.pow(Math.max(0, Math.abs(z) / .89 - .72) / .28, 2) * .125; for (const e of [-.06, .06]) { a.set(e, y, z).applyQuaternion(q).add(c); const dx = a.x - p.x, dz = a.z - p.z, s = r.railS + (dx * tx + dz * tz) * l; if (s < -.05 || s > R.len + .05) continue; W.railAt(R, clamp(s, 0, R.len), g); if (Math.abs((a.x - g.x) * tz - (a.z - g.z) * tx) > R.half + .03) continue; up = Math.max(up, g.y + .008 - a.y); } } return Math.min(up, .4); }
   pose(r, dt, inp) {
     if (r.mode === 'crash') { if (!this.rag) this.startRag(r); this.ragStep(dt); return this.pack(); }
     this.rag = null; this.t += dt; const s = this.s, air = r.mode === 'air', rail = r.mode === 'rail', gr = r.mode === 'ground', k = (n, v, sp) => { s[n] = damp(s[n], v, sp, dt); };
@@ -63,13 +65,14 @@ export class Animator {
       let yaw = brYaw + (gr && sp < 6 && inp && inp.y < -.3 && r.brake < .3 ? 0 : 0), roll = -s.lean * 1.05 + (gr ? r.brake * r.brakeSide * -.0 : 0), pit = 0;
       if (s.air > .01) f.y += rise; if (air) { f.y += gm * (isG ? G.up : G.up2); f.z += gm * (isG ? G.dz : G.dz2); f.x += gm * gs * (isG ? G.dx : G.dx2); if (am > .01) { const w = gm * am * (isG ? 1 : .7) * (G.z > .5 ? .15 : 1); f.y += .17 * w; f.x += gs * .17 * w; f.z -= .05 * w; } yaw += (gs * (isG ? G.yaw : G.yaw2)) * gm + sd * -.03; f.z += sd * .06 * this.foot * (1 - gm); pit = (isG ? G.pitch : G.pitch2) * gm + Math.sin(this.t * 5 + i) * .03 * (1 - landing); roll += -gm * gs * ((isG ? G.tilt : G.tilt2) - .3 * am) + sd * .05; }
       // saksiasento poikittain reilillä: etummaisen suksen kärki nousee, takimmaisen laskee
-      if (rail && side > .05) { const ld = sd * s.side > 0; pit += (ld ? .2 : -.17) * side; yaw += (ld ? -.05 : .07) * s.side; f.z += (ld ? -.035 : .045) * side; }
+      if (rail && side > .05) { const ld = sd * s.side > 0; pit += (ld ? .2 : -.17) * side * (r.rail?.kind === 'box' ? .25 : .7); yaw += (ld ? -.05 : .07) * s.side; f.z += (ld ? -.035 : .045) * side; }
       let lift = 0; if (sk > .01) { const w = sway * sd, kick = Math.max(0, -w), side0 = smooth(-1, .4, -w); yaw += -sd * (.3 + .06 * kick) * sk; f.x += sd * (.06 + .2 * kick) * sk; f.z += (.2 * kick - .06 * side0) * sk; lift = kick * kick * .13 * sk; roll += sd * -.16 * kick * sk; pit += -.12 * kick * sk; }
       const sq = aa(Y, yaw).multiply(aa(Z, roll)).multiply(aa(X, pit)); j.sq[i].copy(bq).multiply(sq); const sw = toW(f.clone());
       if (gr) { // suksi lepää lumella koko pituudeltaan: korkeus ja kallistus luetaan kärjen, keskikohdan ja kannan alta
         const fw = V(0, 0, -.62).applyQuaternion(j.sq[i]), hf = W.surf(sw.x + fw.x, -(sw.z + fw.z), sw.y), hb = W.surf(sw.x - fw.x, -(sw.z - fw.z), sw.y), hm = Math.max(W.surf(sw.x, -sw.z, sw.y), (hf + hb) / 2);
         const y0 = this['fy' + i], y1 = hm - r.pos.y, y = y0 === undefined || Math.abs(y0 - y1) > .5 ? y1 : damp(y0, y1, 22, dt); this['fy' + i] = y; sw.y = r.pos.y + clamp(Math.max(y, y1 - .02), -.35, .35) + .004 + Math.abs(Math.sin(roll)) * .035 + lift;
         const dp = clamp(Math.atan2(hf - hb, 1.24) - Math.asin(clamp(fw.y / .62, -1, 1)), -.3, .3), pk = this['fp' + i] = damp(this['fp' + i] || 0, dp, 14, dt); j.sq[i].multiply(aa(X, pk)); }
+      if (rail && r.rail) { const h = this.clear(r, sw, j.sq[i], i ? 2 : 0); this['ry' + i] = Math.max(h, damp(this['ry' + i] || 0, h, 14, dt)); sw.y += this['ry' + i]; } else this['ry' + i] = 0;
       if (ab > .01) { j.sq[i].multiply(aa(X, bp * (1 + .06 * sd * s.bs))); if (gr) sw.y += bLift; }
       j.sp[i].copy(sw); j.an[i].copy(sw).add(V(0, .115, .012).applyQuaternion(j.sq[i]));
     }
@@ -110,7 +113,7 @@ export class Animator {
       j.pq2[i].setFromUnitVectors(V(0, -1, 0), wd);
     }
     // Suksen taipuminen: kuorma, kaarre ja isku
-    const press = gr ? clamp(Math.abs(s.lean) * .1 + Math.max(0, r.comp) * .3 + r.load * .06, 0, .32) : -.045; k('flexF', press, 20); k('flexB', gr ? press + r.load * .12 : press, 20); const fF = s.flexF + nose * bF - tail * .07, fB = s.flexB + tail * bF - nose * .07; j.flex[0] = j.flex[2] = clamp(fF, -.2, .62); j.flex[1] = j.flex[3] = clamp(fB, -.2, .62);
+    const press = gr ? clamp(Math.abs(s.lean) * .1 + Math.max(0, r.comp) * .3 + r.load * .06, 0, .32) : rail ? .012 : -.045; k('flexF', press, 20); k('flexB', gr ? press + r.load * .12 : press, 20); const fF = s.flexF + nose * bF - tail * .07, fB = s.flexB + tail * bF - nose * .07; j.flex[0] = j.flex[2] = clamp(fF, -.2, .62); j.flex[1] = j.flex[3] = clamp(fB, -.2, .62);
     return this.pack();
   }
   pack() { const j = this.j, o = this.out; let i = 0; const v = a => { o[i++] = a.x; o[i++] = a.y; o[i++] = a.z; }, q = a => { v(a); o[i++] = a.w; }; v(j.pelvis); q(j.pq); v(j.neck); q(j.cq); v(j.head); q(j.hq); for (const n of ['el', 'wr', 'hd', 'kn', 'an']) j[n].forEach(v); for (let k = 0; k < 2; k++) { v(j.sp[k]); q(j.sq[k]); } for (let k = 0; k < 2; k++) { v(j.pp[k]); q(j.pq2[k]); } for (const f of j.flex) o[i++] = f; return o; }
