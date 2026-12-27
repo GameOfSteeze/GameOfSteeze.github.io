@@ -39,7 +39,7 @@ const ROCKY = {
   fNormal: ICE.fNormal, fRough: 'roughnessFactor = mix(.62, .14, gQ);', fEmis: 'totalEmissiveRadiance += diffuseColor.rgb * vLit.rgb * mix(.8, 1.1, gQ);',
 };
 // kide: sisällä maitomaisia huntuja ja lohkopintoja, jotka näkyvät taittuneina; särmät kirkkaat
-const GEM = {
+export const GEM = {
   vHead: 'varying vec3 vCo; varying vec2 vS;', vPos: `vS = uv; vCo = vec3(1.);
     #ifdef USE_INSTANCING_COLOR
       vCo = instanceColor.rgb;
