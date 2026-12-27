@@ -17,6 +17,7 @@ import { makeBody, makeSkis } from './body.js';
 import { Animator, applyFrame, skisOnBack, FR } from './anim.js';
 import { makeTracks, makeSpray, makeSnowfall } from './fx.js';
 import { Powder } from './hanki.js';
+import { Cheat } from './cheat.js';
 import { soft } from './impact.js';
 import { Post } from './post.js';
 import { Line, readAir, readButter, RailRun } from './tricks.js';
@@ -235,7 +236,7 @@ async function boot() {
   const wild = new Wild({ scene, cam, renderer, crew, rest, net, ui, snd, store, opt, q, r, touch, inn: () => inn, lift: () => !!lf, safe: () => safe > 0, bots: () => bots, shake: v => { shake = Math.max(shake, v); }, recoil: (k, s) => { kv += k * 30; shake = Math.max(shake, s); if (s > .1) rumble(Math.min(1, s), 60 + 160 * s); }, rumble: (k, ms) => rumble(k, ms), launch: (n, k) => { if (inn) return; if (wk) { wk.vy = 4 + 6 * k; wk.air = 1; wk.px = n.x * 6 * k; wk.pz = n.z * 6 * k; } else if (!lf && !flying) r.blast(n, k); }, props: () => props, goal: a => goal(a), story, score: (v, n) => { const p = line.add(n, v, n + Math.random()); ui.trick(n, p, ''); net.scored(n, p); }, reset: () => toTop(), liftV: () => lf?.v || 0 }); rest.wild = wild; wild.hull = n => hull(n); wild.gigs = new Gigs({ store, opt, ui, snd, rest, wild, rate: () => rate(), bots: () => bots, wear: b => crew.wear(b) }); wild.getUp = () => getUp(); wild.loop = () => { const x = clamp(r.pos.x - W.cx(r.d), -8, 8), v = clamp(r.speed, 9, 17); rail.drop(); cut(() => { r.reset({ x: W.clampX(W.cx(8) + x, 8, 3), d: 8, yaw: W.yawAt(8), v }); r.events.length = 0; an.reset(); tracks.cut(); }); safe = 1.4; }; wild.pilot = pilot; wild.walker = () => wk && !wk.tw ? wk : null; wild.hud();
   wild.openBag = toggleBag;
   r.smash = o => wild.raze.smash(o, new THREE.Vector3(r.com.x, r.com.y, r.com.z), new THREE.Vector3(r.vel.x, r.vel.y, r.vel.z));
-  ui.fight = () => !!wild.silbon; const vortex = new Portal(scene); ui.money = () => rest.fun.cash; rest.fun.hud();
+  ui.fight = () => !!wild.silbon; const vortex = new Portal(scene); ui.money = () => rest.fun.cash; ui.cheat = wild.cheat = new Cheat({ store, opt, cash: () => rest.fun.cash, pay: n => { if (n) { rest.fun.pay(n); snd.bank(); } }, toast: s => ui.toast(s), changed: () => { story.key = ''; story.sync?.(); }, arm: () => { const all = GUNS.map((g, i) => g ? i : 0).filter(Boolean); store.set('ostot', [...new Set([...store.get('ostot', []), ...all])]); for (const i of all) { if (!wild.own.has(i) && wild.bag.includes(null)) wild.put('g' + i); while (wild.lv(i) < AMMO) wild.raiseAmmo(i); } while (wild.vest < VEST.length) wild.raiseVest(); snd.clank('draw', .5); } }); rest.fun.hud();
   // äänimaisema paikan mukaan: tuli, puheensorina, meri, metsä, kaupunki, hissi
   let grabWas = null, stepWas = []; function ambience(dt) {
     if (!snd.c) return; const C = W.MAP.look, on = state === 'play' ? 1 : state === 'menu' ? .35 : .5, near = (x, y, z, k) => 1 / (1 + (Math.hypot(cam.position.x - x, cam.position.y - y, cam.position.z - z) / k) ** 2), e = {}; if (snd.inside !== !!inn) snd.room(!!inn);

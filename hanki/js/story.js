@@ -17,7 +17,7 @@ export class Story {
   // {n} ja {p} = pomon nimi: taistelussa oleva, muuten tämän mapin oma
   t(k, L) { let s = TX[this.opt.lang][k]; if (typeof s === 'string' && s.includes('{')) { const b = INFO[(L || this.wild?.silbon?.L || levelOf(this.W.MAP.id) || 1) - 1][this.opt.lang]; s = s.replace('{d}', (BOOZE[this.W.MAP.id] || BOOZE.kaira)[this.opt.lang === 'fi' ? 0 : 1].toLowerCase()).replace('{n}', b.n).replace('{p}', b.p); } return this.ui.pad ? s : keyText(s); }
   get beaten() { return Math.min(LAST, this.store.get('sil', 0)); }
-  open(id) { return levelOf(id) <= this.beaten + 1; }
+  open(id) { return !!this.wild?.cheat?.maps || levelOf(id) <= this.beaten + 1; }
   lockText(id) { return this.t('lock') + stage(levelOf(id) - 2).name; }
   // lukitun mapin ohje: mitä tehdään ensin, missä järjestyksessä ja mitä on jo tehty
   locked(id, go) {

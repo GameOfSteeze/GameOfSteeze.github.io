@@ -235,3 +235,5 @@ body.ajaa #line{bottom:104px!important}
 /* Kaverit mappikorteissa */
 .mc .who{position:absolute;left:8px;right:8px;top:8px;display:flex;flex-wrap:wrap;gap:5px;pointer-events:none}.mc .who span{display:flex;align-items:center;gap:6px;max-width:100%;background:#141416ec;color:#fff;font:600 15px/1 "Archivo Narrow","Arial Narrow",sans-serif;padding:5px 8px 5px 6px}.mc .who span::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;background:var(--c);border:2px solid #fff}.mc.lock .who{right:36px}
 @media(max-height:560px){.mc .who{position:static;padding:4px 8px}}
+
+.cheat{margin-top:18px}.cheat h2{margin:0 0 4px}.cheat .codef{margin-top:8px;padding-top:14px}.cheat .codef .fld{min-width:0}.cheat input{font:600 20px/1 "Archivo Narrow","Arial Narrow",sans-serif;width:100%;height:50px;padding:0 14px;background:var(--lumi);color:#141416;border:0;border-radius:0;-webkit-user-select:text;user-select:text}.cheat .codef .alt{padding:0 16px;font-size:18px}.cheat .set .alt{flex:1;height:48px;font-size:18px}.cheat>.alt{height:44px;font-size:16px;margin-top:16px}
