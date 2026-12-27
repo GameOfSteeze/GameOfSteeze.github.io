@@ -1,4 +1,5 @@
 // Rinneravintola: oma sisätila, jossa kävellään, tilataan tiskiltä ja syödään pöydässä. Muut asiakkaat elävät omaa elämäänsä.
+import { inside } from './tavarat.js';
 import { gaitOf, gaitAt } from './gait.js';
 import * as THREE from 'three';
 import { DANCES, Dancer, loadDances } from './dance.js';
@@ -99,7 +100,7 @@ export class Restaurant {
     yield 0.19;
     const lt = LOGO().a, LA = lt.image.width / lt.image.height, lm = std({ map: lt, transparent: true, alphaTest: .3, roughness: .5 }, { key: 'rmap' }); { const o = mesh(new THREE.PlaneGeometry(1.7, 1.7 / LA), lm, false); o.position.set(cx - .375, .45, -2.4); o.rotation.y = -Math.PI / 2; }
     yield 0.2;
-    mesh(mergeGeo([box(.8, .92, 4.8, 8.55, .46, -3), new THREE.CylinderGeometry(.36, .7, .55, 4, 1).toNonIndexed().rotateY(Math.PI / 4).scale(.86, 1, 3.1).translate(8.52, 2.5, -3.2), box(.86, .1, 3.08, 8.52, 2.18, -3.2), box(.42, 1.6, .5, 8.72, 3.5, -3.2)]), steel); mesh(mergeGeo([box(.62, .03, 1.1, 8.52, .94, -3.4), box(.3, .42, .3, 8.5, 1.12, -1.4), box(.3, .42, .3, 8.5, 1.12, -1), box(.26, .3, .34, cx + .05, 1.21, -.3), box(.03, .22, .3, cx - .1, 1.42, -.3, 0)]), dark); mesh(mergeGeo([cyl(.035, .035, .4, cx + .1, 1.25, -4.6, 12), ...[-.16, 0, .16].map(o => box(.05, .16, .03, cx + .02, 1.5, -4.6 + o)), box(.08, .07, .5, cx + .1, 1.43, -4.6)]), steel); { const g = []; for (let i = 0; i < 7; i++) for (let j = 0; j < 3; j++) g.push(cyl(.034, .028, .12, cx + .2 - j * .085, 1.12, -5.2 + i * .085, 12)); mesh(mergeGeo(g), std({ color: '#dfeaf0', roughness: .05, transparent: true, opacity: .35 }, { key: 'pl0' }), false); }
+    mesh(mergeGeo([box(.8, .92, 4.8, 8.55, .46, -3), new THREE.CylinderGeometry(.36, .7, .55, 4, 1).toNonIndexed().rotateY(Math.PI / 4).scale(.86, 1, 3.1).translate(8.52, 2.5, -3.2), box(.86, .1, 3.08, 8.52, 2.18, -3.2), box(.42, 1.6, .5, 8.72, 3.5, -3.2)]), steel); mesh(mergeGeo([box(.62, .03, 1.1, 8.52, .94, -3.4), box(.3, .42, .3, 8.5, 1.12, -1.4), box(.3, .42, .3, 8.5, 1.12, -1), ...(q.bare ? [box(.26, .3, .34, cx + .05, 1.21, -.3), box(.03, .22, .3, cx - .1, 1.42, -.3, 0)] : [])]), dark); mesh(mergeGeo([cyl(.035, .035, .4, cx + .1, 1.25, -4.6, 12), ...[-.16, 0, .16].map(o => box(.05, .16, .03, cx + .02, 1.5, -4.6 + o)), box(.08, .07, .5, cx + .1, 1.43, -4.6)]), steel); { const g = []; for (let i = 0; i < 7; i++) for (let j = 0; j < 3; j++) g.push(cyl(.034, .028, .12, cx + .2 - j * .085, 1.12, -5.2 + i * .085, 12)); mesh(mergeGeo(g), std({ color: '#dfeaf0', roughness: .05, transparent: true, opacity: .35 }, { key: 'pl0' }), false); }
     yield 0.21;
     const men = canvasTex(1400, 640, (c, w, h) => { c.fillStyle = '#16171a'; c.fillRect(0, 0, w, h); c.fillStyle = AC; c.fillRect(0, 0, w, 118); c.fillStyle = '#fff'; c.textBaseline = 'middle'; c.font = '900 76px "Archivo Black", Impact, sans-serif'; c.fillText(T0.name, 50, 64); // kolme palstaa: ruoka, eväät ja baari, kullakin rivillä nimi ja hinta
       const L = this.menu.filter(m => m.drink !== 'angel'), G = [['Syö täällä', L.filter(m => !m.drink)], ['Mukaan reppuun', L.filter(m => ITEMS[m.drink]?.heal)], ['Baari', L.filter(m => m.drink && !ITEMS[m.drink]?.heal)]];
@@ -117,7 +118,7 @@ export class Restaurant {
     // pöydät ja penkit
     this.seats = []; const tt = [], tl = [], bn = [], cu = []; const T = this.tables = [[-5.6, -4.3], [-1.9, -4.3], [1.8, -4.3], [-5.0, 3.7], [-1.6, .3], [-1.4, 3.9]]; for (const [x, z] of T) { tt.push(box(1.7, .06, .85, x, TABH - .03, z)); for (const e of [-1, 1]) { tl.push(box(.1, TABH - .06, .62, x + e * .62, (TABH - .06) / 2, z)); bn.push(box(1.6, .06, .36, x, SEATH - .03, z + e * .74)); for (const f of [-1, 1]) tl.push(box(.08, SEATH - .06, .28, x + f * .62, (SEATH - .06) / 2, z + e * .74)); cu.push(box(1.5, .025, .32, x, SEATH + .008, z + e * .74)); for (const f of [-1, 1]) this.seats.push({ x: x + f * .4, z: z + e * .7, yaw: e > 0 ? 0 : Math.PI, by: null, tx: x + f * .4, tz: z + e * .2 }); } tl.push(box(1.24, .08, .08, x, .3, z)); wall(x, z, 1.75, 1.95); }
     yield 0.29;
-    mesh(mergeGeo(tt), top); mesh(mergeGeo(tl), beam); mesh(mergeGeo(bn), top); mesh(mergeGeo(cu), std({ color: st0.cush, roughness: .95 }, { key: 'rcu', fColor: '{ vec2 p = vWP.xz * 14.; vec2 l = step(.5, fract(p)); diffuseColor.rgb *= .45 + .35 * (l.x + l.y); }' }));
+    const old = [mesh(mergeGeo(tt), top), mesh(mergeGeo(tl), beam), mesh(mergeGeo(bn), top)]; mesh(mergeGeo(cu), std({ color: st0.cush, roughness: .95 }, { key: 'rcu', fColor: '{ vec2 p = vWP.xz * 14.; vec2 l = step(.5, fract(p)); diffuseColor.rgb *= .45 + .35 * (l.x + l.y); }' }));
     yield 0.3;
     { const a = [], b = []; for (const [x, z] of T) { a.push(cyl(.028, .032, .1, x, TABH + .05, z - .06, 14)); b.push(cyl(.014, .014, .05, x, TABH + .12, z - .06, 8)); a.push(cyl(.024, .024, .11, x + .09, TABH + .055, z + .04, 12)); } mesh(mergeGeo(a), red); mesh(mergeGeo(b), plain('#f2e2b0', .4)); }
     yield 0.31;
@@ -140,6 +141,7 @@ export class Restaurant {
     yield 0.42;
     decor(MAP.id, { S, mesh, plain, dark, beam, top, red, steel, wood, T, RX, RZ, RH, AC, wall, cx, q });
     yield 0.43;
+    inside(MAP.id, { S, T, wall, q, cx, RX, RZ, old, top: st0.top });
     washroom({ S, mesh, plain, dark, steel, red, wall, beam, wood, RZ, sign, sg, AC });
     yield 0.44;
     { const g = this.gunW = gunMesh(9); g.rotation.set(0, 0, -.06); g.position.set(-8.2, 2.42, .1); S.add(g); mesh(mergeGeo([box(.1, .05, .05, -8.26, 2.4, -.35), box(.1, .05, .05, -8.26, 2.33, .3)]), dark); }

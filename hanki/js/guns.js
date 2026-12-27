@@ -1,4 +1,5 @@
 // Aseet ja tehosteet: aseiden mallit, valojuovat, räjähdykset ja savu.
+import { model } from './models.js';
 import * as THREE from 'three';
 import { U } from './shared.js';
 import { mergeGeo } from './props.js';
@@ -20,7 +21,11 @@ export const GUNS = [null,
 ];
 // Päivitykset: kolme tasoa ammuksia joka aseeseen, neljä suojaliiviä. Hinta seuraa aseen hintaa.
 export const AMMO = 3, ammoPrice = (i, lv) => { const g = GUNS[i]; return g.ammo?.[lv] ?? Math.round(g.eur * (g.eur < 9000 ? [.3, .5, .8] : [.5, .9, 1.5])[lv] / 100) * 100; }, power = lv => 1 + .25 * lv, VEST = [1500, 4000, 9000, 18000], VESTHP = 25;
-const cache = {}; export function gunMesh(i) { const id = GUNS[i].id, L = cache[id] ||= Object.entries(GEO[id]()).map(([m, g]) => [m, mergeGeo(g)]), o = new THREE.Group(); for (const [m, g] of L) { const x = new THREE.Mesh(g, mats()[m]); x.castShadow = true; o.add(x); } o.userData.gun = i; return o; }
+// oikeat mallit: [nimi, koko, kahvan paikka x, korkeussiirto]
+const REAL = { kivaari: ['bolt_action_rifle_7_62', 1.05, -.3, -.09], pistooli: ['service_pistol', 1.08, -.05, -.06] }, realG = {};
+function real(id, o) { const [n, s, x, y] = REAL[id], m = model(n), fill = () => { const L = realG[id] ||= m.lod[0].map(g => { const q = g.clone().translate(-x, 0, 0).rotateY(Math.PI / 2).scale(s, s, s).translate(0, y, 0); q.userData.m = g.userData.m; return q; }); o.clear(); for (const g of L) { const a = new THREE.Mesh(g, m.mat(g.userData.m, 0, GEM)); a.castShadow = true; o.add(a); } }; if (m.lod) fill(); else m.load().then(v => v && fill()); }
+const GEM = 'totalEmissiveRadiance += diffuseColor.rgb * .05;';
+const cache = {}; export function gunMesh(i) { const id = GUNS[i].id, L = cache[id] ||= Object.entries(GEO[id]()).map(([m, g]) => [m, mergeGeo(g)]), o = new THREE.Group(); for (const [m, g] of L) { const x = new THREE.Mesh(g, mats()[m]); x.castShadow = true; o.add(x); } o.userData.gun = i; if (REAL[id]) real(id, o); return o; }
 
 // --- Tuli, savu ja kipinät yhdessä piirrossa ---
 export class Blasts {

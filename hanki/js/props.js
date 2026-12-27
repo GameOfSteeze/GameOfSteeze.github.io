@@ -1,4 +1,6 @@
 // Puut, kivet, reilit, valot, hissi ja muu rinteen kalusto. Kaikki muodot luodaan koodissa.
+import { goodsOutside } from './tavarat.js';
+import { Placed } from './models.js';
 import { berm } from './relief.js';
 import * as THREE from 'three';
 import { Lod, lighter, weld } from './lod.js';
@@ -151,7 +153,7 @@ export function makeProps(scene, renderer, q) {
   { const f = W.features.find(f => f.cable), mono = W.LIFTS[W.MAP.id] === 'ilmarata'; for (const a of [100, 58]) if (f.d0 - a > 20) board(sign((mono ? 'ILMARATA' : 'VAIJERI') + ' →', 768, 160, '#17181a', '#ffc814', 118), W.HALF - 3, f.d0 - a, 5, 1.1, 1.1, -.3); }
   if (W.MAP.id === 'kaira') board(sign('LOOJIS XL', 768, 160, '#17181a', '#ffffff', 120), -23, W.MAP.D(687), 5, 1.1, 1, .3);
   board(sign('MAALI', 1024, 150, '#c80d15', '#ffffff', 120), 0, W.LEN - 26, 18, 2.2, 5);
-  { const L = [], S = []; for (const [i, d] of [6, 9.5].entries()) { const y = W.height(19, d), P = picnic(i + 2), T = g => g.rotateY(i ? .12 : -.06).translate(19, y - .02, -d); L.push(...P.wood.map(T)); S.push(...P.snow.map(T)); W.addObstacle({ x: 19, d, y, r: 1, h: 1 }); } mesh(mergeGeo(L), wood); mesh(mergeGeo(S), snowCap); }
+  { const P = new Placed(group, q.low), L = []; for (const [i, d] of [6, 9.5].entries()) { const y = W.height(19, d); L.push({ x: 19, y: y - .04, z: -d, ry: i ? 1.69 : 1.51 }); W.addObstacle({ x: 19, d, y, r: 1.1, h: .9 }); } P.add('wooden_picnic_table', L, { snow: q.bare ? 0 : 1, em: nightE + shade }); upd.push((t, dt, p) => p && P.update(p)); }
   makeScenery({ C, group, mesh, inst, scatter, steel, black, wood, snowCap, upd, nightE, shade, q, mergeGeo, box, cyl, rockGeo, birch, sign, board, logo, busy, marks: MK, sites: ST, AS: park.AS });
   makeLandmarks({ C, group, mesh, inst, steel, black, snowCap, rockM, wood, upd, nightE, shade, q, mergeGeo, box, cyl, rockGeo, scatter, sign, board, logo, marks: MK, RED });
   // Puu tai kivi pois paikaltaan: palauttaa sen osat lentoon lähetettäviksi
@@ -162,6 +164,7 @@ export function makeProps(scene, renderer, q) {
     return null;
   };
   const regrow = () => { for (const f of cutT) f(); cutT.length = 0; lastT.x = cullD = 1e9; };
+  goodsOutside({ group, q, upd, busy, em: nightE + shade, snowCap, mesh });
   const lod = q.bare ? null : new Lod(group, q);
   return { group, lod, fell, regrow, dispose() { scene.remove(group); lod?.dispose(); rts.forEach(t => t.dispose()); kinds.forEach(k => k.tex.dispose()); group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); for (const m of [o.material].flat()) if (m) { m.map?.dispose?.(); m.emissiveMap?.dispose?.(); m.dispose?.(); } }); }, update(t, dt, p) { for (const f of upd) f(t, dt, p); const n = U.uNight.value; lampM.emissiveIntensity = n ? 5 : .15; glow.visible = n > 0; const near = W.lamps.map(l => [Math.abs(l.d + p.z), l]).sort((a, b) => a[0] - b[0]); spots.forEach((s, i) => { const l = near[i][1]; s.position.set(l.x - l.side * 4, l.y + 9.6, -l.d); s.intensity = n * 130; }); } };
 }
