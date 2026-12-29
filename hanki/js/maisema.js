@@ -26,7 +26,7 @@ export function maisema(ctx) {
     fRough: '{ float r2 = texture2D(uNoise, vWP.xy * .8 + vWP.z).r; roughnessFactor = mix(.06, .5, smoothstep(.35, .7, r2)); }',
     fEmis: nightE + shade + 'totalEmissiveRadiance += diffuseColor.rgb * vec3(.01, .05, .075) * (1. + 2.5 * pow(1. - abs(dot(normalize(cameraPosition - vWP), normalize(vWN))), 2.)) * (1. - .55 * uNight);' });
   const wall = (d0, w, s, a, b, seed) => mesh(fall(w, (u, v) => { const d = d0 + (u - .5) * w; return [W.cx(d) + s * (W.hw(d) + b + (a - b) * Math.pow(1 - v, 1.3)), d]; }, [-s, 0], seed, Math.round(w * 5 * k), Math.round(64 * k)), ice);
-  wall(492, 15, -1, 22, -2.5, 1.3); wall(697, 14, 1, 17, -2.5, 4.1); wall(694, 15, -1, 22, -2.5, 7.7);
+  if (W.MAP.id === 'kaira') { wall(492, 15, -1, 22, -2.5, 1.3); wall(697, 14, 1, 17, -2.5, 4.1); wall(694, 15, -1, 22, -2.5, 7.7); }
   const B = W.BIG, w = 74; if (B) mesh(fall(w, (u, v) => { const x = W.cx(B.d) - 3 + (u - .5) * w; return [x, B.d - .6 + (B.a + 21 + 7 * noise(x / 8, 3.3)) * Math.pow(v, .95)]; }, [0, -1], 2.2, Math.round(w * 4 * k), Math.round(56 * k), .3), ice);
 }
 

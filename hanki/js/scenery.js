@@ -10,7 +10,7 @@ import { makeCavern } from './cavern.js';
 import { car, carMat } from './cars.js';
 import { rng, noise, lerp, clamp } from './util.js';
 
-const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const V = (x, y, z) => new THREE.Vector3(x, y, z), HP2 = Math.PI / 2;
 export function makeScenery(ctx) {
   const { C, group, mesh, inst, scatter, steel, black, wood, snowCap, upd, nightE, shade, q, mergeGeo, box, cyl, rockGeo, birch, sign, board } = ctx, R = rng(91), Y = (x, d) => W.height(x, d);
   const glow = (c, day = .25, night = 1) => { const m = std({ color: '#2a2118', emissive: c, roughness: .4 }, { key: 'lamp' }); upd.push(() => { m.emissiveIntensity = lerp(day, night, U.uNight.value) * 2.2; }); return m; };
@@ -24,10 +24,18 @@ export function makeScenery(ctx) {
   if (C.cave) { makeCavern(ctx); }
   if (C.ice) { // --- Neulajää: jääseinämät, jääkaaret, hirsikylä ja kirkko ---
     const ice = std({ color: '#8fc4e4', roughness: .16, metalness: 0, envMapIntensity: 1.5 }, { key: 'ice', fColor: 'float ib = texture2D(uNoise, vWP.xy * .06 + vWP.z * .04).r, ic = texture2D(uNoise, vWP.zy * vec2(.05, .4)).r; diffuseColor.rgb = mix(vec3(.16, .42, .62), vec3(.72, .87, .95), smoothstep(.3, .7, ib * .6 + ic * .5)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.9, .93, .97), smoothstep(.55, .85, normalize(vWN).y));', fNormal: 'vec3 cn = texture2D(uNoise, vWP.xy * .23 + vWP.z * .19).gba - .5; normal = normalize(normal + (viewMatrix * vec4(cn, 0.)).xyz * .35);', fEmis: nightE + 'totalEmissiveRadiance += vec3(.03, .09, .13) * (1. - uNight * .6);' });
+    if (!W.MAP.uusi) {
     for (let i = 0; i < 3; i++) scatter(rockGeo(200 + i * 9, q.low), ice, 34, () => { const band = [[150, 270], [510, 650], [870, 985]][(R() * 3) | 0], s = R() < .5 ? -1 : 1, z = 2.2 + R() * 5.5, d = MD(band[0]) + R() * (MD(band[1]) - MD(band[0])), x = X(s * (W.HALF + 6 + z * 1.3 + R() * 55), d); if (s > 0 && Math.abs(x - W.LIFTX) < 9) return; return { x, d, s: z, w: .55 + R() * .4, dy: z * .25, rx: (R() - .5) * .5, rz: (R() - .5) * .5, ob: z * .75, oh: 1.5 }; });
     for (const d of [MD(205), MD(495), MD(870)]) { const cx = W.cx(d), g = new THREE.TorusGeometry(29, 6.2, 16, 64, Math.PI), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + .09 * noise(x * .16 + d, y * .16 + z * .2) + .05 * noise(x * .5, y * .5 + z * .5 + d); p.setXYZ(i, x * k, y * k * .95, z * (1.1 + .4 * noise(x * .1, y * .1 + d))); } g.computeVertexNormals(); mesh(g.translate(cx, Y(cx, d) - 2.5, -d), ice); for (const s of [-1, 1]) W.addObstacle({ x: cx + s * 30, d, y: Y(cx + s * 30, d) - 1, r: 5.4, h: 16 }); }
+    }
     const TIM = ['#6d4a30', '#59402c', '#7d5636', '#4b382a']; let ch = 0; const vil = (x, d, big) => { d = MD(d); x = X(x, d); if (busy(x, d, 8)) return; if (x > 0 && Math.abs(x - W.LIFTX) < 11) return; H.chalet(x, d, 7.5 + R() * 2.5, 9 + R() * 4, big ? 2 : 1 + (R() * 2 | 0), (x > W.cx(d) ? 1 : -1) * (1.1 + R() * .8), R() < .75 ? 'timber' : 'plaster', R() < .75 ? TIM[ch++ % 4] : '#d9d2c4'); };
+    if (W.MAP.uusi) { // hirsikylän katu: talot vieri vieressä kadun molemmin puolin, päädyt ja parvekkeet kadulle, valonauhat talosta taloon
+      const put = (x, d, w, l, f, ry, k) => { if (busy(x, d, 5.5) || Math.abs(x - W.LIFTX) < 10 || Math.abs(x - W.STORE.x) < 13 && Math.abs(d - W.STORE.d) < 15 || Math.abs(x - W.SHOP.x) < 10 && Math.abs(d - W.SHOP.d) < 13 || ctx.marks.some(m => Math.abs(x - m.x) < 15 && d > m.d - 22 && d < m.d + 34)) return 0; H.chalet(x, d, w, l, f, ry, k % 4 === 2 ? 'plaster' : 'timber', k % 4 === 2 ? '#d9d2c4' : TIM[ch++ % 4]); return 1; };
+      for (const s of [-1, 1]) { let k = s > 0 ? 0 : 2; for (let d = 768; d < 1016; k++) { const w = 7.2 + R() * 2, l = 9 + R() * 3; put(W.cx(d) + s * (W.hw(d) + 6.6 + w * .5), d, w, l, 1 + (k % 3 > 0 ? 1 : 0), s * HP2 + Math.atan(W.cx(d + 2) - W.cx(d - 2)) * -.25, k); d += l + 3.4 + R() * 2.4; } for (let i = 0; i < 9; i++) { const d = 775 + i * 27 + R() * 9; put(W.cx(d) + s * (W.hw(d) + 25 + R() * 16), d, 7.5, 10, 1 + (i % 2), s * (1 + R() * .9), i); } }
+      const wire = [], bulbs = []; for (let d = 782; d < 1008; d += 19) { const e = W.hw(d) + 5.6, A = W.cx(d) - e, B = W.cx(d) + e, a = V(A, Y(A, d) + 7.6, -d), b = V(B, Y(B, d + 5) + 7.6, -d - 5); for (const [p] of [[a], [b]]) wire.push(cyl(.07, .1, 8.2, p.x, p.y - 4, p.z, 8)); const pts = [...Array(33)].map((_, i) => { const u = i / 32; return V(lerp(a.x, b.x, u), lerp(a.y, b.y, u) - 5.6 * u * (1 - u), lerp(a.z, b.z, u)); }); wire.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 32, .016, 4)); pts.forEach((p, i) => i % 32 && bulbs.push(new THREE.SphereGeometry(.1, 8, 6).scale(1, 1.3, 1).translate(p.x, p.y - .14, p.z))); } flush(wire, black, true); flush(bulbs, glow('#ffc070', 1.1, 4), false);
+    } else {
     for (let i = 0; i < 26; i++) { const e = i % 2 ? 1 : -1, row = i % 3; vil(e * (W.HALF + 11 + row * 17 + R() * 3), 318 + i * 6.6 + R() * 3, row === 0); } for (let i = 0; i < 12; i++) vil((i % 2 ? 1 : -1) * (W.HALF + (i % 2 ? 38 : 12) + R() * 16), 1140 + i * 9, i % 3 === 0);
+    }
   }
 
   if (C.city) { // --- Betonilaakso: kerrostalot, valoköynnökset, silta, nosturi, autot ---

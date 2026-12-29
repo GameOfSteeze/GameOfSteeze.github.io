@@ -4,6 +4,7 @@ import { MAPS } from './maps.js';
 
 export let LEN = 1480;              // rinteen pituus metreinä
 export const HALF = 24;             // tampatun alueen puolikas
+export let TAKA = 0;                 // rinteen takaraja: tästä eteenpäin vauhti hiipuu
 export let LODGE = null, SHOP = null, STORE = null;
 export let LIFTBOT = 0, LIFTGATE = 0;   // ala-aseman paikka ja portti, josta hissi ottaa kyytiin
 export let LIFTX = HALF + 19;        // tuolihissin linja rinteen vieressä
@@ -38,10 +39,13 @@ export function macroRaw(x, d, oct = 8) {
   const u = x - tab(CX, d), w = tab(HW, d), au = Math.abs(u), sg = u < 0 ? -1 : 1; let h = MAP.land(sg * Math.max(0, au - w + HALF), d, oct, profile(d), SEA, LIFTX - tab(CX, d) - w + HALF);
   const k = tab(CK, d), g = tab(GU, d); if (au < w + 60 && (Math.abs(k) > .0005 || g > 0)) { const f = 1 - smooth(w + 8, w + 58, au), uc = clamp(u, -w - 4, w + 4), out = -sg * Math.sign(k);
     h += f * (-uc * k * 5 + (out > 0 ? 2.6 * smooth(w - 11, w + 3, au) * smooth(0, .02, Math.abs(k)) : 0) + g * 5.5 * smooth(5, w + 5, au)); }
-  const t = onTrack(x, d); if (t) h = lerp(h, profile(d) + track.c, t); if (MAP.look.cave) h += caveWall(x, d); if (MAP.loppu && d > LEN - 6 && d < LEN + 240) h = vuorenseina(x, d, h);
+  const t = onTrack(x, d); if (t) h = lerp(h, profile(d) + track.c, t); if (MAP.look.cave) h += caveWall(x, d); if (MAP.loppu && d > LEN - 60 && d < LEN + 240) h = LODGE.jarvi ? jarvi(x, d, h) : d > LEN - 6 ? vuorenseina(x, d, h) : h;
   return h;
 }
 
+// Jäätynyt järvi rinteen päässä: 0 = ranta, alle 0 = jäällä. Jää on tasainen, rannalla matala penkka.
+export const jarvenK = (x, d) => { const [ox, m, A, B] = MAP.loppu.jarvi, a = (x - LODGE.x0 - ox) / A, b = (d - LEN - m) / B, an = Math.atan2(b, a); return Math.hypot(a, b) - 1 - .16 * (noise(Math.cos(an) * 1.7 + 5, Math.sin(an) * 1.7 + 3) - .5) * 2; };
+const jarvi = (x, d, h) => { const k = jarvenK(x, d), y = profile(d); return k < .3 ? lerp(y + 1.6 * smooth(.02, .14, k) * (.6 + .8 * noise(x / 9, d / 9)) * smooth(HALF - 2, HALF + 8, Math.max(lat(x, d), d > LEN + 66 ? 99 : 0)), h, smooth(.06, .3, k)) : h; };
 // Vuoren sisään rakennetun ravintolan kallio: tasainen piha edessä, jyrkkä seinä takana. a = seinän suuntaan, b = ulospäin
 const vuorenseina = (x, d, h) => { const L = LODGE, dx = x - L.x, dd = d - L.d, b = dx * L.fx + dd * L.fd, a = dx * -L.fd + dd * L.fx, A = Math.abs(a), y0 = L.y0, s = L.w / 2 - 2.6 - b - Math.max(0, a - 19) * .8 + Math.max(0, -a - 22) * .15, p = smooth(-8, 4, b) * smooth(34, 14, b) * smooth(26, 15, A); h = lerp(h, y0, p);
   if (s > 0) { const w = smooth(74, 34, A) * smooth(130, 50, s), n = noise(x / 23 + 4, d / 23); h = Math.max(h, lerp(h, y0 + 34 * smooth(0, 13, s) + (14 + 18 * n) * smooth(8, 46, s) + 5 * (noise(x / 6, d / 6) - .5) * smooth(3, 14, s), w)); } return h; };
@@ -333,10 +337,10 @@ export function height(x, d) {
   return h + f;
 }
 // ravintolan piha ja hissin asema pidetään vapaana
-export const piha = (x, d) => { const L = LODGE; if (!L?.vuori || d < LEN - 10) return false; const dx = x - L.x, dd = d - L.d, b = dx * L.fx + dd * L.fd, a = dx * -L.fd + dd * L.fx; return b > -8 && b < 36 && Math.abs(a) < 19 || Math.abs(x - LIFTX) < 9 && Math.abs(d - LIFTBOT) < 12 || lat(x, d) < HALF + 3; };
+export const piha = (x, d) => { const L = LODGE; if (!L?.vuori || d < LEN - 10) return false; const dx = x - L.x, dd = d - L.d, b = dx * L.fx + dd * L.fd, a = dx * -L.fd + dd * L.fx; return b > -8 && b < 36 && Math.abs(a) < 19 || L.jarvi && jarvenK(x, d) < .12 || Math.abs(x - LIFTX) < 9 && Math.abs(d - LIFTBOT) < 12 || lat(x, d) < HALF + 3; };
 // Maalin jälkeen lumiharjanne jakaa rinteen: suoraan hissille, sivulle mökin ovelle
 function guide(x, d) {
-  if (LODGE.vuori) { const a = d - LEN, c = -hw(d) - 1.6, r = Math.max(0, 1 - Math.abs(x - cx(d) - c) / 2.4); return 1.5 * r * r * (3 - 2 * r) * smooth(12, 22, a) * smooth(45, 38, a); }
+  if (LODGE.jarvi) return 0; if (LODGE.vuori) { const a = d - LEN, c = -hw(d) - 1.6, r = Math.max(0, 1 - Math.abs(x - cx(d) - c) / 2.4); return 1.5 * r * r * (3 - 2 * r) * smooth(12, 22, a) * smooth(45, 38, a); }
   const s = LODGE.s, u = (x - cx(d)) * s, a = d - LEN, c = 7.4 - 1.2 * smooth(4, 26, a), w = 2.1, r = Math.max(0, 1 - Math.abs(u - c) / w), k = smooth(4, 13, a) * smooth(37, 31, a);
   const end = Math.max(0, 1 - Math.abs(a - 33.5) / 2.6) * smooth(c - .5, c + 1.5, u) * smooth(23, 19, u);
   return 1.7 * Math.max(r * r * (3 - 2 * r) * k, end * end * (3 - 2 * end));
@@ -396,8 +400,8 @@ export const inTunnel = (x, d, m = 0) => tunnels.find(t => d > t.d - m && d < t.
 // Vaihtaa mapin: kaikki taulukot täytetään uudelleen, joten muut moduulit näkevät uuden rinteen suoraan.
 export function loadMap(id) {
   STORE = null; MAP = MAPS.find(m => m.id === id) || MAPS[0]; LEN = MAP.len; BIG = null; if (MAP.big) { const [at, k, a, L] = MAP.big; BIG = { d: MAP.uusi ? at : MAP.D(at) + 60, k, a, L }; } for (const a of [features, rails, obstacles, lamps, tunnels, cables]) a.length = 0; offs.length = 0; offB.clear(); bins.clear(); obBins.clear();
-  let y = 0; for (let i = 0; i <= PN; i++) { prof[i] = y; y -= slopeAt(P0 + i + .5); } const o = prof[-P0]; for (let i = 0; i <= PN; i++) prof[i] -= o; lane(); { let e = 0; for (let d = 20; d < LEN; d++) e = Math.max(e, CX[d] + HW[d]); LIFTX = e + 17; } LIFTBOT = LEN + (MAP.loppu?.hissi ?? 20); LIFTGATE = LEN + (MAP.loppu?.portti ?? 36); if (MAP.loppu) { const [o, m, t] = MAP.loppu.mokki, d = LEN + m; LODGE = { s: -1, d, x: cx(LEN - 40) + o + 4, w: 11, l: 15, fx: Math.sin(t), fd: -Math.cos(t), y0: profile(LEN + 40) + .3, vuori: 1 }; } else LODGE = null;
-  SEA = MAP.look.sea ? profile(LEN + 60) - 16 : -1e4;
+  let y = 0; for (let i = 0; i <= PN; i++) { prof[i] = y; y -= slopeAt(P0 + i + .5); } const o = prof[-P0]; for (let i = 0; i <= PN; i++) prof[i] -= o; lane(); { let e = 0; for (let d = 20; d < LEN; d++) e = Math.max(e, CX[d] + HW[d]); LIFTX = e + 17; } LIFTBOT = LEN + (MAP.loppu?.hissi ?? 20); LIFTGATE = LEN + (MAP.loppu?.portti ?? 36); if (MAP.loppu) { const [o, m, t] = MAP.loppu.mokki, d = LEN + m; LODGE = { s: -1, d, x: cx(LEN - 40) + o + 4, w: 11, l: 15, fx: Math.sin(t), fd: -Math.cos(t), y0: MAP.loppu.jarvi ? profile(d) + .1 : profile(LEN + 40) + .3, vuori: 1, x0: cx(LEN - 40), jarvi: MAP.loppu.jarvi ? 1 : 0 }; } else LODGE = null;
+  TAKA = LEN + Math.max(58, LODGE?.jarvi ? MAP.loppu.mokki[1] - 2 : 0); SEA = MAP.look.sea ? profile(LEN + 60) - 16 : -1e4;
   const CF = LIFTS[MAP.id] === 'ilmarata' ? null : cableSpot(); if (!CF) track = null;
   for (let j = 0; j < ND; j++) for (let i = 0; i < NX; i++) grid[j * NX + i] = macroRaw(X0 + i * GS, D0 + j * GS);
   MAP.build({ kicker, rail, cannon, gapRail, long, roller, quarter, stairs, ledge, pillow, cx, mega, giga, reili, ryoppy, tolppa, siirtymat, punos, vulkaani, selka, silta }); tidyRails(); tower(); bends(); trimLandings(); features.push(CF || cableSpot()); binAll(); clearings(); lipSpeeds(); if (!MAP.loppu) { const s = LIFTX > 0 ? -1 : 1; LODGE = { s, d: LEN + 24, w: 11, l: 15, fx: -s, fd: 0 }; LODGE.x = cx(LODGE.d) + s * 21; }

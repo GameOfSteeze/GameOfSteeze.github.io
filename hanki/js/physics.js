@@ -125,7 +125,7 @@ export class Rider {
     this.compV += clamp(-vn, -1, 2.5) * 1.1;
     this.latG = damp(this.latG, -this.yawRate * sp / 9.81, 10, dt);
     if (Math.abs(this.pos.x) > 205 || this.d < -30) { v.x *= .9; this.yaw += wrapPi(-this.yaw + (this.pos.x > 0 ? .7 : -.7)) * dt * 2; }
-    if (this.d > W.LEN + 58) v.scale(1 - 2.5 * dt); if (this.d > W.LEN) { if (!this.done) { this.done = true; this.events.push({ t: 'finish' }); } } else this.done = false;
+    if (this.d > W.TAKA) v.scale(1 - 2.5 * dt); if (this.d > W.LEN) { if (!this.done) { this.done = true; this.events.push({ t: 'finish' }); } } else this.done = false;
     this.orient(dt);
   }
   snow() { // lumen pinta suksen matkalta: keskikohta tai kärjen ja kannan välinen silta, kumpi on ylempänä
