@@ -22,8 +22,9 @@ export const lat = (x, d) => Math.abs(x - tab(CX, d)) - tab(HW, d) + HALF;      
 export const wx = (x, d) => tab(CX, d) + x + Math.sign(x) * (tab(HW, d) - HALF) * smooth(HALF - 14, HALF - 2, Math.abs(x));   // kaistan paikka -> maailman x
 export const clampX = (x, d, m = 2) => clamp(x, cx(d) - hw(d) + m, cx(d) + hw(d) - m);
 export const yawAt = d => -Math.atan(tab(CX, d + 2) - tab(CX, d + 1));
+const along = (P, d) => { let i = 1; while (i < P.length - 1 && d > P[i][0]) i++; const a = P[i - 1], b = P[i], t = clamp((d - a[0]) / (b[0] - a[0])); return lerp(a[1], b[1], t * t * (3 - 2 * t)); };
 function lane() {
-  for (let d = 0; d < LN; d++) { let c = 0, w = MAP.hw || HALF, g = 0; for (const z of MAP.zones) { const u = clamp((d - z.d0 - 3) / (z.L - 17)), v = clamp((d - z.d0) / z.L), b = Math.sin(Math.PI * v) ** 2; c += z.X * u * u * (3 - 2 * u); if (z.type === 'gully') { w -= 6 * b; g = Math.max(g, smooth(0, .22, v) * smooth(1, .78, v)); } else if (z.type === 'vuori') w += 6 * b; else if (z.type !== 'mutka') w += (z.type === 'split' ? 13 : 9) * b; } CX[d] = c; HW[d] = w; GU[d] = g; }
+  for (let d = 0; d < LN; d++) { let c = 0, w = MAP.wid ? along(MAP.wid, d) : MAP.hw || HALF, g = 0; for (const z of MAP.zones) { const u = clamp((d - z.d0 - 3) / (z.L - 17)), v = clamp((d - z.d0) / z.L), b = Math.sin(Math.PI * v) ** 2; c += z.X * u * u * (3 - 2 * u); if (z.type === 'gully') { w -= 6 * b; g = Math.max(g, smooth(0, .22, v) * smooth(1, .78, v)); } else if (z.type === 'vuori') w += 6 * b; else if (z.type !== 'mutka') w += (z.type === 'split' ? 13 : 9) * b; } CX[d] = c; HW[d] = w; GU[d] = g; }
   for (let d = 0; d < LN; d++) { let s = 0; for (let i = -5; i <= 5; i++) { const e = clamp(d + i, 1, LN - 2); s += CX[e + 1] - 2 * CX[e] + CX[e - 1]; } CK[d] = s / 11; }
 }
 // --- Luolamapit: seinien paikat, katon korkeus ja lumivalli seinän juurella. Hissi, mökki ja kaupat mahtuvat sisään. ---
@@ -33,7 +34,7 @@ export const floorY = d => profile(d);
 export const roof = (x, d) => { if (!MAP.look.cave) return 1e9; const l = caveL(d), r = caveR(d), u = Math.min(1, Math.abs(x - (l + r) / 2) / ((r - l) / 2)); return profile(d) + caveH(d) * Math.pow(1 - Math.pow(u, 2.8), .36); };
 const caveWall = (x, d) => { const e = Math.max(caveL(d) + 3 - x, x - caveR(d) + 3, CE[0] + 14 - d, d - LEN - CE[1] + 12); return e <= -6 ? 0 : 2.4 * smooth(-6, 3, e) + 90 * smooth(1, 30, e); };
 export function macroRaw(x, d, oct = 8) {
-  const u = x - tab(CX, d), w = tab(HW, d), au = Math.abs(u), sg = u < 0 ? -1 : 1; let h = MAP.land(sg * Math.max(0, au - w + HALF), d, oct, profile(d), SEA);
+  const u = x - tab(CX, d), w = tab(HW, d), au = Math.abs(u), sg = u < 0 ? -1 : 1; let h = MAP.land(sg * Math.max(0, au - w + HALF), d, oct, profile(d), SEA, LIFTX - tab(CX, d) - w + HALF);
   const k = tab(CK, d), g = tab(GU, d); if (au < w + 60 && (Math.abs(k) > .0005 || g > 0)) { const f = 1 - smooth(w + 8, w + 58, au), uc = clamp(u, -w - 4, w + 4), out = -sg * Math.sign(k);
     h += f * (-uc * k * 5 + (out > 0 ? 2.6 * smooth(w - 11, w + 3, au) * smooth(0, .02, Math.abs(k)) : 0) + g * 5.5 * smooth(5, w + 5, au)); }
   const t = onTrack(x, d); if (t) h = lerp(h, profile(d) + track.c, t); if (MAP.look.cave) h += caveWall(x, d);
@@ -81,7 +82,7 @@ export function flight(f, v, pop = 3) { const m = f.k - slopeAt(f.lip), c = 1 / 
 // --- Hissin vaijeri: sama muoto kuin lift.js piirtää. Laskija pääsee sen päälle omasta hyppyristään. ---
 export const cables = [], cableNow = { side: 0, d: 0 };      // cableNow: missä pelaaja liukuu, tuolit väistävät siitä
 export const LIFTS = { kaira: 'tuoli', neulat: 'gondoli', betoni: 'ilmarata', kirsikka: 'tuoli', vuono: 'koysirata', jatti: 'ankkuri', jaaluola: 'tuoli', kristalli: 'gondoli', metsa: 'ankkuri' };
-export const ropeOf = () => { const kind = LIFTS[MAP.id] || 'tuoli', big = kind === 'koysirata', T = kind === 'ankkuri', top = 14, bot = LEN + 20; return { kind, big, T, top, bot, H: big ? 15 : kind === 'gondoli' ? 11 : T ? 5.4 : 9.5, n: Math.max(4, Math.round((bot - top) / (big ? 190 : T ? 62 : 88))), side: T ? 2.9 * .55 : 2.9 }; };
+export const ropeOf = () => { const kind = LIFTS[MAP.id] || 'tuoli', big = kind === 'koysirata', T = kind === 'ankkuri', top = 14, bot = LEN + 20; return { kind, big, T, top, bot, H: big ? 15 : kind === 'gondoli' ? 11 : T ? 5.4 : 9.5, n: Math.max(4, Math.round((bot - top) / (big ? 190 : T || MAP.uusi ? 62 : 88))), side: T ? 2.9 * .55 : 2.9 }; };
 let track = null; const onTrack = (x, d) => track && d > track.a - 25 && d < track.b + 25 ? (1 - smooth(6, 15, Math.abs(x - track.x))) * smooth(track.a - 25, track.a, d) * (1 - smooth(track.b, track.b + 25, d)) : 0; export const groomed = onTrack;
 function cableSpot() { // hyppyrin paikka ja sen sileä vauhtilinja hissin vieressä
   const o = ropeOf(), mono = o.kind === 'ilmarata'; track = null; const L = o.bot - o.top, seg = L / o.n; let best = null, bs = 1e9;
@@ -224,7 +225,7 @@ function pillow(x, d) { features.push({ type: 'roller', x, d0: d, L: 12, H: 1.15
 // --- Hyppyrimäki: tornin vauhtimäki on oma pintansa maaston yläpuolella. Laskija on sillä vain noustuaan torniin (Rider.deck). ---
 export let TOWER = null;
 function tower() {
-  TOWER = null; if (MAP.id !== 'kaira') return; const z = MAP.zones[0], x = z.c0 + z.X - Math.sign(z.X) * (HALF + 17), d = z.d0 + z.L + 12, L = 94, H = 50, w = 1.7;
+  TOWER = null; if (!MAP.hyppyrimaki) return; const [ox, d] = MAP.hyppyrimaki, x = cx(d) + ox, L = 94, H = 50, w = 1.7;
   features.push({ type: 'hill', x, d0: d + L + 64, rise: 28, H: 10, L: 60, end: d + L + 152, w: 13, r: 14 });      // alastulomäki, joka johtaa takaisin rinteeseen
   TOWER = { x, d, L, H, w, d1: d + L, lip: d + L, mega: 1, v0: 34 };
 }
@@ -283,12 +284,20 @@ export function offroad(avoid = []) {
   for (const s of [-1, 1]) { let i = s > 0 ? 3 : 0; for (let d = 46 + R() * 20; d < LEN - 95;) { const kind = K[i % K.length], L = 50, w = 13; let best = null; for (let t = 0; t < 26; t++) { const D = d + R() * 26, x = cx(D) + s * (hw(D) + 12 + w / 2 + R() * 24); if (hit(x, D, L, w)) continue; let e = 0; for (let a = -12; a <= L + 16; a += 7) { const g = height(x, D + a - 3) - height(x, D + a + 3), side = Math.abs(height(x + 4, D + a) - height(x - 4, D + a)) / 8, gr = g / 6; e += Math.max(0, .13 - gr) * 9 + Math.max(0, gr - .62) * 5 + Math.max(0, side - .16) * 5; if (Math.abs(x) > 116 || MAP.look.cave && (x + w / 2 > caveR(D + a) - 6 || x - w / 2 < caveL(D + a) + 6)) e += 9; } e += Math.abs(Math.abs(x - cx(D)) - hw(D) - 20) * .012; if (!best || e < best.e) best = { x, d: D, e }; }
     i++; if (!best || best.e > 4.4) { d += 34; continue; } offs.push({ x: best.x, a: best.d, b: best.d + L, w, k: 0, kind, s, f: [] }); const [len] = OFF[kind](best.x, best.d, R, s); offs.at(-1).b = best.d + len; d = best.d + len + 16 + R() * 22; } }
 }
+export const rough = (x, d, r = 2.2) => { const h = [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].map(([a, b]) => height(x + a, d + b)); return Math.max(...h) - Math.min(...h); };
+// Rotkon seinät: kerrokselliset hyllyt, pystyhalkeamat ja lohkeamat
+function crag(x, d, h, m) {
+  const st = 5.2 + 1.5 * noise(d / 40, 2.2), w = h - profile(d) + 1.6 * noise(d / 9, 4.4) + .7 * noise(d / 2.6, x / 3), q = w / st, f = q - Math.floor(q), up = smooth(.42, .78, f), t = (Math.floor(q) + up - q) * st, on = smooth(1.5, 5, h - profile(d));
+  return h + m * on * (t * .8 + 1.5 * noise(x / 4.2 + 3, d / 3.4) + .55 * noise(x / 1.3, d / 1.1) - 1.8 * Math.pow(Math.max(0, noise(d / 5.5, 8.3)), 2));
+}
 export function height(x, d) {
   let h = macro(x, d), f = 0; if (wild && d > 0 && d < 1098) { const g = glade(x, d); if (g > -.6) h += .42 * smooth(-.6, 1.8, g) + .3 * smooth(0, 2, g) * noise(x / 3.4, d / 3.9); }
   const b = bins.get(Math.floor(d / BIN));
   if (b) for (const q of b) { const v = featH(q, x, d); if (v > f) f = v; }
   const o = smooth(HALF - 2, HALF + 10, lat(x, d));
   if (o > .5 && offs.length) { const v = offH(x, d); if (v) h += v * smooth(HALF + 4, HALF + 10, lat(x, d)); }
+  if (MAP.rosot && BIG && d > BIG.d - 3 && d < BIG.d + 100) { const a = lat(x, d) - HALF; if (a > 1) { const m = smooth(1, 14, a) * smooth(-3, 5, d - BIG.d) * smooth(100, 60, d - BIG.d), q = (h + 3.4 * noise(x / 15, d / 8)) / 6.8, f = q - Math.floor(q); h += m * ((Math.floor(q) + smooth(.4, .8, f) - q) * 5.6 + 2.2 * noise(x / 6.5, d / 5) + .7 * noise(x / 1.8, d / 1.7)); } }
+  if (MAP.rosot && d > MAP.rosot[0] && d < MAP.rosot[1]) { const a = lat(x, d) - HALF; if (a > 1 && a < 74) h = crag(x, d, h, smooth(1, 6, a) * smooth(74, 40, a) * smooth(MAP.rosot[0], MAP.rosot[0] + 34, d) * smooth(MAP.rosot[1], MAP.rosot[1] - 34, d)); }
   if (d > LEN + 2 && d < LEN + 46 && LODGE) h += guide(x, d);
   if (o > 0 && Math.abs(x) < 260) h += o * (1 - onTrack(x, d)) * (.42 * noise(x / 9, d / 12) + .05 * noise(x / 3.2, d / 4));
   if (BIG && d > BIG.d + 2.5 && d < BIG.d + 34) { const t = d - BIG.d, m = smooth(2.5, 6, t) * smooth(34, 24, t), r = noise(x / 3.1, d / 9) + .5 * noise(x / 1.2 + 7, d / 3.4); h += m * (1.5 * r - .8); }   // kallioseinän rosot
@@ -355,7 +364,7 @@ const setTunnels = () => { for (const [type, o, d, L, w, name] of MAP.tun || [])
 export const inTunnel = (x, d, m = 0) => tunnels.find(t => d > t.d - m && d < t.d + t.L && Math.abs(x - t.x) < t.w / 2 + .3);
 // Vaihtaa mapin: kaikki taulukot täytetään uudelleen, joten muut moduulit näkevät uuden rinteen suoraan.
 export function loadMap(id) {
-  STORE = null; MAP = MAPS.find(m => m.id === id) || MAPS[0]; LEN = MAP.len; BIG = null; if (MAP.big) { const [at, k, a, L] = MAP.big; BIG = { d: MAP.D(at) + 60, k, a, L }; } for (const a of [features, rails, obstacles, lamps, tunnels, cables]) a.length = 0; offs.length = 0; offB.clear(); bins.clear(); obBins.clear();
+  STORE = null; MAP = MAPS.find(m => m.id === id) || MAPS[0]; LEN = MAP.len; BIG = null; if (MAP.big) { const [at, k, a, L] = MAP.big; BIG = { d: MAP.uusi ? at : MAP.D(at) + 60, k, a, L }; } for (const a of [features, rails, obstacles, lamps, tunnels, cables]) a.length = 0; offs.length = 0; offB.clear(); bins.clear(); obBins.clear();
   let y = 0; for (let i = 0; i <= PN; i++) { prof[i] = y; y -= slopeAt(P0 + i + .5); } const o = prof[-P0]; for (let i = 0; i <= PN; i++) prof[i] -= o; lane(); { let e = 0; for (let d = 20; d < LEN; d++) e = Math.max(e, CX[d] + HW[d]); LIFTX = e + 17; }
   SEA = MAP.look.sea ? profile(LEN + 60) - 16 : -1e4;
   const CF = LIFTS[MAP.id] === 'ilmarata' ? null : cableSpot(); if (!CF) track = null;

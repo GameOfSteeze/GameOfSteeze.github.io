@@ -33,7 +33,7 @@ const ahead = (i, off, dd = 12) => { const z = W.MAP.zones[i], s = Math.sign(z.X
 export function marks() {
   if (!W.MAP.zones.length || W.MAP.look.cave) return [];
   switch (W.MAP.id) {
-    case 'kaira': return [{ ...ahead(0, 17), w: 9, a: 26, b: 250 }];
+    case 'kaira': return [{ x: W.TOWER.x, d: W.TOWER.d, s: 1, w: 9, a: 26, b: 250 }];
     case 'neulat': return [{ ...ahead(1, 20, 22), w: 11, a: 16, b: 30 }];
     case 'betoni': return [{ ...ahead(0, 25, 20), w: 15, a: 14, b: 14 }, { ...ahead(2, 25, 20), w: 15, a: 14, b: 14 }];
     case 'kirsikka': return [{ ...ahead(0, 24, 18), w: 15, a: 15, b: 15, S: 2.3, n: 5 }, { ...ahead(2, 20, 16), w: 10, a: 10, b: 10, S: 1.5, n: 3 }, { ...ahead(3, 18, 14), w: 9, a: 9, b: 9, S: 1.3, n: 3 }];

@@ -5,7 +5,7 @@ import { photo, base, texQuality } from './tex.js';
 
 export const U = {
   uTime: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uFogCol: { value: new THREE.Color() }, uFogSun: { value: new THREE.Color() }, uFogD: { value: .0001 },
-  uMist: { value: new THREE.Vector4(-350, 90, .0002, 0) }, uNight: { value: 0 }, uNoise: { value: null }, uRock: { value: null }, uSnow: { value: null }, uShade: { value: new THREE.Color() }, uLampCol: { value: new THREE.Color(1, .56, .19) }, uHead: { value: new THREE.Vector3() }, uFill: { value: 0 }, uStorm: { value: 0 }, uLX: { value: new Float32Array(24).fill(1e4) }, uRkA: { value: new THREE.Color('#201f22') }, uRkB: { value: new THREE.Color('#5c5650') }, uGlit: { value: 1 }, uCaveT: { value: null }, uCaveK: { value: 0 }, uCaveN: { value: 1 }, uHaze: { value: 1 }, uWood: { value: 0 },
+  uMist: { value: new THREE.Vector4(-350, 90, .0002, 0) }, uAmbA: { value: new THREE.Vector3(1, 1, 1) }, uAmbB: { value: new THREE.Vector3(1, 1, 1) }, uNight: { value: 0 }, uNoise: { value: null }, uRock: { value: null }, uSnow: { value: null }, uShade: { value: new THREE.Color() }, uLampCol: { value: new THREE.Color(1, .56, .19) }, uHead: { value: new THREE.Vector3() }, uFill: { value: 0 }, uStorm: { value: 0 }, uLX: { value: new Float32Array(24).fill(1e4) }, uRkA: { value: new THREE.Color('#201f22') }, uRkB: { value: new THREE.Color('#5c5650') }, uGlit: { value: 1 }, uCaveT: { value: null }, uCaveK: { value: 0 }, uCaveN: { value: 1 }, uHaze: { value: 1 }, uWood: { value: 0 },
 };
 export const FOG_FN = `
 uniform vec3 uFogCol, uFogSun, uSun; uniform float uFogD, uHaze; uniform vec4 uMist;
@@ -34,12 +34,12 @@ export function patch(mat, o = {}) {
       #endif
       vWP = (modelMatrix * w4).xyz; vWN = normalize(mat3(modelMatrix) * n3); }
       ` + (o.vEnd || ''));
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN; uniform sampler2D uNoise, uRock, uSnow; uniform float uTime, uNight; uniform vec3 uShade, uLampCol; uniform float uLX[24];\n' + FOG_FN + (o.fHead || ''))
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN; uniform sampler2D uNoise, uRock, uSnow; uniform vec3 uAmbA, uAmbB; uniform float uTime, uNight; uniform vec3 uShade, uLampCol; uniform float uLX[24];\n' + FOG_FN + (o.fHead || ''))
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (o.fColor || ''))
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (o.fNormal || ''))
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (o.fRough || ''))
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (o.fEmis || ''))
-      .replace('#include <opaque_fragment>', (o.fOut || '') + '\n#include <opaque_fragment>\ngl_FragColor.rgb = airlight(gl_FragColor.rgb, vWP, cameraPosition);');
+      .replace('#include <opaque_fragment>', 'outgoingLight += reflectedLight.indirectDiffuse * (mix(uAmbB, uAmbA, .5 + .5 * dot(normalize(vWN), uSun)) - 1.);\n' + (o.fOut || '') + '\n#include <opaque_fragment>\ngl_FragColor.rgb = airlight(gl_FragColor.rgb, vWP, cameraPosition);');
     if (o.matte) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_maps>', MATTE);
   };
   mat.fog = false; mat.customProgramCacheKey = () => o.key || JSON.stringify([o.vPos, o.fColor, o.fNormal, o.fEmis, o.fOut, o.fRough]);

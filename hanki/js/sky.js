@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { U, ambient } from './shared.js';
 import * as W from './world.js';
+import { SATU } from './tyylit.js';
 const C = h => new THREE.Color(h);
 // gr: [kylläisyys, varjojen sävy, valojen sävy]
 export const TIMES = {
@@ -17,13 +18,15 @@ const CAVE = {
   kide: { el: 64, az: -26, sun: '#ffe3bd', si: 1.05, amb: .4, top: '#6a5a78', mid: '#3a2f48', hor: '#241c30', glow: '#ffdcb0', cloud: '#a08ab0', cloudD: '#3a3048', fog: '#2c2238', fogS: '#5a4356', fd: .0019, mist: [-900, 60, .0001], night: .55, exp: 1.02, cov: .5, shade: '#6a58a8', glit: 1.8, gr: [1.1, '#0a0514', '#fffaf2'], k: 1, flare: 0, cave: 1 },
 };
 for (const c of Object.values(CAVE)) c.yo = { ...c, si: c.si * .22, amb: c.amb * .42, night: .9, k: .3, fd: c.fd * .8 };
-export const timeOf = n => { const c = CAVE[W.MAP.look.cave]; return c ? TIMES[n].night > .5 ? c.yo : c : TIMES[n]; };
+export const timeOf = n => { const c = CAVE[W.MAP.look.cave]; return c ? TIMES[n].night > .5 ? c.yo : c : { ...TIMES[n], ...SATU[n] }; };
 export class Sky {
   constructor(scene, renderer, q) {
     this.scene = scene; this.r = renderer;
-    this.u = { top: { value: C('#fff') }, mid: { value: C('#fff') }, hor: { value: C('#fff') }, glow: { value: C('#fff') }, cloud: { value: C('#fff') }, cloudD: { value: C('#fff') }, cov: { value: .5 }, sunDisc: { value: 1 }, size: { value: 1 }, halo: { value: 0 }, uSun: U.uSun, uTime: U.uTime, uNight: U.uNight, uNoise: U.uNoise, env: { value: 0 }, envD: { value: 0 }, uStorm: U.uStorm, snow: { value: C('#fff') } };
+    // hajavalon sävy koskee vain ulkomaailmaa: sisätilat ja valikot piirretään omina näkyminään ilman sitä
+    scene.onBeforeRender = () => { U.uAmbA.value.set(...this.A); U.uAmbB.value.set(...this.B); }; scene.onAfterRender = () => { U.uAmbA.value.set(1, 1, 1); U.uAmbB.value.set(1, 1, 1); };
+    this.u = { top: { value: C('#fff') }, mid: { value: C('#fff') }, hor: { value: C('#fff') }, glow: { value: C('#fff') }, cloud: { value: C('#fff') }, cloudD: { value: C('#fff') }, cov: { value: .5 }, sunDisc: { value: 1 }, size: { value: 1 }, halo: { value: 0 }, aur: { value: 1 }, uSun: U.uSun, uTime: U.uTime, uNight: U.uNight, uNoise: U.uNoise, env: { value: 0 }, envD: { value: 0 }, uStorm: U.uStorm, snow: { value: C('#fff') } };
     this.mat = new THREE.ShaderMaterial({ uniforms: this.u, side: THREE.BackSide, depthWrite: false, depthTest: false, vertexShader: 'varying vec3 v; void main(){ v = position; vec4 p = projectionMatrix * vec4(mat3(modelViewMatrix) * position, 1.); gl_Position = p.xyww; }',
-      fragmentShader: `varying vec3 v; uniform vec3 top, mid, hor, glow, cloud, cloudD, uSun, snow; uniform float cov, uTime, uNight, uStorm, env, envD, sunDisc, size, halo; uniform sampler2D uNoise;
+      fragmentShader: `varying vec3 v; uniform vec3 top, mid, hor, glow, cloud, cloudD, uSun, snow; uniform float cov, uTime, uNight, uStorm, env, envD, sunDisc, size, halo, aur; uniform sampler2D uNoise;
       float cl(vec2 p){ return texture2D(uNoise, p).r * .56 + texture2D(uNoise, p * 2.13 + .31).r * .27 + texture2D(uNoise, p * 5.1 + .7).r * .12 + texture2D(uNoise, p * 13. + .1).r * .05; }
       void main(){ vec3 d = normalize(v); float h = d.y, s = max(dot(d, uSun), 0.);
         vec3 c = mix(hor, mid, smoothstep(-.02, .22, h)); c = mix(c, top, smoothstep(.12, .85, h));
@@ -42,7 +45,7 @@ export class Sky {
           float ray = .55 + .9 * (texture2D(uNoise, vec2(ap.x * .55 + w * 2. + uTime * .003, .37)).r - .3);
           float b1 = smoothstep(-.03, .05, y0) * exp(-max(y0, 0.) * 3.2), b2 = smoothstep(-.03, .08, y1) * exp(-max(y1, 0.) * 2.6) * .5;
           vec3 au = mix(vec3(.10, .72, .42), vec3(.30, .22, .62), clamp(max(y0, 0.) * 1.5, 0., 1.));
-          c += au * (b1 + b2) * ray * smoothstep(.04, .22, h) * (1. - smoothstep(.55, .95, h)) * .34 * uNight;
+          c += au * (b1 + b2) * ray * smoothstep(.04, .22, h) * (1. - smoothstep(.35, .95, h)) * .34 * uNight * aur;
         }
         if (h > .012) { vec2 p = d.xz / (h + .16) * .055 + vec2(uTime * mix(.00035, .006, uStorm), 0.); p.x *= .62; float a = cl(p), b = cl(p + uSun.xz * .012 + vec2(0., .004));
           float m = smoothstep(cov, cov + .05, a) * smoothstep(.012, .14, h), l = clamp(.55 + (a - b) * 7. + s * .25, 0., 1.);
@@ -56,7 +59,7 @@ export class Sky {
   wide(on) { if (!!this.isW === on) return; this.isW = on; if (on) this.q0 ??= { shadow: this.sm, shadowR: this.sr }; this.setShadow(on ? { shadow: Math.max(2048, this.q0.shadow), shadowR: 260 } : this.q0); this.sun.shadow.normalBias = on ? .4 : this.nb ?? .05; }
   setShadow(q) { const s = this.sun.shadow, r = q.shadowR; s.mapSize.set(q.shadow, q.shadow); Object.assign(s.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: r > 200 ? 900 : 420 }); s.camera.updateProjectionMatrix(); if (s.map) { s.map.dispose(); s.map = null; } this.sr = r; this.sm = q.shadow; }
   set(name) {
-    const t = timeOf(name); this.name = name; U.uCaveK && (U.uCaveK.value = t.cave || 0, U.uCaveN.value = t.k ?? 1); this.t = t; const u = this.u;
+    const t = timeOf(name); this.A = t.A || [1, 1, 1]; this.B = t.B || [1, 1, 1]; this.u.aur.value = t.aur ?? 1; this.name = name; U.uCaveK && (U.uCaveK.value = t.cave || 0, U.uCaveN.value = t.k ?? 1); this.t = t; const u = this.u;
     for (const k of ['top', 'mid', 'hor', 'glow', 'cloud', 'cloudD']) u[k].value.set(t[k]); u.cov.value = t.cov; U.uNight.value = t.night; U.uStorm.value = t.storm || 0; u.sunDisc.value = t.storm ? 0 : 1; u.size.value = t.size || 1; u.halo.value = t.halo || 0; U.uGlit.value = t.glit || 1;
     const e = t.el * Math.PI / 180, a = t.az * Math.PI / 180; U.uSun.value.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
     U.uFogCol.value.set(t.fog); U.uFogSun.value.set(t.fogS); U.uFogD.value = t.fd; U.uMist.value.set(...t.mist, 0); U.uShade.value.set(t.shade);
