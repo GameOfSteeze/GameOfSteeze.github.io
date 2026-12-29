@@ -156,7 +156,7 @@ export function makeProps(scene, renderer, q) {
   if (!C.forest) for (let d = 150, i = 0; d < W.LEN - 60; d += 155, i++) { const e = i % 2 ? 1 : -1; board(i % 2 ? LA : LB, e * (W.HALF - 1.5), d, 5, i % 2 ? 1.5 : 2.3, .7, e * -.55); }
   { const f = W.features.find(f => f.cable), mono = W.LIFTS[W.MAP.id] === 'ilmarata'; for (const a of [100, 58]) if (f.d0 - a > 20) board(sign((mono ? 'ILMARATA' : 'VAIJERI') + ' →', 768, 160, '#17181a', '#ffc814', 118), W.HALF - 3, f.d0 - a, 5, 1.1, 1.1, -.3); }
   if (W.MAP.id === 'kaira') board(sign('LOOJIS XL', 768, 160, '#17181a', '#ffffff', 120), W.cx(1096) - 22, 1096, 5, 1.1, 1, .3);
-  if (W.MAP.uusi) maaliportti({ mesh, steel, snowCap, std, group, sign, W }, W.LEN - 26); else board(sign('MAALI', 1024, 150, '#c80d15', '#ffffff', 120), 0, W.LEN - 26, 18, 2.2, 5);
+  if (C.japan) ; else if (W.MAP.uusi) maaliportti({ mesh, steel, snowCap, std, group, sign, W }, W.LEN - 26); else board(sign('MAALI', 1024, 150, '#c80d15', '#ffffff', 120), 0, W.LEN - 26, 18, 2.2, 5);
   { const P = new Placed(group, q.low), L = []; for (const [i, d] of [6, 9.5].entries()) { const y = W.height(19, d); L.push({ x: 19, y: y - .04, z: -d, ry: i ? 1.69 : 1.51 }); W.addObstacle({ x: 19, d, y, r: 1.1, h: .9 }); } P.add('wooden_picnic_table', L, { snow: q.bare ? 0 : 1, em: nightE + shade }); upd.push((t, dt, p) => p && P.update(p)); }
   makeScenery({ C, group, mesh, inst, scatter, steel, black, wood, snowCap, upd, nightE, shade, q, mergeGeo, box, cyl, rockGeo, birch, sign, board, logo, busy, marks: MK, sites: ST, AS: park.AS });
   maisema({ mesh, nightE, shade, q }); jaatikko({ mesh, mergeGeo, scatter, nightE, shade, q }); jarvenJaa({ group, nightE, shade, q });

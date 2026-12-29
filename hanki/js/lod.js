@@ -47,3 +47,17 @@ export function bodyLod(meshes, d) {
   for (const m of meshes) { let g = m.geometry; if (!g) continue; const base = g.userData.lodOf || g; let e = BODY.get(base); if (!e) { if (!base.index || base.index.count < 3000) { BODY.set(base, { no: true }); continue; } BODY.set(base, e = { G: [base] }); const id = base; simplify(base, BE.map((x, i) => [x, .004 * (i + 1), i ? ['Permissive', 'Prune'] : ['Prune']]), O => { for (const I of O) { const s = share(id, I); s.userData = { ...id.userData, lodOf: id }; e.G.push(s); } }); }
     if (e.no || e.G.length < 4) continue; let l = 0; while (l < 3 && d > BD[l]) l++; if (g !== e.G[l]) m.geometry = e.G[l]; }
 }
+
+// Monistettu malli (tuolit, liput, bambu): jokainen kappale piirretään etäisyyden mukaan täytenä tai kevyenä. G = valmiit kevyet mallit tai virheet metreinä
+export class Jako {
+  constructor(o, inst, G, D, max = 1e9) {
+    this.o = o; this.D = D; this.max = max; this.n = o.count; this.src = new Float32Array(o.instanceMatrix.array); this.F = [o]; this.at = null; const add = L => { if (!o.parent?.parent) return; L.forEach((g, i) => { const f = inst(g, o.material, this.n, o.castShadow && !i); f.count = 0; f.customDepthMaterial = o.customDepthMaterial; f.renderOrder = o.renderOrder; this.F.push(f); }); this.at = null; };
+    if (typeof G[0] !== 'number') queueMicrotask(() => add(G)); else { let g = o.geometry; if (!g.index) { const w = weld(g); g.dispose(); g = o.geometry = w; } queueMicrotask(() => lighter(g, G, add)); }
+  }
+  set(i, m) { m.toArray(this.src, i * 16); this.live = true; }
+  update(p) {
+    if (!p) return; const a = this.at; if (!this.live && a && Math.hypot(p.x - a.x, p.y - a.y, p.z - a.z) < 3) return; this.at = { x: p.x, y: p.y, z: p.z }; const F = this.F, S = this.src, D = this.D, c = [0, 0, 0, 0];
+    for (let i = 0; i < this.n; i++) { const k = i * 16, d = Math.hypot(S[k + 12] - p.x, S[k + 13] - p.y, S[k + 14] - p.z); if (d > this.max) continue; let l = 0; while (l < F.length - 1 && d > D[l]) l++; const T = F[l].instanceMatrix.array, j = c[l]++ * 16; for (let q = 0; q < 16; q++) T[j + q] = S[k + q]; }
+    F.forEach((f, l) => { f.count = c[l]; f.visible = c[l] > 0; f.instanceMatrix.needsUpdate = true; });
+  }
+}

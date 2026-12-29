@@ -7,6 +7,7 @@ import { berm } from './relief.js';
 import { water } from './tornit.js';
 import { kivi, muuri, ikkuna, pillow } from './satu.js';
 import { std } from './shared.js';
+import { japaniTalo, kori, pinnat, piirra } from './temppeli.js';
 const KIND = ['mast', 'water', 'house', 'watch', 'tanks'];
 // tasaiset paikat vuorotellen molemmin puolin rataa
 export function sites(marks) {
@@ -35,6 +36,7 @@ export function buildSites(ctx, H, glow) {
     for (let q = y0 + 3.2; q < top; q += .9) B.dark.push(new THREE.TorusGeometry(.38, .014, 6, 18, Math.PI * 1.15).rotateX(Math.PI / 2 * -back).translate(X, q, Z + back * (R0 + .26))); for (const u of [-.36, 0, .36]) bar(B.dark, at(u, y0 + 3.2, .26 + Math.sqrt(.145 - u * u)), at(u, top, .26 + Math.sqrt(.145 - u * u)), .012, 6);
     for (let i = 0; i < 14; i++) { const a = i * .4488, b = a + .4488, p = (q, v) => V(X + Math.sin(q) * R0 * .96, T + .1 + v, Z + Math.cos(q) * R0 * .96); bar(B.dark, p(a, 0), p(a, .95), .02, 6); for (const v of [.5, .95]) bar(B.dark, p(a, v), p(b, v), .016, 6); }
     B.red.push(cyl(.42, .42, .1, 0, 0, 0, 24).rotateX(Math.PI / 2).translate(0, 2.2, R0 + .1).rotateY(1.1).translate(X, y0, Z)); for (let i = 0; i < 8; i++) B.dark.push(cyl(.03, .03, .05, 0, 0, 0, 6).rotateX(Math.PI / 2).translate(Math.cos(i * .785) * .34, 2.2 + Math.sin(i * .785) * .34, R0 + .17).rotateY(1.1).translate(X, y0, Z)); };
+  if (W.MAP.look.japan) { const m = pinnat(ctx, glow); S.forEach((s, i) => { const K = kori(); japaniTalo(K, s, i, ctx.q.low); piirra(K.M, m, mesh); }); return; }
   let i2 = 3; for (const s of S) {
     const { x, d, y } = s, z = -d, yt = s.top, put = o => W.addObstacle({ x, d, y, ...o });
     if (s.kind === 'house') { H.chalet(x, d, 8.5, 11, 2, s.s * 1.35, 'timber', '#6b2f22'); continue; }
