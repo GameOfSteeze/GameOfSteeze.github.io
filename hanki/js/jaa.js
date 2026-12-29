@@ -17,7 +17,7 @@ export const jaaMat = (nightE, shade, side = THREE.DoubleSide) => std({ color: '
     snJ = smoothstep(.5, .78, wn.y + .3 * (c - .5) + .2 * (b - .5)); diffuseColor.rgb = mix(k, vec3(.87, .9, .95), snJ); }`,
   fRough: '{ float r2 = texture2D(uNoise, vWP.xy * .8 + vWP.z).r; roughnessFactor = mix(mix(.1, .42, smoothstep(.35, .7, r2)), .95, snJ); }',
   fNormal: '{ vec3 cn = texture2D(uNoise, vWP.xy * .31 + vWP.z * .27).gba - .5, c2 = texture2D(uNoise, vWP.zy * 1.3 + vWP.x).gba - .5; normal = normalize(normal + (viewMatrix * vec4(cn * .5 + c2 * .22, 0.)).xyz * (1. - .7 * snJ)); }',
-  fEmis: nightE + shade + '{ float fr = pow(1. - abs(dot(normalize(cameraPosition - vWP), normalize(vWN))), 2.); totalEmissiveRadiance += (1. - snJ) * mix(vec3(.015, .075, .11), vec3(.0, .1, .3), smoothstep(.2, .9, vQ.x)) * (.75 + 1.1 * fr) * (1. - .62 * uNight); }' });
+  fEmis: nightE + shade + '{ float fr = pow(max(1. - abs(dot(normalize(cameraPosition - vWP), normalize(vWN))), 0.), 2.); totalEmissiveRadiance += (1. - snJ) * mix(vec3(.015, .075, .11), vec3(.0, .1, .3), smoothstep(.2, .9, vQ.x)) * (.75 + 1.1 * fr) * (1. - .62 * uNight); }' });
 
 // Rännin seinä: painanteet, railot, kerrokset ja ylhäällä sisään kaatuva reuna. Pinta pysyy aina maaston edessä.
 function seina(s, a, b, low) {

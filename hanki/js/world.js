@@ -205,8 +205,8 @@ function ryoppy(x, d, H, L, name, col, hill = 1) { features.push({ type: 'stairs
 const tolppa = (x, d, L, H, name, col) => free('tube', x, d, L, u => [.12 + H * Math.pow(u, 1.35)], name, col, { half: .12, kick: .8, run: 20 });
 // kolme reiliä portaittain, jokainen edellistä alempana ja sivummalla: siirtymä hypätään
 function siirtymat(x, d, s, name, col) { ramp(x, d - .3, 1.95, 2.6); [[0, 1.9], [2.6, 1.3], [5.2, .75]].forEach(([o, h], i) => free('tube', x + s * o, d + i * 15, 13, u => [h + .1 * Math.sin(Math.PI * u)], name + ' ' + 'ABC'[i], (col + i) % 3, { run: 16 })); }
-// kaksi putkea, jotka kiertyvät toistensa ympäri
-function punos(x, d, L, name) { ramp(x - .9, d - .3, .75, 2.4); ramp(x + .9, d - .3, .75, 2.4); for (const s of [-1, 1]) free('tube', x + s * .9, d, L, u => { const a = Math.PI * 3 * u; return [.7 + .55 * u + .42 * (1 - Math.cos(a * 2)) * (s > 0 ? 1 : .35), s * .9 * (Math.cos(a) - 1)]; }, name, s > 0 ? 2 : 0); }
+// yksi putki, joka kiemurtelee ja aaltoilee kuin punos
+function punos(x, d, L, name) { ramp(x, d - .3, .75, 2.6); free('tube', x, d, L, u => { const a = Math.PI * 3 * u, k = smooth(0, .12, u); return [.7 + .55 * u + .3 * (1 - Math.cos(a * 2)), 1.25 * k * Math.sin(a)]; }, name, 2, { half: .12 }); }
 // tulivuori ja kaarireili sen yli
 function vulkaani(x, d, R, H, name, over) { features.push({ type: 'vulkaani', x, dc: d, d0: d - R * 1.22, end: d + R * 1.22, R, H, w: R * 1.3, r: R, lip: d, name }); if (over) free('tube', x + R + 1.4, d - 11, 24, u => [.7 + (H + .3) * Math.sin(Math.PI * u), -(R + 1.4) * Math.sin(Math.PI * u) * .55], over, 2, { half: .12 }), ramp(x + R + 1.4, d - 11.3, .72, 2.6); }
 const selka = (x, d, L, H, a, n, name) => features.push({ type: 'selka', x, d0: d, L, H, a, n, w: 6 + a, r: 5.5 + a + 22, lip: d + 14, end: d + L, name });
