@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { box, cyl } from './props.js';
 import { pipe, drift, mound } from './forms.js';
+import { muuri, pillow } from './satu.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI, flat = g => g.index ? g.toNonIndexed() : g, all = o => { for (const k in o) o[k] = o[k].map(flat); return o; };
 const wheel = (r, w) => [new THREE.LatheGeometry([[r * .55, -w / 2], [r * .9, -w / 2], [r, -w * .36], [r * .9, -w * .1], [r * .9, w * .1], [r, w * .36], [r * .9, w / 2], [r * .55, w / 2]].map(q => new THREE.Vector2(...q)), 20).rotateZ(PI / 2), new THREE.CylinderGeometry(r * .56, r * .56, w * .5, 16).rotateZ(PI / 2), new THREE.CylinderGeometry(r * .2, r * .2, w * 1.5, 10).rotateZ(PI / 2)];
 // ritilätaso kaiteella
@@ -20,7 +21,7 @@ export function tower(H, a, seed = 1) {
 // Asema: R = köysipyörän säde, H = köyden korkeus maasta, dir = -1 linja lähtee -z-suuntaan
 export function station(R, H, dir, seed = 1) {
   const st = [], dk = [], red = [], rub = [], sn = [], cc = [], win = [], wd = [], k = Math.min(1.25, Math.max(.8, H / 10)), W = R * 1.25, L = R * 2 + 2.2;
-  cc.push(box(2.9, 1.5, 3.4, 0, -.35, 0), box(2.3, .25, 2.8, 0, .5, 0)); st.push(cyl(.5 * k, .72 * k, H - .9, 0, (H - .9) / 2 + .3, 0, 28)); for (let i = 0; i < 16; i++) st.push(cyl(.03, .03, .22, Math.cos(i * PI / 8) * .84 * k, .7, Math.sin(i * PI / 8) * .84 * k, 6)); st.push(cyl(.95 * k, .95 * k, .06, 0, .64, 0, 28)); for (const u of [.35, .7]) st.push(cyl(.72 * k - .2 * k * u + .09, .72 * k - .2 * k * u + .09, .1, 0, H * u, 0, 28)); sn.push(mound(2.2, .55, seed));
+  cc.push(box(2.9, 1.5, 3.4, 0, -.35, 0), box(2.3, .25, 2.8, 0, .5, 0)); st.push(cyl(.5 * k, .72 * k, H - .9, 0, (H - .9) / 2 + .3, 0, 28)); for (let i = 0; i < 16; i++) st.push(cyl(.03, .03, .22, Math.cos(i * PI / 8) * .84 * k, .7, Math.sin(i * PI / 8) * .84 * k, 6)); st.push(cyl(.95 * k, .95 * k, .06, 0, .64, 0, 28)); for (const u of [.35, .7]) st.push(cyl(.72 * k - .2 * k * u + .09, .72 * k - .2 * k * u + .09, .1, 0, H * u, 0, 28)); cc.push(...muuri(3.7, 4.2, -1.3, 1.05, seed, .62)); sn.push(pillow(1.8, 2.05, (x, z) => 0, .34, seed + 2, 22, 22, .05).translate(0, 1.05, 0)); for (let i = 0; i < 9; i++) sn.push(mound(1.3, .5 + .3 * ((i * 37 % 10) / 10), i + seed).translate(Math.cos(i * .7) * 2.3, 0, Math.sin(i * .7) * 2.5));
   // köysipyörä pinnoineen
   const T = .16; rub.push(new THREE.TorusGeometry(R, .09, 10, 64).rotateX(PI / 2).translate(0, H, 0)); red.push(new THREE.TorusGeometry(R - .12, T, 8, 64).rotateX(PI / 2).scale(1, .8, 1).translate(0, H, 0), cyl(.42, .42, .34, 0, H, 0, 24)); for (let i = 0; i < 8; i++) { const a = i * PI / 4; red.push(box(R - .4, .16, .1, R / 2, 0, 0).rotateY(a).translate(0, H, 0)); }
   // kannatinrunko
@@ -28,7 +29,7 @@ export function station(R, H, dir, seed = 1) {
   // konehuoneen kuori: viistottu nokka, pyöristetyt reunat, ikkunanauha ja säleiköt
   { const hh = 1.5, s = new THREE.Shape(), a = L / 2, r = .32, P = [[-a, 0], [-a, hh * .8], [-a + .5, hh], [a - 1.5, hh], [a - .15, hh * .42], [a, 0]]; s.moveTo(-a + r, 0); for (let i = 0; i < P.length; i++) { const [x, y] = P[(i + 1) % P.length], [x0, y0] = P[i], [x1, y1] = P[(i + 2) % P.length], d0 = Math.hypot(x - x0, y - y0), d1 = Math.hypot(x1 - x, y1 - y), q = Math.min(r, d0 * .4, d1 * .4); s.lineTo(x + (x0 - x) * q / d0, y + (y0 - y) * q / d0); s.quadraticCurveTo(x, y, x + (x1 - x) * q / d1, y + (y1 - y) * q / d1); }
     const g = new THREE.ExtrudeGeometry(s, { depth: W - .3, bevelEnabled: true, bevelThickness: .15, bevelSize: .12, bevelSegments: 4, curveSegments: 8 }).translate(0, 0, -(W - .3) / 2).rotateY(dir < 0 ? PI / 2 : -PI / 2).translate(0, H + .42, 0); red.push(g); const f = -dir; for (const e of [-1, 1]) { win.push(new THREE.BoxGeometry(.03, .5, L * .42).translate(e * (W / 2 + .005), H + 1.25, f * L * .12)); dk.push(box(.05, .06, L * .42 + .1, e * W / 2, H + 1.52, f * L * .12), box(.05, .06, L * .42 + .1, e * W / 2, H + .98, f * L * .12)); for (let i = 0; i <= 4; i++) dk.push(box(.05, .5, .05, e * W / 2, H + 1.25, f * L * .12 + (i / 4 - .5) * L * .42)); for (let i = 0; i < 6; i++) dk.push(box(.05, .035, .8, e * (W / 2 + .01), H + 1 + i * .09, -f * L * .24)); }
-    sn.push(drift(W * .92, L - 2.3, .4, seed + 3).translate(0, H + .42 + hh + .02, f * .55)); }
+    sn.push(pillow(W * .47, L / 2 - 1.05, () => 0, .62, seed + 3, 24, 30, .06).translate(0, H + .42 + hh + .02, f * .5)); }
   // huoltotaso ja tikkaat
   for (const e of [-1, 1]) dk.push(...deck(L * .7, .6, e * (W / 2 + .42), H - .55, 0, e)); for (const e of [-1, 1]) st.push(pipe(V(e * .22 - .0, .6, .95 * k), V(e * .22, H - .5, .8 * k), .024, 8)); for (let y = .9; y < H - .5; y += .3) st.push(new THREE.CylinderGeometry(.014, .014, .44, 6).rotateZ(PI / 2).translate(0, y, k * (.95 - .15 * y / H)));
   // hissivahdin koppi

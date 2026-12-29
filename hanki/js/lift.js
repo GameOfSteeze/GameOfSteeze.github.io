@@ -4,6 +4,7 @@ import * as W from './world.js';
 import { std, U } from './shared.js';
 import { RED } from './park.js';
 import { station as asema } from './linja.js';
+import { satutalo, satuPiirto } from './satu.js';
 import { clamp, lerp, smooth } from './util.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -17,7 +18,7 @@ export const ride = { on: false, s: 0, off: 0, L: 1, at: null, kind: 'tuoli', si
 export const GATE = 36;                     // portti maalin jälkeen, metriä
 
 export function makeLift({ mesh, inst, steel, black, snowCap, upd, nightE, shade, mergeGeo, box, cyl, line, chairG, padG, padM, board, sign, logo, wood }) {
-  const kind = ride.kind = KINDS[W.MAP.id] || 'tuoli', Y = W.height, X = W.LIFTX, top = 14, bot = W.LEN + 20, red = std({ color: RED, roughness: .35, metalness: .25 }, { key: 'st', fEmis: nightE + shade });
+  const kind = ride.kind = KINDS[W.MAP.id] || 'tuoli', Y = W.height, X = W.LIFTX, top = 14, bot = W.LIFTBOT, red = std({ color: RED, roughness: .35, metalness: .25 }, { key: 'st', fEmis: nightE + shade });
   const glass = std({ color: '#9fb6c4', roughness: .04, metalness: 0, transparent: true, opacity: .2, envMapIntensity: 1.4, side: THREE.DoubleSide, depthWrite: false }, { key: 'pl4' }), warm = std({ color: '#2a2118', emissive: '#ffd9a0', roughness: .4 }, { key: 'lamp' }); upd.push(() => { warm.emissiveIntensity = lerp(.3, 2.6, U.uNight.value); });
   ride.on = false; ride.s = 0; ride.off = 0; ride.skis = true; ride.sit = 0; ride.half = 0; ride.down = 0;
   // asemat: katos, kone ja portaat
@@ -47,5 +48,6 @@ export function makeLift({ mesh, inst, steel, black, snowCap, upd, nightE, shade
       if (up) { const dr = top + l.L - s0; b.set(x, Y(x, dr) + .8, -dr - .25); } else b.set(x, a.y - 1.5, -d); dir.copy(b).sub(a); const len = dir.length(); dir.divideScalar(len); m.quaternion.setFromUnitVectors(dn, dir); m.position.copy(a); m.scale.set(1, len - bow + .03, 1); m.updateMatrix(); cord.setMatrixAt(i, m.matrix); m.position.addScaledVector(dir, len - bow); m.scale.setScalar(1); m.updateMatrix(); bar.setMatrixAt(i, m.matrix); }
       for (const o of [hang, cord, bar]) o.instanceMatrix.needsUpdate = true; }); }
   const pane = std({ color: '#141a20', emissive: '#ffd9a0', roughness: .06, metalness: .1, envMapIntensity: 1.5 }, { key: 'lasi' }), kumi = std({ color: '#17181a', roughness: .85 }, { key: 'kumi', fEmis: nightE + shade }), bet = std({ color: '#a7a49e', roughness: .9 }, { key: 'conc', fEmis: nightE + shade }), lauta = std({ color: '#7a5638', roughness: .85 }, { key: 'plank', fEmis: nightE + shade }); const slope = (x, d) => Math.abs(Y(x + 1.2, d) - Y(x - 1.2, d)) + Math.abs(Y(x, d + 1.2) - Y(x, d - 1.2)); upd.push(() => { pane.emissiveIntensity = lerp(.02, 1.6, U.uNight.value); });
-  for (const [i, d] of [top - 3, bot + 3].entries()) { const y = Y(X, d), S = asema(side, H + .64, i ? 1 : -1, i + 2), mt = { steel: steel('#8a9299', .5, .55), dark: black, red, rubber: kumi, snow: snowCap, conc: bet, win: pane, wood: lauta }, hx = [1, -1].map(e => e * (side + 3.4)).sort((a, b) => slope(X + a, d) - slope(X + b, d))[0], hy = Math.min(...[-1, 1].flatMap(a => [-1, 1].map(b => Y(X + hx + a, d + b)))) + .12; for (const [o, px, py] of [[S.main, X, y], [S.hut, X + hx, hy]]) for (const k in o) mesh(mergeGeo(o[k]).translate(px, py, -d), mt[k], k !== 'win'); W.addObstacle({ x: X + hx, d, y: hy, hw: 1.2, hl: 1.4, h: 2.6 }); W.addObstacle({ x: X, d, y, r: 1.2, h: 6 }); }
+  for (const [i, d] of [top - 3, bot + 3].entries()) { const y = Y(X, d), S = asema(side, H + .64, i ? 1 : -1, i + 2), mt = { steel: steel('#8a9299', .5, .55), dark: black, red, rubber: kumi, snow: snowCap, conc: bet, win: pane, wood: lauta }, hx = [1, -1].map(e => e * (side + 3.4)).sort((a, b) => slope(X + a, d) - slope(X + b, d))[0], hy = Math.min(...[-1, 1].flatMap(a => [-1, 1].map(b => Y(X + hx + a, d + b)))) + .12; for (const [o, px, py] of [[S.main, X, y]]) for (const k in o) mesh(mergeGeo(o[k]).translate(px, py, -d), mt[k], k !== 'win'); { const gl = (c, a, b) => { const m = std({ color: '#2a2118', emissive: c, roughness: .4 }, { key: 'lamp' }); upd.push(() => { m.emissiveIntensity = lerp(a, b, U.uNight.value) * 2.2; }); return m; }, warmP = std({ color: '#3a2a18', emissive: '#ffb765', roughness: .2 }, { key: 'lasi' }); upd.push(() => { warmP.emissiveIntensity = lerp(.55, 1.8, U.uNight.value); }); const K = satutalo({ w: 2.5, l: 2.9, H: 2.1, up: 1.75, over: .62, gab: 1.3, deep: 1.1, T: .42, wy: 1.35, wh: .85, stone: .36, front: [[.78, .8]], side: [[0, 1]], door: { z: -.55, w: .82, h: 1.85 }, chim: [-.5, .7, .42], seed: i + 5, low: 1 }), r0 = hx > 0 ? Math.PI : 0; satuPiirto({ mesh, mergeGeo, std, steel, black, snowCap, nightE, shade }, gl, warmP)(K, g => g.rotateY(r0).translate(X + hx, hy + .1, -d)); }
+    W.addObstacle({ x: X + hx, d, y: hy, hw: 1.35, hl: 1.55, h: 3.6 }); W.addObstacle({ x: X, d, y, r: 1.2, h: 6 }); }
 }

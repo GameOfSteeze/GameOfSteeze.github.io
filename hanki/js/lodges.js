@@ -16,7 +16,7 @@ function pagoda(a, b, rb, H, lift, y0, th = .16) {
 }
 // Palauttaa true, jos teemalla on oma rakennus. kaira käyttää hirsimökkiä.
 export function lodge(id, { group, upd, glow, pane, nightE, shade, snowCap, black, wood, sign, base, w, l }) {
-  if (!['neulat', 'betoni', 'kirsikka', 'vuono', 'jatti', 'metsa'].includes(id)) return null;
+  if (!['neulat', 'betoni', 'kirsikka', 'vuono', 'jatti'].includes(id)) return null;
   const R = rng(41), F = w / 2, em = nightE + shade, add = (g, m, c = true) => { const o = new THREE.Mesh(Array.isArray(g) ? mergeGeo(g) : g, m); o.castShadow = c; o.receiveShadow = true; group.add(o); return o; }, m = (color, key, fColor, o = {}) => std({ color, roughness: .85, ...o }, { key: 'lo' + key, fColor, fEmis: em });
   const neon = (c, d = 2.2, n = 5) => glow(c, d, n), door = (mat, wn = '#ffc27a', h = 2.2, dw = 1.3) => { add(box(.12, h, dw, F + .03, h / 2, 0), mat).name = 'ovi'; add([box(.16, .75, dw * .55, F + .03, h * .7, 0)], glow(wn, .6, 1.8), false); add([box(.2, h + .15, .14, F + .03, h / 2 + .07, -dw / 2 - .07), box(.2, h + .15, .14, F + .03, h / 2 + .07, dw / 2 + .07), box(.2, .16, dw + .28, F + .03, h + .1, 0), box(.06, .3, .05, F + .13, 1.05, dw * .36)], black); };
   const deck = mat => add([box(2.7, .2, l + .4, F + 1.3, -.1, 0), box(2.6, base, l, F + 1.2, -.15 - base / 2, 0)], mat), plate = (txt, W, H, bg, fg, sz, x, y, z, e = .5) => { const t = sign(txt, Math.round(W * 170), Math.round(H * 170), bg, fg, sz), o = new THREE.Mesh(new THREE.PlaneGeometry(W, H), std({ map: t, emissiveMap: t, emissive: '#ffffff', emissiveIntensity: e, roughness: .5 }, { key: 'lit' })); o.position.set(x, y, z); o.rotation.y = Math.PI / 2; group.add(o); return o; };
