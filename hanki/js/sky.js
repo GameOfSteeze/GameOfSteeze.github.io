@@ -47,9 +47,12 @@ export class Sky {
           vec3 au = mix(vec3(.10, .72, .42), vec3(.30, .22, .62), clamp(max(y0, 0.) * 1.5, 0., 1.));
           c += au * (b1 + b2) * ray * smoothstep(.04, .22, h) * (1. - smoothstep(.35, .95, h)) * .34 * uNight * aur;
         }
+        // yläpilvet: jäiset untuvat, jotka venyvät tuulen suuntaan ja hehkuvat auringon ympärillä
+        if (h > .02 && uStorm < .5) { vec2 q = d.xz / (h + .22) * .05; q = vec2(q.x * .8 + q.y * .6, q.y * .8 - q.x * .6) + vec2(uTime * .00012, 0.); float w0 = texture2D(uNoise, q * .7).r - .5, st = texture2D(uNoise, vec2(q.x * .35, q.y * 2.6 + w0 * .16)).r * .5 + texture2D(uNoise, vec2(q.x * 1.1 + .3, q.y * 9. + w0 * .4)).r * .3 + texture2D(uNoise, vec2(q.x * 3. + .7, q.y * 23. + w0 * .8)).r * .2, mk = smoothstep(.4, .68, texture2D(uNoise, q * .43 + .57).r); float ci = smoothstep(.42, .7, st) * mk * smoothstep(.03, .2, h);
+          c = mix(c, mix(cloud, glow, .35 * pow(s, 3.)) * (1. - .8 * uNight) + glow * pow(s, 10.) * .5 * (1. - uNight), ci * .42); }
         if (h > .012) { vec2 p = d.xz / (h + .16) * .055 + vec2(uTime * mix(.00035, .006, uStorm), 0.); p.x *= .62; float a = cl(p), b = cl(p + uSun.xz * .012 + vec2(0., .004));
-          float m = smoothstep(cov, cov + .05, a) * smoothstep(.012, .14, h), l = clamp(.55 + (a - b) * 7. + s * .25, 0., 1.);
-          vec3 cc = mix(cloudD, cloud, l) + glow * pow(s, 14.) * .5 * (1. - uNight); c = mix(c, cc, m * .93); if (uStorm > .5) { float dk = cl(p * .6 + uTime * .002); c = mix(c * (.55 + .9 * dk), c, .15); } }
+          float dt = texture2D(uNoise, p * 31.).r * .5 + texture2D(uNoise, p * 67. + .4).r * .5 - .5, m = smoothstep(cov, cov + .085, a + dt * .035) * smoothstep(.012, .14, h), th = smoothstep(cov, cov + .2, a), l = clamp(.6 + (a - b) * 8. + s * .25 + dt * .28 - th * .38, 0., 1.);
+          vec3 cc = mix(cloudD, cloud, l) + glow * (pow(s, 14.) * .5 + pow(s, 5.) * 1.5 * m * (1. - m) * 2.) * (1. - uNight); c = mix(c, cc, m * .95); if (uStorm > .5) { float dk = cl(p * .6 + uTime * .002); c = mix(c * (.55 + .9 * dk), c, .15); } }
         if (env > .5) { c = mix(c, vec3(dot(c, vec3(.25, .6, .15))) * vec3(.97, 1., 1.06), envD); if (h < 0.) c = snow; }
         gl_FragColor = vec4(c, 1.); }` });
     const m = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), this.mat); m.frustumCulled = false; m.renderOrder = -10; scene.add(m); this.mesh = m;
