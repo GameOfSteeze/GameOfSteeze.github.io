@@ -1,4 +1,5 @@
 // Asento syntyy fysiikasta: painopiste, kanttaus, kierre ja iskut liikuttavat kehoa. Kaatuessa vartalo on räsynukke.
+import { taivuta } from './kangas.js';
 import * as THREE from 'three';
 import * as W from './world.js';
 import { GRABS } from './grabs.js';
@@ -172,7 +173,7 @@ export function applyFrame(o, body, gear) {
     set(13 + s, an[s], gear.loose ? t : sq[s]); gear.skis[s].position.copy(sp[s]); gear.skis[s].quaternion.copy(sq[s]); }
   for (let s = 0; s < 2; s++) { v(); gear.poles[s].position.copy(grip[s]); gear.poles[s].quaternion.copy(q()); }
   if (body.chain) { body.chain.matrix.copy(B[1].matrixWorld); body.chain.matrixWorldNeedsUpdate = true; } if (body.hat) { body.hat.matrix.copy(B[2].matrixWorld); body.hat.matrixWorldNeedsUpdate = true; }
-  body.lastF = o; body.av?.pose(o, body.grip, body); gear.flex[0].value.set(o[i], o[i + 1]); gear.flex[1].value.set(o[i + 2], o[i + 3]);
+  taivuta(body); body.lastF = o; body.av?.pose(o, body.grip, body); gear.flex[0].value.set(o[i], o[i + 1]); gear.flex[1].value.set(o[i + 2], o[i + 3]);
   return P;
 }
 export { boneOrg, NB };

@@ -13,7 +13,7 @@ export function shape(src, kind) {
   for (let i = 0; i < p.count; i++) {
     let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const s = Math.sign(x) || 1, ax = Math.abs(x), al = (ax - .185) * .707 - (y - 1.405) * .707;
     if (kind === 'jacket') {
-      const arm = smooth(-.01, .07, al), t = 1 - arm; let X = ax, Z = z - .008;
+      const arm = smooth(-.01, .07, al) * smooth(-.15, -.1, (ax - .185) * .707 + (y - 1.405) * .707), t = 1 - arm; let X = ax, Z = z - .008;
       const w = 1 - .17 * bump(y, 1.1, .1) + .035 * bump(y, .87, .09) - .07 * smooth(1.2, 1.36, y); X *= lerp(1, w, t); Z *= lerp(1, 1 - .15 * bump(y, 1.09, .1) - .09 * smooth(1.18, 1.4, y) * smooth(1.52, 1.44, y), t);
       if (z < 0) Z -= .022 * t * bump(y, 1.275, .062) * bump(ax, .075, .07);
       const v = (X - .185) * .707 + (y - 1.405) * .707, k = arm * .15; X -= v * .707 * k; y -= v * .707 * k; Z *= 1 - k; x = s * X; z = Z + .008;
