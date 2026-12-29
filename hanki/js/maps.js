@@ -147,7 +147,7 @@ export const MAPS = [
     } },
 
   // Jääränni: jäätikön pinta, sininen ränni jään sisällä, jäätornit, jääputous, hirsikylän katu, isot hyppyrit ja jäätynyt järvi.
-  { id: 'neulat', uusi: 1, tun: [['lato', -9, 902, 18, 8, 'HEINÄLATO']], cut: [], big: [630, 1.95, 11, 88], ranni: [168, 452], sillat: [262, 338, 420], rosot: [160, 462],
+  { id: 'neulat', uusi: 1, tun: [], cut: [], big: [630, 1.95, 11, 88], ranni: [168, 452], sillat: [262, 338, 420], rosot: [160, 462],
     bends: [[190, 104, -38, 'gully'], [312, 112, 46, 'gully'], [496, 92, -30, 'drop', .1, 15, 5], [752, 92, 28, 'mutka'], [884, 98, -34, 'mutka'], [1176, 96, 26, 'mutka']],
     wid: [[0, 23], [80, 26], [140, 24], [180, 21], [440, 21], [470, 27], [560, 32], [640, 33], [730, 29], [780, 23], [980, 22], [1040, 28], [1130, 32], [1240, 29], [1330, 27], [1400, 24], [1440, 22], [1486, 14]],
     loppu: { tyyppi: 'jarvi', X: 42, d0: -34, L: 104, hissi: 62, portti: 54, mokki: [-14, 98, .1], jarvi: [6, 76, 104, 88] },
@@ -181,7 +181,7 @@ export const MAPS = [
     } },
 
   // Takapiha: vuorikaupunki. Näköalapuisto, vanhakaupunki, ratasilta, asemahalli, ratapiha, neonkatu ja kellotorin aukio.
-  { id: 'betoni', uusi: 1, tun: [['alikulku', -12, 566, 14, 9, 'ALIKULKU']], cut: [], big: [652, 1.6, 10, 70], halli: [372, 480], viadukti: 326,
+  { id: 'betoni', uusi: 1, tun: [], cut: [], big: [652, 1.6, 10, 70], halli: [372, 480], viadukti: 326,
     bends: [[128, 96, 26, 'mutka'], [236, 84, -20, 'gully'], [500, 92, -40, 'mutka'], [664, 92, 34, 'drop', .1, 13, 4.5], [846, 104, -30, 'mutka'], [1118, 108, 34, 'mutka']],
     wid: [[0, 22], [90, 24], [150, 21], [330, 20], [370, 19], [484, 19], [520, 27], [640, 28], [700, 24], [770, 25], [860, 23], [1000, 24], [1080, 29], [1240, 30], [1330, 26], [1400, 23], [1440, 22], [1486, 15]],
     loppu: { tyyppi: 'tori', X: 26, d0: -40, L: 108, hissi: 58, portti: 50, mokki: [-13, 78, .1] },
@@ -213,7 +213,7 @@ export const MAPS = [
     } },
 
   // Kirsikkapuisto: harjun suuri portti, punaisten porttien tunneli, bambusola, temppeliportin jyrkänne, kirsikkalaakso ja joki, tulivuoren hyppyrit ja linna.
-  { id: 'kirsikka', uusi: 1, tun: [['luola', 0, 946, 22, 9, 'LOHIKÄÄRMEEN LUOLA']], cut: [], big: [652, 1.7, 11, 84], portit: [160, 300], rotko: [368, 556], sanmon: 612, kaari: 838,
+  { id: 'kirsikka', uusi: 1, tun: [], cut: [], big: [652, 1.7, 11, 84], portit: [160, 300], rotko: [368, 556], sanmon: 612, kaari: 838,
     bends: [[148, 84, -24, 'mutka'], [230, 86, 30, 'mutka'], [366, 100, -40, 'gully'], [468, 98, 36, 'gully'], [708, 92, -30, 'mutka'], [1006, 96, 30, 'mutka'], [1236, 96, -28, 'mutka']],
     wid: [[0, 22], [90, 24], [136, 18], [166, 12.5], [300, 12.5], [338, 22], [372, 20], [548, 20], [584, 29], [664, 31], [730, 26], [800, 23], [930, 22], [990, 26], [1110, 32], [1260, 29], [1360, 26], [1420, 23], [1450, 21], [1500, 15]],
     loppu: { tyyppi: 'tori', talo: 'linnake', X: -26, d0: -40, L: 108, hissi: 58, portti: 50, mokki: [13, 82, -.1] },
@@ -247,7 +247,7 @@ export const MAPS = [
       K(-1, 1340, 19, 28, 'Kirsikankukka', 15, 'iso'); T('tube', 17, 1326, arc(11, .5, 1.2), 'Linnan kaari', 1); at(punos, -17, 1314, 24, 'Kimonovyö'); T('box', -13, 1388, line(9, .45, .55), 'Tatami', 1);
     } },
 
-  { id: 'vuono', tun: [['luola', 1, 690, 24, 8.5, 'MERIROSVOLUOLA'], ['vene', -11, 878, 18, 8, 'VENEVAJA']], cut: [[539, 630]], bends: [[99, 86, 30, 'drop', .1, 15, 6], [320, 90, -36, 'split', .45, 13, 7.5], [538, 92, 36, 'drop', .1, 18, 9], [843, 88, -30, 'split', .5, 14, 7]], name: 'Majakkaranta', fi: 'Meren yllä: majakka, kalliot ja jättihyppyrit', en: 'Above the sea: lighthouse, cliffs, giant jumps', time: 'ilta', len: 1480,
+  { id: 'vuono', tun: [], cut: [[539, 630]], bends: [[99, 86, 30, 'drop', .1, 15, 6], [320, 90, -36, 'split', .45, 13, 7.5], [538, 92, 36, 'drop', .1, 18, 9], [843, 88, -30, 'split', .5, 14, 7]], name: 'Majakkaranta', fi: 'Meren yllä: majakka, kalliot ja jättihyppyrit', en: 'Above the sea: lighthouse, cliffs, giant jumps', time: 'ilta', len: 1480,
     sl: [[-400, .02], [-12, 0], [0, .12], [14, .34], [120, .29], [300, .26], [480, .28], [760, .26], [900, .29], [1080, .26], [1280, .28], ...END(1480)],
     look: { wood: .3, trees: .75, crown: 0, birch: .4, rocks: 1.3, lift: 0, hut: 1, cross: [[412, 1], [860, -1]], sea: 1, rock: ['#141619', '#41444a'] },
     land: (x, d, o, h, sea) => {

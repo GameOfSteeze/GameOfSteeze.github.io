@@ -12,7 +12,7 @@ import { isFem } from './avatar.js';
 import { ride } from './lift.js';
 import { Rider, TUNE, RUSH } from './physics.js';
 import { Animator, applyFrame, ik } from './anim.js';
-import { REST as R, LEN, mir } from './body.js';
+import { SHJ, REST as R, LEN, mir } from './body.js';
 import { faceSync } from './rest.js';
 import { GATE_D } from './portal.js';
 import { makeBoss } from './bosses.js';
@@ -90,7 +90,7 @@ export class Wild {
   use() { if (!this.item || this.useT > 0) return; if (ITEMS[this.item].thr) { this.hurl(); return; } if (ITEMS[this.item].fw) { this.light(); return; } this.useT = 1.15; this.used = false; }
   useStep(dt, F) {
     if (this.useT > 0) { this.useT -= dt; if (!this.used && this.useT < .5) { this.used = true; const id = this.item; if (ITEMS[id].heal) this.heal(ITEMS[id].heal, this.lid(id)); else if (ITEMS[id].w) { this.drink(ITEMS[id].w); this.snd.sfx('gulp', .6); if (Math.random() < .35) this.snd.sfx('burp', .6, 1, 1.3); } else { this.sniff(); this.snd.sfx('sniff', .8, 1.1); } this.lose(id); if (this.back2 && !ITEMS[id].thr) { const b = this.back2; this.back2 = null; if (this.bag.some(q => q?.[0] === b)) { this.grab(b); return; } } if (!this.item) { this.useT = 0; return; } } }
-    const cq = Q().set(F[10], F[11], F[12], F[13]).normalize(), hq = Q().set(F[17], F[18], F[19], F[20]).normalize(), N = V(F[7], F[8], F[9]), H = V(F[14], F[15], F[16]), S = mir(R.sh, 1).sub(R.neck).applyQuaternion(cq).add(N), u = this.useT > 0 ? smooth(1.15, .85, this.useT) * smooth(0, .22, this.useT) : 0, rest = V(.24, -.33, -.3).applyQuaternion(cq).add(N), up = V(.075, -.05, -.17).applyQuaternion(hq).add(H), a = rest.lerp(up, u), E = V(), P = V();
+    const cq = Q().set(F[10], F[11], F[12], F[13]).normalize(), hq = Q().set(F[17], F[18], F[19], F[20]).normalize(), N = V(F[7], F[8], F[9]), H = V(F[14], F[15], F[16]), S = SHJ(1).applyQuaternion(cq).add(N), u = this.useT > 0 ? smooth(1.15, .85, this.useT) * smooth(0, .22, this.useT) : 0, rest = V(.24, -.33, -.3).applyQuaternion(cq).add(N), up = V(.075, -.05, -.17).applyQuaternion(hq).add(H), a = rest.lerp(up, u), E = V(), P = V();
     ik(S, a, LEN.ua, LEN.fa, V(.6, -.8, .1).applyQuaternion(cq), E, P); const w = (n, a) => { F[n] = a.x; F[n + 1] = a.y; F[n + 2] = a.z; }, d = V(-.25, .35, -1).applyQuaternion(cq).normalize(); w(24, E); w(30, P); w(36, d); const q = Q().setFromUnitVectors(V(0, -1, 0), V(0, -1, 0).applyQuaternion(cq)); F[75] = q.x; F[76] = q.y; F[77] = q.z; F[78] = q.w; w(72, P.clone().addScaledVector(d, .08)); this.tip = u;
   }
   // --- Nyrkit ja heittäminen ---
@@ -157,12 +157,12 @@ export class Wild {
   }
   // grabissa vapaa käsi pysyy suksessa, vaikka vartalo kääntyy tähtäykseen
   reach(F, i, p, k) {
-    const sd = i ? 1 : -1, cq = Q().set(F[10], F[11], F[12], F[13]).normalize(), S = mir(R.sh, sd).sub(R.neck).applyQuaternion(cq).add(V(F[7], F[8], F[9])), T = V(F[27 + i * 3], F[28 + i * 3], F[29 + i * 3]).lerp(p, k), E = V(), H = V(), w = (n, a) => { F[n + i * 3] = a.x; F[n + i * 3 + 1] = a.y; F[n + i * 3 + 2] = a.z; };
+    const sd = i ? 1 : -1, cq = Q().set(F[10], F[11], F[12], F[13]).normalize(), S = SHJ(sd).applyQuaternion(cq).add(V(F[7], F[8], F[9])), T = V(F[27 + i * 3], F[28 + i * 3], F[29 + i * 3]).lerp(p, k), E = V(), H = V(), w = (n, a) => { F[n + i * 3] = a.x; F[n + i * 3 + 1] = a.y; F[n + i * 3 + 2] = a.z; };
     ik(S, T, LEN.ua, LEN.fa, V(sd * .3, -.75, .45).applyQuaternion(cq), E, H); w(21, E); w(27, H); w(33, H.clone().sub(E).normalize()); const n = 65 + i * 7; F[n] = H.x; F[n + 1] = H.y; F[n + 2] = H.z;
   }
   // kädet aseelle: tähtää suuntaan d, L = vasemman käden osuus
   arms(F, d, id, L2 = 1, rest = 0) {
-    const g = GUNS[id], N = V(F[7], F[8], F[9]), cq = Q().set(F[10], F[11], F[12], F[13]).normalize(), sh = s => mir(R.sh, s).sub(R.neck).applyQuaternion(cq).add(N), side = V().crossVectors(d, Y).normalize(), up = V().crossVectors(side, d), k = this.kick, w = (n, i, a) => { F[n + i * 3] = a.x; F[n + i * 3 + 1] = a.y; F[n + i * 3 + 2] = a.z; }, qw = (n, q) => { F[n] = q.x; F[n + 1] = q.y; F[n + 2] = q.z; F[n + 3] = q.w; };
+    const g = GUNS[id], N = V(F[7], F[8], F[9]), cq = Q().set(F[10], F[11], F[12], F[13]).normalize(), sh = s => SHJ(s).applyQuaternion(cq).add(N), side = V().crossVectors(d, Y).normalize(), up = V().crossVectors(side, d), k = this.kick, w = (n, i, a) => { F[n + i * 3] = a.x; F[n + i * 3 + 1] = a.y; F[n + i * 3 + 2] = a.z; }, qw = (n, q) => { F[n] = q.x; F[n + 1] = q.y; F[n + 2] = q.z; F[n + 3] = q.w; };
     const S = sh(1), bl = g.horn ? smooth(0, .22, this.blowT || 0) * smooth(1.75, 1.35, this.blowT || 0) : 0, a = g.horn ? S.clone().addScaledVector(d, .24).addScaledVector(up, -.3).addScaledVector(side, .02).lerp(V(F[14], F[15] - .055, F[16]).addScaledVector(d, .23), bl) : g.low ? S.clone().addScaledVector(d, .2).addScaledVector(up, -.34).addScaledVector(side, -.02) : g.two ? S.clone().addScaledVector(d, lerp(.4, .24, L2) - k * .05).addScaledVector(up, lerp(-.12, g.up ? .02 : -.05, L2)).addScaledVector(side, -.07 * L2) : S.clone().addScaledVector(d, .47 - k * .06).addScaledVector(up, .02 + k * .06).addScaledVector(side, -.08), E = V(), P = V(); if (rest > 0 && !g.low && !g.horn) a.lerp((g.two ? V(.17, -.47, -.2) : V(.27, -.5, -.24)).applyQuaternion(cq).add(N), rest);
     ik(S, a, LEN.ua, LEN.fa, side.clone().multiplyScalar(.6).addScaledVector(up, -.8), E, P); w(21, 1, E); w(27, 1, P); w(33, 1, d); qw(75, Q().setFromUnitVectors(V(0, -1, 0), up.clone().negate())); const grip = P.clone().addScaledVector(d, .08); w(72, 0, grip);
     if (g.two && L2 > .02) { const L = sh(-1), t0 = V(F[27], F[28], F[29]), h0 = V(F[33], F[34], F[35]), t = grip.clone().addScaledVector(d, g.two - (g.low ? .15 : .06)).addScaledVector(up, g.low ? g.hy ?? .185 : .02).addScaledVector(side, -.03).lerp(t0, 1 - L2); ik(L, t, LEN.ua, LEN.fa, side.clone().multiplyScalar(-.5).addScaledVector(up, -.9), E, P); const h = t.clone().sub(E).normalize().lerp(h0, 1 - L2).normalize(); w(21, 0, E); w(27, 0, P); w(33, 0, h); qw(68, Q().setFromUnitVectors(V(0, -1, 0), side.clone())); w(65, 0, P); }

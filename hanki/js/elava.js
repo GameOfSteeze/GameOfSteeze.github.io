@@ -13,6 +13,8 @@ function pura(b) {
   // varjostimen määreet
   // haaran kohdalla lahkeet haarautuvat: tiheä verkko seuraa siinä luita, ettei saumaan nouse piikkejä
   if (D.ruu[1] !== undefined && Math.max(...D.ruu.filter((_, i) => i % 3 === 1)) < 1.3) for (let i = 0; i < H.h; i++) { const a = D.htri[i * 3] * 3, b = D.htri[i * 3 + 1] * 3, c = D.htri[i * 3 + 2] * 3, u = D.hbar[i * 3] / 16383, w = D.hbar[i * 3 + 1] / 16383, v = 1 - u - w, X = Math.abs(D.ruu[a] * v + D.ruu[b] * u + D.ruu[c] * w), Y = D.ruu[a + 1] * v + D.ruu[b + 1] * u + D.ruu[c + 1] * w, k = .92 * smooth(.085, .035, X) * smooth(.56, .66, Y) * smooth(.88, .8, Y); D.hbar[i * 3 + 2] = Math.max(D.hbar[i * 3 + 2], k * 16383); }
+  // huppu niskassa seuraa selkää luiden mukana: harva kangas litistyisi kumarassa repaleiksi
+  else for (let i = 0; i < H.h; i++) { const a = D.htri[i * 3] * 3, b = D.htri[i * 3 + 1] * 3, c = D.htri[i * 3 + 2] * 3, u = D.hbar[i * 3] / 16383, w = D.hbar[i * 3 + 1] / 16383, v = 1 - u - w, X = Math.abs(D.ruu[a] * v + D.ruu[b] * u + D.ruu[c] * w), Y = D.ruu[a + 1] * v + D.ruu[b + 1] * u + D.ruu[c + 1] * w, Z = D.ruu[a + 2] * v + D.ruu[b + 2] * u + D.ruu[c + 2] * w, al = (X - .215) * .707 - (Y - 1.405) * .707, k = Math.max(smooth(.2, .14, X) * smooth(1.33, 1.42, Y) * smooth(-.02, .05, Z), X > .24 ? .85 * smooth(.08, .2, al) * smooth(.42, .32, al) : 0); D.hbar[i * 3 + 2] = Math.max(D.hbar[i * 3 + 2], k * 16383); }
   const tr = new Float32Array(H.h * 3); for (let i = 0; i < tr.length; i++) tr[i] = D.htri[i]; D.att = { eTri: new THREE.BufferAttribute(tr, 3), eBar: new THREE.BufferAttribute(D.hbar, 3) }; for (let k = 0; k < 4; k++) D.att['eD' + k] = new THREE.BufferAttribute(D['d' + k], 4, true); return D;
 }
 // --- varjostin

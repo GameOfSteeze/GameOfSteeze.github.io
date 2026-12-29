@@ -158,7 +158,7 @@ export class Rider {
     this.mode = 'air'; this.airT = 0; this.takeSwitch = this.vel.dot(this.fwd) < -.4 * this.vel.len(); this.com.copy(this.pos).add(this.n, COM);
     this.takeDir = new V3(this.vel.x, 0, this.vel.z).norm(); this.takeRight = new V3(-this.takeDir.z, 0, this.takeDir.x);
     this.spinR = -this.wind * 3.4 * (.35 + .65 * ld) * TUNE.spin * TUNE.rot + this.yawRate * .25; this.cork = 0; this.corkDone = false; this.corkHold = this.inY > .25; this.preS = 0;
-    this.goalA = 0; this.relA = wrapPi(this.yaw - Math.atan2(-this.vel.x, -this.vel.z)); this.carved = Math.abs(this.carve) > .5 ? Math.sign(this.carve) : 0; this.carve = 0; this.flipR = 0; this.flipAxis = null; this.spinA = 0; this.flipA = 0; this.inv = 0; this.wasInv = false; this.rollMix = 0;
+    this.c3 = 0; this.c3x = this.c3off = false; this.goalA = 0; this.relA = wrapPi(this.yaw - Math.atan2(-this.vel.x, -this.vel.z)); this.carved = Math.abs(this.carve) > .5 ? Math.sign(this.carve) : 0; this.carve = 0; this.flipR = 0; this.flipAxis = null; this.spinA = 0; this.flipA = 0; this.inv = 0; this.wasInv = false; this.rollMix = 0;
     this.coyote = ld ? 0 : .14; this.popped = ld; this.grab = null; this.grabs = {}; this.takePos = new V3().copy(this.pos); this.maxH = 0; this.predT = 0; this.aim = null; this.landN = null; this.fromRail = null;
     const bu = this.bu; this.baseA = null; if (bu) { // butterista ilmaan: taipunut suksi ponnauttaa ja kierto jatkuu samaan suuntaan
       this.vel.add(this.n, .9 * Math.min(1, Math.abs(this.bt))); this.spinR = clamp(this.yawRate * 1.05 - this.wind * 1.4 * ld, -8, 8); this.takeSwitch = Math.cos(bu.rel0) < -.4; this.baseA = bu.rel0; this.relA = bu.rel + bu.turn; this.popped = 1; this.coyote = 0; this.corkHold = Math.abs(this.inY) > .25; this.carved = 0; }
@@ -182,7 +182,8 @@ export class Rider {
     if (Math.abs(inp.y) <= .25) this.corkHold = false;
     // Reilille hypätessä ja reililtä pompatessa voltti tai cork lähtee vain, kun se ehtii varmasti ympäri ennen reiliä tai lunta
     const rb = this.fromRail && !this.cork ? this.backOnRail() : null, byRail = !!this.aim || (!!this.fromRail && !this.fromRail.kick), room = Math.min(this.landIn || 0, rb ? rb.t : 9);
-    const flipIn = Math.abs(inp.y) > .25 && !this.corkHold && (this.cork || !byRail || room > RAILFLIP) ? inp.y : 0, spinIn = Math.abs(inp.x) > .15 && !(this.fromRail && !this.fromRail.kick && this.landIn < .4 && this.airT > .15 && !this.aim) ? inp.x : 0;
+    const flipIn = Math.abs(inp.y) > .25 && !this.corkHold && (this.cork || !byRail || room > RAILFLIP) ? inp.y : 0; if (Math.abs(inp.x) <= .15 || this.cork && Math.abs(inp.y) <= .25 && this.corkT > .2) this.c3x = this.c3 && this.c3 < 2; if (this.c3 && this.c3x && Math.abs(inp.x) > .15 && this.airT > this.c3t + .15) this.c3 = 0;
+    const spinIn = Math.abs(inp.x) > .15 && !this.c3 && !(this.fromRail && !this.fromRail.kick && this.landIn < .4 && this.airT > .15 && !this.aim) ? inp.x : 0;
     this.tuck = damp(this.tuck, this.grab || flipIn ? 1 : spinIn ? .45 : .12, 7, dt);
     const I = lerp(1, .8, this.tuck);
     const up = qRot(this.q, 0, 1, 0), near = smooth(.75, .2, this.landIn);
@@ -206,16 +207,19 @@ export class Rider {
     // pyörähdys on valmis juuri ennen alastuloa. Corkissa akseli on vinossa, joten keho kaatuu kierteen puolelle.
     const left = (this.landIn || 0) - .2, edgeOff = this.carved && this.airT < .25 && !byRail;
     if (!this.cork && !this.corkDone && (flipIn || edgeOff) && left > .56) {
-      const s = edgeOff && !(flipIn > 0) ? -this.carved : spinIn ? -Math.sign(spinIn) : Math.abs(this.spinR) > 1.2 ? Math.sign(this.spinR) : 0, k = flipIn > 0 ? -1 : 1, a = -s * .95 * k, tilt = s ? .55 : 0;
+      const s = edgeOff && !(flipIn > 0) ? -this.carved : spinIn ? -Math.sign(spinIn) : Math.abs(this.spinR) > 1.2 ? Math.sign(this.spinR) : 0, k = flipIn > 0 ? -1 : 1, a = -s * .95 * k, c3 = s && k > 0 && inp.grab === 'safety', tilt = s ? c3 ? .8 : .55 : 0; if (c3) { this.c3 = 1; this.c3x = false; this.c3t = this.airT; }
       this.cork = k; this.corkN = 1; this.preS = s; this.corkT = 0; this.flipAxis = new V3().copy(this.takeRight).scale(Math.cos(a) * Math.cos(tilt)).add(this.takeDir, Math.sin(a) * Math.cos(tilt)).add(new V3(0, 1, 0), k * s * Math.sin(tilt)); this.rollMix = Math.abs(a);
     }
     this.carved = edgeOff ? this.carved : 0;
     // Uusi painallus valmiin pyörähdyksen jälkeen aloittaa seuraavan, kun se ehtii ympäri
     if (!this.cork && this.corkDone && flipIn && left > .7 && Math.sign(-flipIn) === Math.sign(this.flipA)) { this.cork = Math.sign(this.flipA); this.corkN = Math.round(Math.abs(this.flipA) / (Math.PI * 2)) + 1; }
+    // Perus cork 3: safety mukana heti corkin alussa lukitsee yhteen rentoon, loivempaan kierrokseen. Uusi suunnan painallus vapauttaa kierteen.
+    if (this.cork > 0 && this.preS && !this.c3 && !this.c3off && this.corkN === 1 && this.grab === 'safety' && Math.abs(this.flipA) < 1.5) { this.c3 = 1; this.c3x = false; this.c3t = this.airT; const s = this.preS, a = -s * .95, t = .8; this.flipAxis = new V3().copy(this.takeRight).scale(Math.cos(a) * Math.cos(t)).add(this.takeDir, Math.sin(a) * Math.cos(t)).add(new V3(0, 1, 0), s * Math.sin(t)); }
+    if (this.c3) this.spinR = damp(this.spinR, clamp(-this.spinA / Math.max(this.landIn - .15, .15), -3, 3), 6, dt);
     if (this.cork) {
       const need = this.corkN * Math.PI * 2 - Math.abs(this.flipA); this.corkT = flipIn ? this.corkT + dt : 0;
       // S pohjassa yli puoli sekuntia tai uusi painallus kesken = toinen (ja kolmas) kierros, jos ilma-aika riittää. Napautus = yksi.
-      if (flipIn && (this.corkT > .38 || (!this.flipWas && this.airT > .25)) && this.corkN < (this.airT + this.landIn > 3.2 ? 5 : 3) && (need + Math.PI * 2) / Math.max(left - .05, .1) < lerp(5.6, 8, this.takeQ) * TUNE.flip) { this.corkN++; this.corkT = -.4; }
+      if (flipIn && !this.c3 && (this.corkT > .38 || (!this.flipWas && this.airT > .25)) && this.corkN < (this.airT + this.landIn > 3.2 ? 5 : 3) && (need + Math.PI * 2) / Math.max(left - .05, .1) < lerp(5.6, 8, this.takeQ) * TUNE.flip) { this.corkN++; this.corkT = -.4; }
       const w = need > .02 ? clamp(need / Math.max(this.corkN > 1 ? left : this.perfect ? left - .1 : left, .1), 1.6, this.corkN > 1 ? 9 * TUNE.flip : 8) : 0;
       this.flipR = damp(this.flipR, w * this.cork, 9, dt); if (need <= .02) { this.cork = 0; this.flipR = 0; this.corkDone = this.corkHold = true; }
     } else this.flipR *= Math.exp(-dt * 4);
