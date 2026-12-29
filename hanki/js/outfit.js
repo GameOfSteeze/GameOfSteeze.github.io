@@ -7,12 +7,12 @@ const dent = (v, w) => Math.exp(-v * v / (w * w));
 // Treenattu, tavallinen ylävartalo: rinta, vatsa, lavat, olkapäät ja käsivarret
 export function torsoF(x, y, z) {
   const ax = Math.abs(x), fr = smooth(.02, -.05, z), zz = z * 1.42 - .008; let d = cone(x, y, zz, S(.86), S(1.02), .152, .146); d = smin(d, cone(x, y, zz, S(1.04), S(1.28), .146, .172), .08);
-  d = smin(d, cone(ax, y, z * 1.05, S(1.452, .03, .016), S(1.4, .172, .01), .05, .05), .07); d = smin(d, ell(ax - .082, y - 1.318, z + .078, .098, .062, .032), .045); d = smin(d, ell(ax - .09, y - 1.27, z - .068, .085, .12, .04), .05);
+  d = smin(d, cone(ax, y, z * 1.05, S(1.452, .03, .016), S(1.4, .2, .01), .05, .05), .07); d = smin(d, ell(ax - .082, y - 1.318, z + .078, .098, .062, .032), .045); d = smin(d, ell(ax - .09, y - 1.27, z - .068, .085, .12, .04), .05);
   d = smin(d, cone(x, y, z, S(1.41, 0, .016), S(1.56, 0, .006), .068, .06), .06);
   d += fr * (.0055 * dent(x, .009) * smooth(.96, 1.02, y) * smooth(1.38, 1.3, y) + smooth(.075, .05, ax) * (.004 * dent(y - 1.185, .008) + .004 * dent(y - 1.13, .008) + .0035 * dent(y - 1.07, .008)) + .004 * dent(ax - .078, .012) * smooth(1.0, 1.06, y) * smooth(1.22, 1.17, y) + .005 * dent(y - 1.262 - ax * .1, .012) * smooth(.02, .05, ax) * smooth(.15, .11, ax) + .006 * dent(Math.hypot(x, y - 1.03), .008));
   d += smooth(-.01, .05, z) * .006 * dent(x, .011) * smooth(1.0, 1.05, y);
-  let a = ell((ax - .205) * .86, y - 1.376, z - .01, .062, .072, .06); a = smin(a, cone(ax, y, z, R.sh, R.el, .058, .043), .03); a = smin(a, cone(ax, y, z, P(.24, 1.35, -.012), P(.33, 1.262, -.008), .046, .04), .03); a = smin(a, cone(ax, y, z, P(.25, 1.33, .03), P(.32, 1.27, .026), .04, .034), .03);
-  a = smin(a, cone(ax, y, z, R.el, P(.44, 1.15, .008), .046, .049), .02); a = smin(a, cone(ax, y, z, P(.44, 1.15, .008), P(.545, 1.045, .01), .047, .031), .03); d = smin(d, a, .03);
+  let a = ell((ax - .235) * .86, y - 1.376, z - .01, .062, .072, .06); a = smin(a, cone(ax, y, z, R.sh, R.el, .058, .043), .03); a = smin(a, cone(ax, y, z, P(.27, 1.35, -.012), P(.36, 1.262, -.008), .046, .04), .03); a = smin(a, cone(ax, y, z, P(.28, 1.33, .03), P(.35, 1.27, .026), .04, .034), .03);
+  a = smin(a, cone(ax, y, z, R.el, P(.47, 1.15, .008), .046, .049), .02); a = smin(a, cone(ax, y, z, P(.47, 1.15, .008), P(.575, 1.045, .01), .047, .031), .03); d = smin(d, a, .03);
   return Math.max(d, .87 - y);
 }
 // Väljät uimashortsit ja paljaat jalat

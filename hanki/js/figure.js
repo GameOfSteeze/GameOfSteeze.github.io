@@ -11,14 +11,14 @@ const bump = (v, m, w) => Math.exp(-(v - m) * (v - m) / (w * w));
 export function shape(src, kind) {
   const g = src.clone(), p = g.attributes.position = src.attributes.position.clone();
   for (let i = 0; i < p.count; i++) {
-    let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const s = Math.sign(x) || 1, ax = Math.abs(x), al = (ax - .185) * .707 - (y - 1.405) * .707;
+    let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const s = Math.sign(x) || 1, ax = Math.abs(x), al = (ax - .215) * .707 - (y - 1.405) * .707;
     if (kind === 'jacket') {
-      const arm = smooth(-.01, .07, al) * smooth(-.15, -.1, (ax - .185) * .707 + (y - 1.405) * .707), t = 1 - arm; let X = ax, Z = z - .008;
+      const arm = smooth(-.01, .07, al) * smooth(-.15, -.1, (ax - .215) * .707 + (y - 1.405) * .707), t = 1 - arm; let X = ax, Z = z - .008;
       const w = 1 - .17 * bump(y, 1.1, .1) + .035 * bump(y, .87, .09) - .07 * smooth(1.2, 1.36, y); X *= lerp(1, w, t); Z *= lerp(1, 1 - .15 * bump(y, 1.09, .1) - .09 * smooth(1.18, 1.4, y) * smooth(1.52, 1.44, y), t);
       if (z < 0) Z -= .022 * t * bump(y, 1.275, .062) * bump(ax, .075, .07);
-      const v = (X - .185) * .707 + (y - 1.405) * .707, k = arm * .15; X -= v * .707 * k; y -= v * .707 * k; Z *= 1 - k; x = s * X; z = Z + .008;
+      const v = (X - .215) * .707 + (y - 1.405) * .707, k = arm * .15; X -= v * .707 * k; y -= v * .707 * k; Z *= 1 - k; x = s * X; z = Z + .008;
     } else {
-      const w = 1 + .05 * bump(y, .87, .1), cx = lerp(.1, .14, clamp((.95 - y) / .5)), k = .1 * smooth(.8, .55, y); x = s * Math.max(0, lerp(ax * w, cx + (ax - cx) * (1 - k), smooth(.86, .74, y))); z = .01 + (z - .01) * (1 - k); if (z > 0) z *= 1 + .06 * bump(y, .89, .08);
+      const w = 1 + .05 * bump(y, .87, .1) - .13 * bump(y, 1.1, .1), cx = lerp(.1, .14, clamp((.95 - y) / .5)), k = .1 * smooth(.8, .55, y); x = s * Math.max(0, lerp(ax * w, cx + (ax - cx) * (1 - k), smooth(.86, .74, y))); z = .01 + (z - .01) * (1 - k); if (z > 0) z *= 1 + .06 * bump(y, .89, .08);
     }
     p.setXYZ(i, x, y, z);
   }

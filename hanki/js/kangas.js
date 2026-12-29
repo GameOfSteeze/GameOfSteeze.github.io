@@ -19,7 +19,7 @@ function rakenna(b, name) {
   const g = new THREE.BufferGeometry(), nor = norm(pos, ix); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('ruu', new THREE.BufferAttribute(ruu, 3)); g.setAttribute('syv', new THREE.BufferAttribute(sy, 4, true)); g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true)); g.setIndex(ix);
   if (!H.k) { g.computeBoundingSphere(); return g; }     // varusteet: ei laskoksia, syv = [osan numero, hämy, 0, 0]
   // alueet: housuissa vasen ja oikea lahje, takissa miehusta ja hihat
-  const top = name[0] === 't', reg = top ? 3 : 2, M = [...Array(reg)].map(() => new Float32Array(n)); for (let i = 0; i < n; i++) { const x = ruu[i * 3], ax = Math.abs(x); if (top) { const Y = ruu[i * 3 + 1] - 1.405, a = smooth(-.01, .11, (ax - .185) * .707 - Y * .707) * smooth(-.15, -.1, (ax - .185) * .707 + Y * .707); M[0][i] = 1 - a; M[x < 0 ? 1 : 2][i] = a; } else { const a = smooth(-.035, .035, x); M[0][i] = 1 - a; M[1][i] = a; } }
+  const top = name[0] === 't', reg = top ? 3 : 2, M = [...Array(reg)].map(() => new Float32Array(n)); for (let i = 0; i < n; i++) { const x = ruu[i * 3], ax = Math.abs(x); if (top) { const Y = ruu[i * 3 + 1] - 1.405, a = smooth(-.01, .11, (ax - .215) * .707 - Y * .707) * smooth(-.15, -.1, (ax - .215) * .707 + Y * .707); M[0][i] = 1 - a; M[x < 0 ? 1 : 2][i] = a; } else { const a = smooth(-.035, .035, x); M[0][i] = 1 - a; M[1][i] = a; } }
   const P = [], N = []; for (const d of D) { const q = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) q[i] = pos[i] + d[i]; const m = norm(q, ix); for (const w of M) { const a = new Float32Array(n * 3), c = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) { const k = w[i / 3 | 0]; a[i] = d[i] * k; c[i] = (m[i] - nor[i]) * k; } P.push(new THREE.BufferAttribute(a, 3)); N.push(new THREE.BufferAttribute(c, 3)); } }
   g.morphAttributes.position = P; g.morphAttributes.normal = N; g.morphTargetsRelative = true; g.userData.kangas = reg; g.computeBoundingSphere(); return g;
 }
@@ -27,7 +27,7 @@ function rakenna(b, name) {
 // varjostin: laskosten pohjat tummuvat asennon mukaan (syv = syvyys neljässä asennossa)
 export const syvKoodi = top => `vSy = 0.; if (dot(ruu, ruu) > .01) { vSy = syv.x;
 #ifdef USE_MORPHTARGETS
-  { vec3 dy = syv.yzw - syv.x; ${top ? `vec2 ha = vec2(abs(ruu.x) - .185, ruu.y - 1.405) * .707; float a = smoothstep(-.01, .11, ha.x - ha.y) * smoothstep(-.15, -.1, ha.x + ha.y); int k = ruu.x < 0. ? 1 : 2; for (int i = 0; i < 3; i++) vSy += dy[i] * mix(morphTargetInfluences[i * 3], morphTargetInfluences[i * 3 + k], a);` : 'float a = smoothstep(-.035, .035, ruu.x); for (int i = 0; i < 3; i++) vSy += dy[i] * mix(morphTargetInfluences[i * 2], morphTargetInfluences[i * 2 + 1], a);'} }
+  { vec3 dy = syv.yzw - syv.x; ${top ? `vec2 ha = vec2(abs(ruu.x) - .215, ruu.y - 1.405) * .707; float a = smoothstep(-.01, .11, ha.x - ha.y) * smoothstep(-.15, -.1, ha.x + ha.y); int k = ruu.x < 0. ? 1 : 2; for (int i = 0; i < 3; i++) vSy += dy[i] * mix(morphTargetInfluences[i * 3], morphTargetInfluences[i * 3 + k], a);` : 'float a = smoothstep(-.035, .035, ruu.x); for (int i = 0; i < 3; i++) vSy += dy[i] * mix(morphTargetInfluences[i * 2], morphTargetInfluences[i * 2 + 1], a);'} }
 #endif
 }`;
 const V = (x, y, z) => new THREE.Vector3(x, y, z), dir = (a, b, s) => mir(b, s).sub(mir(a, s)).normalize();
