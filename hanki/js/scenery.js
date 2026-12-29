@@ -5,6 +5,7 @@ import { std, canvasTex, U } from './shared.js';
 import { makeHouses } from './houses.js';
 import { RED } from './park.js';
 import { buildSites } from './sites.js';
+import { satuKori, satuPiirto, pillow, kivi } from './satu.js';
 import { makeCaves } from './caves.js';
 import { makeCavern } from './cavern.js';
 import { car, carMat } from './cars.js';
@@ -32,7 +33,7 @@ export function makeScenery(ctx) {
     if (W.MAP.uusi) { // hirsikylän katu: talot vieri vieressä kadun molemmin puolin, päädyt ja parvekkeet kadulle, valonauhat talosta taloon
       const put = (x, d, w, l, f, ry, k) => { if (busy(x, d, 5.5) || Math.abs(x - W.LIFTX) < 10 || Math.abs(x - W.STORE.x) < 13 && Math.abs(d - W.STORE.d) < 15 || Math.abs(x - W.SHOP.x) < 10 && Math.abs(d - W.SHOP.d) < 13 || ctx.marks.some(m => Math.abs(x - m.x) < 15 && d > m.d - 22 && d < m.d + 34)) return 0; H.chalet(x, d, w, l, f, ry, k % 4 === 2 ? 'plaster' : 'timber', k % 4 === 2 ? '#d9d2c4' : TIM[ch++ % 4]); return 1; };
       for (const s of [-1, 1]) { let k = s > 0 ? 0 : 2; for (let d = 768; d < 1016; k++) { const w = 7.2 + R() * 2, l = 9 + R() * 3; put(W.cx(d) + s * (W.hw(d) + 6.6 + w * .5), d, w, l, 1 + (k % 3 > 0 ? 1 : 0), s * HP2 + Math.atan(W.cx(d + 2) - W.cx(d - 2)) * -.25, k); d += l + 3.4 + R() * 2.4; } for (let i = 0; i < 9; i++) { const d = 775 + i * 27 + R() * 9; put(W.cx(d) + s * (W.hw(d) + 25 + R() * 16), d, 7.5, 10, 1 + (i % 2), s * (1 + R() * .9), i); } }
-      const wire = [], bulbs = []; for (let d = 782; d < 1008; d += 19) { const e = W.hw(d) + 5.6, A = W.cx(d) - e, B = W.cx(d) + e, a = V(A, Y(A, d) + 7.6, -d), b = V(B, Y(B, d + 5) + 7.6, -d - 5); for (const [p] of [[a], [b]]) wire.push(cyl(.07, .1, 8.2, p.x, p.y - 4, p.z, 8)); const pts = [...Array(33)].map((_, i) => { const u = i / 32; return V(lerp(a.x, b.x, u), lerp(a.y, b.y, u) - 5.6 * u * (1 - u), lerp(a.z, b.z, u)); }); wire.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 32, .016, 4)); pts.forEach((p, i) => i % 32 && bulbs.push(new THREE.SphereGeometry(.1, 8, 6).scale(1, 1.3, 1).translate(p.x, p.y - .14, p.z))); } flush(wire, black, true); flush(bulbs, glow('#ffc070', 1.1, 4), false);
+      const wire = [], bulbs = [], KO = satuKori(); for (let d = 782; d < 1008; d += 19) { const e = W.hw(d) + 5.6, A = W.cx(d) - e, B = W.cx(d) + e, a = V(A, Y(A, d) + 7.6, -d), b = V(B, Y(B, d + 5) + 7.6, -d - 5); for (const [p] of [[a], [b]]) { KO.log([p.x, p.y - 8.3, p.z], [p.x, p.y + .25, p.z], .15, d + p.x); KO.M.snow.push(pillow(.17, .17, () => 0, .22, d, 10, 10, .05).translate(p.x, p.y + .27, p.z)); for (let i = 0; i < 7; i++) { const a = i * .9; KO.M.stone.push(kivi(.5, .36, .4, i + d).rotateY(a).translate(p.x + Math.cos(a) * .36, p.y - 7.5 + .1 * (i % 3), p.z + Math.sin(a) * .36)); } KO.M.iron.push(new THREE.TorusGeometry(.16, .025, 6, 16).rotateX(Math.PI / 2).translate(p.x, p.y, p.z)); } const pts = [...Array(33)].map((_, i) => { const u = i / 32; return V(lerp(a.x, b.x, u), lerp(a.y, b.y, u) - 5.6 * u * (1 - u), lerp(a.z, b.z, u)); }); wire.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 32, .016, 4)); pts.forEach((p, i) => i % 32 && bulbs.push(new THREE.SphereGeometry(.1, 8, 6).scale(1, 1.3, 1).translate(p.x, p.y - .14, p.z))); } flush(wire, black, true); flush(bulbs, glow('#ffc070', 1.1, 4), false); satuPiirto({ ...ctx, std, nightE, shade }, glow, black, { log: '#7a5236' })(KO.M, g => g);
     } else {
     for (let i = 0; i < 26; i++) { const e = i % 2 ? 1 : -1, row = i % 3; vil(e * (W.HALF + 11 + row * 17 + R() * 3), 318 + i * 6.6 + R() * 3, row === 0); } for (let i = 0; i < 12; i++) vil((i % 2 ? 1 : -1) * (W.HALF + (i % 2 ? 38 : 12) + R() * 16), 1140 + i * 9, i % 3 === 0);
     }
@@ -97,7 +98,7 @@ export function makeScenery(ctx) {
     const L = []; for (let i = 0; i < 46; i++) { const e = i % 2 ? 1 : -1, d = i < 24 ? W.LEN - 60 + R() * 110 : i < 38 ? MD(270) + R() * 180 : MD(640) + R() * 120, x = X(e * (W.HALF + 9 + R() * 40), d); if (busy(x, d, 8)) continue; if (Y(x, d) < W.SEA + 2 || Math.abs(x - W.LIFTX) < 12 || L.some(h => Math.hypot(h[0] - x, h[1] - d) < 14)) continue; L.push([x, d]); H.chalet(x, d, 6 + R() * 1.5, 7.5 + R() * 2.5, R() < .3 ? 2 : 1, e * 1.2 + R() * .8, 'plank', ['#98281c', '#98281c', '#a8741f', '#e2ddd2', '#3d5560'][(R() * 5) | 0], { corner: 1, trim: '#d9d5cb' }); }
     const hull = [], cabin = [], mast = []; for (const [x, d, r] of [[330, 900, .6], [-420, 700, 2.1], [250, 1720, 1.2], [-160, 1850, -.5], [60, 2000, .2], [560, 1500, 2.6]]) { const put = g => g.rotateY(r).translate(x, W.SEA, -d), s = new THREE.Shape(); s.moveTo(-1.9, -6); s.lineTo(1.9, -6); s.quadraticCurveTo(2.4, 2, 0, 7); s.quadraticCurveTo(-2.4, 2, -1.9, -6); hull.push(put(new THREE.ExtrudeGeometry(s, { depth: 2, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, -.4, 0))); cabin.push(put(box(2.4, 2.2, 3, 0, 2.6, 2.6))); mast.push(put(cyl(.06, .08, 6, 0, 4.6, -1, 6)), put(box(.08, .08, 4, 0, 6.4, -1))); } flush(hull, steel('#23485a', .5, .1), false); flush(cabin, steel('#e6e0d2', .7, 0), false); flush(mast, black, false);
   }
-  buildSites(ctx, H);
+  buildSites(ctx, H, glow);
   makeCaves({ ...ctx, H });
   H.flush();
 }
