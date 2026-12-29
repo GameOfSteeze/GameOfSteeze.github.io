@@ -10,7 +10,9 @@ import { smooth, clamp } from './util.js';
 export const SPOTS = {};
 export const SNOW_F = {
   key: 'snow', vHead: 'attribute vec4 aux; varying vec4 vAux;', vPos: 'vAux = aux;',
-  fHead: ROCK_FN + `uniform sampler2D uCaveT; uniform float uCaveK, uCaveN; uniform float uStorm, uGlit, uWood; varying vec4 vAux; vec3 gN, gSc; float gRock, gSp;
+  fHead: ROCK_FN + `// kokonaisluvuilla: sini isoista luvuista pyöristyy näytönohjaimella muutamaan arvoon, ja kimallus asettuu raidoiksi
+  float glitH(vec2 c) { uvec2 v = uvec2(ivec2(c)) * 1664525u + 1013904223u; v.x += v.y * 1664525u; v.y += v.x * 1664525u; v ^= v >> 16u; v.x += v.y * 1664525u; v.y += v.x * 1664525u; v ^= v >> 16u; return float(v.x >> 8u) / 16777216.; }
+  uniform sampler2D uCaveT; uniform float uCaveK, uCaveN; uniform float uStorm, uGlit, uWood; varying vec4 vAux; vec3 gN, gSc; float gRock, gSp;
   vec3 lampLight(vec3 p, vec3 n){ vec3 s = vec3(0.); float d = -p.z, k = floor((d - 36.) / ${W.LAMP_GAP}. + .5);
     for (int j = -2; j <= 2; j++) { float i = k + float(j); if (i < 0. || i > 23.) continue;
       vec3 L = vec3(uLX[int(i)], 0., -(36. + i * ${W.LAMP_GAP}.)) - vec3(p.x, 0., p.z); L.y = 9.5 - (L.z) * -.24; float r2 = dot(L, L); vec3 l = L / sqrt(r2);
@@ -58,7 +60,7 @@ export const SNOW_F = {
     // hyppyrin nokan väriviiva, ruiskutettu ja kulunut
     float pn = texture2D(uNoise, vWP.xz * 1.7).r * .6 + texture2D(uNoise, vWP.xz * 6.).r * .4; diffuseColor.rgb = mix(diffuseColor.rgb, vAux.y > 0. ? vec3(.93, .33, .05) : vec3(.02, .3, .72), smoothstep(.25, .6, abs(vAux.y) - pn * .55) * .85);
     gSp = 0.; gSc = vec3(1.); if (dist < 110. && gRock < .9) { vec3 vd = normalize(cameraPosition - vWP); float lv = max(0., log2(dist / 5.)), l0 = floor(lv), lk = lv - l0;
-      for (int i = 0; i < 2; i++) { float sc = 95. / exp2(l0 + float(i)); vec2 q = vWP.xz * sc, cell = floor(q); float h1 = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5), h2 = fract(h1 * 517.3 + dot(vd, vec3(17., 9., 13.)) * 1.6), h3 = fract(h1 * 91.7); vec2 o = fract(q) - .5 - (vec2(h3, fract(h1 * 37.1)) - .5) * .5;
+      for (int i = 0; i < 2; i++) { float sc = 95. / exp2(l0 + float(i)); vec2 q = vWP.xz * sc, cell = floor(q); float h1 = glitH(cell), h2 = fract(h1 * 517.3 + dot(vd, vec3(17., 9., 13.)) * 1.6), h3 = fract(h1 * 91.7); vec2 o = fract(q) - .5 - (vec2(h3, fract(h1 * 37.1)) - .5) * .5;
         float g = step(1. - .03 * uGlit, h1) * smoothstep(.9, 1., h2) * smoothstep(.5, .1, length(o)) * (i == 0 ? 1. - lk : lk); gSp += g * (.6 + 1.6 * h3 * h3); gSc = mix(gSc, .55 + .9 * clamp(abs(fract(h3 * 7. + vec3(0., .67, .33)) * 6. - 3.) - 1., 0., 1.), step(.01, g) * .45); }
       gSp *= uGlit * (1. - gRock) * (1. - smoothstep(50., 110., dist)); }
   }`,

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { clamp, smooth } from './util.js';
 import { U } from './shared.js';
 import { REST as R, mir } from './body.js';
+import { elavoita } from './elava.js';
 
 const memo = new Map(), done = new Map();
 export const valmis = n => done.get(n);
@@ -17,7 +18,7 @@ function rakenna(b, name) {
   const vec = s => { const a = new Int16Array(b, o, n * 3), f = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) f[i] = a[i] * 2 / 32767 / s; o += n * 6; return f; };
   const ruu = vec(1), pos = vec(1), D = []; for (let k = 0; k < H.k; k++) D.push(vec(8));
   const si = new Uint8Array(b, o, n * 4); o += n * 4; const sw = new Uint8Array(b, o, n * 4); o += n * 4; const S4 = new Int8Array(b, o, n * 4), sy = new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) sy[i * 4 + k] = S4[k * n + i]; o += n * 4; o += (4 - o % 4) % 4; const ix = new THREE.BufferAttribute(new Uint16Array(b, o, H.t * 3), 1);
-  const g = new THREE.BufferGeometry(), nor = norm(pos, ix); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('ruu', new THREE.BufferAttribute(ruu, 3)); g.setAttribute('syv', new THREE.BufferAttribute(sy, 4, true)); g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true)); g.setIndex(ix);
+  const g = new THREE.BufferGeometry(), nor = norm(pos, ix); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('ruu', new THREE.BufferAttribute(ruu, 3)); g.setAttribute('syv', new THREE.BufferAttribute(sy, 4, true)); g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true)); g.setIndex(ix); g.userData.nimi = name;
   if (!H.k) { g.computeBoundingSphere(); return g; }     // varusteet: ei laskoksia, syv = [osan numero, hämy, 0, 0]
   // alueet: housuissa vasen ja oikea lahje, takissa miehusta ja hihat
   const top = name[0] === 't', reg = top ? 3 : 2, M = [...Array(reg)].map(() => new Float32Array(n)); for (let i = 0; i < n; i++) { const x = ruu[i * 3], ax = Math.abs(x); if (top) { const Y = ruu[i * 3 + 1] - 1.405, a = smooth(-.01, .11, (ax - .215) * .707 - Y * .707) * smooth(-.15, -.1, (ax - .215) * .707 + Y * .707); M[0][i] = 1 - a; M[x < 0 ? 1 : 2][i] = a; } else { const a = smooth(-.035, .035, x); M[0][i] = 1 - a; M[1][i] = a; } }
@@ -58,10 +59,11 @@ function tuule(b) {
 }
 export function taivuta(body) {
   tuule(body);
-  const J = body.mesh.jacket, P = body.mesh.pants, B = body.bones, jk = J.geometry.userData.kangas, pk = P.geometry.userData.kangas; if (!jk && !pk) return;
+  const J = body.mesh.jacket, P = body.mesh.pants, B = body.bones, jk = J.geometry.userData.kangas, pk = P.geometry.userData.kangas; if (!jk && !pk) { elavoita(body); return; }
   if (pk) for (let s = 0; s < 2; s++) { a.copy(TH[s]).transformDirection(B[9 + s].matrixWorld); b.copy(SH[s]).transformDirection(B[11 + s].matrixWorld); const k = Math.acos(clamp(a.dot(b), -1, 1)); for (let i = 1; i < 4; i++) { const l = clamp((k - KNEE[i - 1]) / (KNEE[i] - KNEE[i - 1])), r = i < 3 ? clamp((k - KNEE[i]) / (KNEE[i + 1] - KNEE[i])) : 0; P.morphTargetInfluences[(i - 1) * 2 + s] = l - r; } }
   if (jk) { im.copy(B[1].matrixWorld).invert(); let hip = 0, up = 0; const I = J.morphTargetInfluences;
     for (let s = 0; s < 2; s++) { const m = s ? 1 : -1; a.copy(UA[s]).transformDirection(B[3 + s].matrixWorld); b.copy(UA[s]).transformDirection(B[5 + s].matrixWorld); const el = Math.acos(clamp(a.dot(b), -1, 1)); a.transformDirection(im); up += a.y / 2; const ux = a.x * m, uy = a.y, uz = a.z; const w = mix(k => { const u = KEY[k][0], e = el - KEY[k][1]; return (ux - u[0]) ** 2 + (uy - u[1]) ** 2 + (uz - u[2]) ** 2 + e * e * .6; }); for (let i = 1; i < 4; i++) I[(i - 1) * 3 + 1 + s] = w[i];
       a.copy(TH[s]).transformDirection(B[9 + s].matrixWorld); b.copy(DOWN).transformDirection(B[0].matrixWorld); hip += Math.acos(clamp(a.dot(b), -1, 1)) / 2; }
     const w = mix(k => (hip - KEY[k][2]) ** 2 + (up - KEY[k][0][1]) ** 2 * 1.2); for (let i = 1; i < 4; i++) I[(i - 1) * 3] = w[i]; }
+  elavoita(body);
 }
