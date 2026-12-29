@@ -2,6 +2,7 @@
 // Lahkeet, hihat ja miehusta vaihtavat laskoksiaan erikseen sen mukaan, miten raajat ovat koukussa.
 import * as THREE from 'three';
 import { clamp, smooth } from './util.js';
+import { U } from './shared.js';
 import { REST as R, mir } from './body.js';
 
 const memo = new Map(), done = new Map();
@@ -30,13 +31,33 @@ export const syvKoodi = top => `vSy = 0.; if (dot(ruu, ruu) > .01) { vSy = syv.x
   { vec3 dy = syv.yzw - syv.x; ${top ? `vec2 ha = vec2(abs(ruu.x) - .215, ruu.y - 1.405) * .707; float a = smoothstep(-.01, .11, ha.x - ha.y) * smoothstep(-.15, -.1, ha.x + ha.y); int k = ruu.x < 0. ? 1 : 2; for (int i = 0; i < 3; i++) vSy += dy[i] * mix(morphTargetInfluences[i * 3], morphTargetInfluences[i * 3 + k], a);` : 'float a = smoothstep(-.035, .035, ruu.x); for (int i = 0; i < 3; i++) vSy += dy[i] * mix(morphTargetInfluences[i * 2], morphTargetInfluences[i * 2 + 1], a);'} }
 #endif
 }`;
+// ilmavirta: kangas pullistuu suojan puolelle ja aaltoilee helmaa kohti; heilahdus tulee hidastuvuudesta ja iskuista
+export const lepatus = top => `
+#ifdef USE_SKINNING
+if (dot(ruu, ruu) > .01 && uTu.w + dot(uHe, uHe) > .00001) { mat3 sM = mat3(skinMatrix); vec3 tw = uTu.xyz * sM, hw = uHe * sM; float lee = smoothstep(-.65, .7, dot(normal, tw));
+  ${top ? 'float al = ((abs(ruu.x) - .215) - (ruu.y - 1.405)) * .707, ar = smoothstep(.02, .12, ((abs(ruu.x) - .215) - (ruu.y - 1.405)) * .707) * step(.2, abs(ruu.x) + .25 * (ruu.y - 1.)); float mh = smoothstep(1.24, 1.0, ruu.y) * (1. - ar), ms = ar * smoothstep(.06, .24, al) * smoothstep(.56, .46, al), m = max(mh, ms * .9), q = mix(ruu.y, -al, ar); vec3 ax = mix(vec3(0., 1., 0.), normalize(vec3(-sign(ruu.x), 1., 0.)), ar);' : 'float m = smoothstep(.86, .34, ruu.y), q = ruu.y; vec3 ax = vec3(0., 1., 0.);'}
+  float pu = (ruu.x > 0. ? 1.9 : 0.) + ruu.x * 17. + ruu.z * 11., a1 = q * 30. + uTime * 31. + pu, a2 = q * 53. + uTime * 47. - pu * 1.7 + 2.1 * sin(uTime * 2.3), gu = .7 + .3 * sin(uTime * 3.1 + pu * .2), k = m * uTu.w * lee * gu;
+  transformed += normal * (k * (.017 + .0165 * sin(a1) + .008 * sin(a2)) - m * uTu.w * .003 * (1. - lee) + m * m * max(0., dot(normal, hw)));
+  vNormal = normalize(vNormal - normalize((viewMatrix * vec4(sM * ax, 0.)).xyz) * k * (.59 * cos(a1) + .48 * cos(a2)) * .85); }
+#endif
+`;
 const V = (x, y, z) => new THREE.Vector3(x, y, z), dir = (a, b, s) => mir(b, s).sub(mir(a, s)).normalize();
 const UA = [-1, 1].map(s => dir(R.sh, R.el, s)), TH = [-1, 1].map(s => dir(R.hip, R.kn, s)), SH = [-1, 1].map(s => dir(R.kn, R.an, s)), a = V(), b = V(), im = new THREE.Matrix4(), DOWN = V(0, -1, 0);
 const n3 = (x, y, z) => { const l = Math.hypot(x, y, z); return [x / l, y / l, z / l]; }, ang = (p, q) => Math.acos(clamp(p[0] * q[0] + p[1] * q[1] + p[2] * q[2], -1, 1)), A0 = n3(1, -1, 0);
 // samat asennot kuin simulaatiossa (keho.py POSE): [olkavarsi, kyynärpään kulma, lonkan kulma]
 const KEY = [[[.42, -.9, .05], [.62, -.72, -.3], .12], [[.93, .2, -.3], [.8, 0, -.6], .44], [[.47, -.82, -.12], [.15, -.45, -.88], .96], [[.42, -.72, -.55], [.55, -.7, -.42], 1.71]].map(([u, f, h]) => [n3(...u), ang(n3(...f), A0), h]), KNEE = [.15, .61, 1.08, 1.88];
 const w4 = [0, 0, 0, 0], mix = f => { let t = 0; for (let k = 0; k < 4; k++) t += w4[k] = Math.exp(-f(k) * 5) + 1e-6; for (let k = 0; k < 4; k++) w4[k] /= t; return w4; };
+const p0 = new THREE.Vector3(), v0 = new THREE.Vector3();
+// ilmavirta ja heilahdus luiden liikkeestä: sama kaikille hahmoille
+function tuule(b) {
+  const w = b.tuuli; if (!w) return; const t = U.uTime.value, h = b.vi ||= { t, p: new THREE.Vector3(), v: new THREE.Vector3(), x: new THREE.Vector3(), u: new THREE.Vector3(), n: 0 }, dt = t - h.t; if (dt <= 0 && h.n) return; h.t = t; p0.setFromMatrixPosition(b.bones[1].matrixWorld); v0.subVectors(p0, h.p).divideScalar(dt || 1); h.p.copy(p0);
+  if (!h.n || dt > .12 || v0.lengthSq() > 5000) { h.n = 1; h.v.set(0, 0, 0); h.x.set(0, 0, 0); h.u.set(0, 0, 0); w.w = 0; b.heil.set(0, 0, 0); return; }
+  const k = 1 - Math.exp(-14 * dt); p0.copy(h.v); h.v.lerp(v0, k); p0.sub(h.v).divideScalar(dt).clampLength(0, 45); if (h.n < 8) { h.n++; h.v.copy(v0); p0.set(0, 0, 0); }
+  const N = Math.ceil(dt / .012), s = dt / N; for (let i = 0; i < N; i++) { h.u.addScaledVector(p0, .32 * s).addScaledVector(h.x, -230 * s).multiplyScalar(Math.max(0, 1 - 8 * s)); h.x.addScaledVector(h.u, s); }
+  b.heil.copy(h.x).clampLength(0, .032); const sp = h.v.length(); w.set(-h.v.x / (sp || 1), -h.v.y / (sp || 1), -h.v.z / (sp || 1), smooth(3, 21, sp));
+}
 export function taivuta(body) {
+  tuule(body);
   const J = body.mesh.jacket, P = body.mesh.pants, B = body.bones, jk = J.geometry.userData.kangas, pk = P.geometry.userData.kangas; if (!jk && !pk) return;
   if (pk) for (let s = 0; s < 2; s++) { a.copy(TH[s]).transformDirection(B[9 + s].matrixWorld); b.copy(SH[s]).transformDirection(B[11 + s].matrixWorld); const k = Math.acos(clamp(a.dot(b), -1, 1)); for (let i = 1; i < 4; i++) { const l = clamp((k - KNEE[i - 1]) / (KNEE[i] - KNEE[i - 1])), r = i < 3 ? clamp((k - KNEE[i]) / (KNEE[i + 1] - KNEE[i])) : 0; P.morphTargetInfluences[(i - 1) * 2 + s] = l - r; } }
   if (jk) { im.copy(B[1].matrixWorld).invert(); let hip = 0, up = 0; const I = J.morphTargetInfluences;
