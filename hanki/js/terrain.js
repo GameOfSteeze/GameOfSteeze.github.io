@@ -66,7 +66,7 @@ export const SNOW_F = {
   }`,
   fNormal: 'normal = normalize((viewMatrix * vec4(gN, 0.)).xyz);',
   fRough: 'roughnessFactor = mix(.78, .92, gRock);',
-  fEmis: 'if (uCaveK > .5) totalEmissiveRadiance += diffuseColor.rgb * texture2D(uCaveT, vec2((vWP.x + 128.) / 256., (100. - vWP.z) / 1600.)).rgb * (.45 + .55 * gN.y) * uCaveN; if (uNight > .01) totalEmissiveRadiance += diffuseColor.rgb * (lampLight(vWP, gN) * .5 + vec3(1., .84, .68) * uFill * (.6 + .4 * gN.y)) * uNight;',
+  fEmis: 'if (uCaveK > .5) totalEmissiveRadiance += diffuseColor.rgb * texture2D(uCaveT, vec2((vWP.x + 128.) / 256., (100. - vWP.z) / 1600.)).rgb * (.45 + .55 * gN.y) * uCaveN * (uCaveK > 1.5 ? .5 : 1.); if (uCaveK > 1.5) diffuseColor.rgb *= .46; if (uNight > .01) totalEmissiveRadiance += diffuseColor.rgb * (lampLight(vWP, gN) * .5 + vec3(1., .84, .68) * uFill * (.6 + .4 * gN.y)) * uNight;',
   fOut: `{ float lum = dot(reflectedLight.directDiffuse, vec3(.33)); outgoingLight += gSc * gSp * lum * 11.;
     // valo siroaa lumessa: varjon raja saa kylmän sävyn
     outgoingLight += uShade * .055 * (1. - gRock) * (1. - uNight) * (1. - smoothstep(.0, .5, lum));

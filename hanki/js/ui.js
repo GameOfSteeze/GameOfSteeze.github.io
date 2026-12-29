@@ -81,7 +81,7 @@ export class UI {
   aerial(id, n) { this.loading(n); this.air(id); $('#load small').textContent = this.t('loadr'); }
   loading(n) { const l = $('#load'); l.hidden = false; l.classList.remove('air'); $('#load small').textContent = this.t('loadm'); if (this.next) this.air(this.next); l.classList.remove('off'); $('#load p').textContent = n; this.load(.05); $('#menu').hidden = true; } loaded() { $('#load').classList.add('off'); setTimeout(() => { if ($('#load').classList.contains('off')) $('#load').hidden = true; }, 700); }
   bind(h) { this.h = h; } goals(d) { this.done = d; }
-  menu(show) { $('#menu').hidden = !show; document.body.classList.toggle('playing', !show); if (show) { this.page = 'main'; this.render(); } else this.shops?.settle(); }
+  menu(show) { $('#menu').hidden = !show; document.body.classList.toggle('playing', !show); if (show) { this.page = 'main'; this.render(); } else { this.page = 'main'; this.shops?.settle(); } }
   // valikon vapaaksi jättämä alue varustesivulla: [x, y, leveys, korkeus]
   freeRect() { const p = $('#pane .panel')?.getBoundingClientRect(), t = $('#top')?.getBoundingClientRect().bottom || 0, W = innerWidth, H = innerHeight; if (!p) return [0, t, W, H - t]; return p.width > W * .8 ? [0, t, W, Math.max(80, p.top - t)] : [p.right, t, W - p.right, H - t]; }
   sync() { K.setLang(this.o.lang); if (!$('#menu').hidden) this.render(); }

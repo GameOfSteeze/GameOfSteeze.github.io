@@ -11,6 +11,8 @@ function pura(b) {
   const hl = new Uint32Array(b, 0, 1)[0], H = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, hl))), o = 4 + hl, D = { n: H.n, t: H.t, c: H.c, h: H.h }, F = { pos: Float32Array, ruu: Float32Array, kl: Float32Array, md: Float32Array, pin: Float32Array, tri: Uint16Array, ka: Uint16Array, hbar: Int16Array, htri: Uint16Array, si: Uint8Array, sw: Uint8Array, kt: Uint8Array, d0: Int8Array, d1: Int8Array, d2: Int8Array, d3: Int8Array };
   for (const [k, a, n] of H.o) D[k] = new F[k](b, o + a, n);
   // varjostimen määreet
+  // haaran kohdalla lahkeet haarautuvat: tiheä verkko seuraa siinä luita, ettei saumaan nouse piikkejä
+  if (D.ruu[1] !== undefined && Math.max(...D.ruu.filter((_, i) => i % 3 === 1)) < 1.3) for (let i = 0; i < H.h; i++) { const a = D.htri[i * 3] * 3, b = D.htri[i * 3 + 1] * 3, c = D.htri[i * 3 + 2] * 3, u = D.hbar[i * 3] / 16383, w = D.hbar[i * 3 + 1] / 16383, v = 1 - u - w, X = Math.abs(D.ruu[a] * v + D.ruu[b] * u + D.ruu[c] * w), Y = D.ruu[a + 1] * v + D.ruu[b + 1] * u + D.ruu[c + 1] * w, k = .92 * smooth(.085, .035, X) * smooth(.56, .66, Y) * smooth(.88, .8, Y); D.hbar[i * 3 + 2] = Math.max(D.hbar[i * 3 + 2], k * 16383); }
   const tr = new Float32Array(H.h * 3); for (let i = 0; i < tr.length; i++) tr[i] = D.htri[i]; D.att = { eTri: new THREE.BufferAttribute(tr, 3), eBar: new THREE.BufferAttribute(D.hbar, 3) }; for (let k = 0; k < 4; k++) D.att['eD' + k] = new THREE.BufferAttribute(D['d' + k], 4, true); return D;
 }
 // --- varjostin

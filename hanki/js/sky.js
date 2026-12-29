@@ -14,8 +14,8 @@ export const TIMES = {
 };
 // Luolissa valo tulee katon aukoista: sama tunnelma joka päivä, yöllä vain jää, kiteet ja lyhdyt hehkuvat
 const CAVE = {
-  jaa: { el: 66, az: 24, sun: '#bfe6ff', si: 1.25, amb: .55, top: '#4f9fd0', mid: '#1c5f96', hor: '#0f3f6c', glow: '#bfe8ff', cloud: '#7fc4ea', cloudD: '#1b5d92', fog: '#1d5d8e', fogS: '#3d8fc0', fd: .0021, mist: [-900, 60, .0001], night: .45, exp: .98, cov: .5, shade: '#3f8fd8', glit: 1.8, gr: [1.1, '#010a16', '#f6fbff'], k: 1, flare: 0, cave: 1 },
-  kide: { el: 64, az: -26, sun: '#ffe3bd', si: 1.05, amb: .4, top: '#6a5a78', mid: '#3a2f48', hor: '#241c30', glow: '#ffdcb0', cloud: '#a08ab0', cloudD: '#3a3048', fog: '#2c2238', fogS: '#5a4356', fd: .0019, mist: [-900, 60, .0001], night: .55, exp: 1.02, cov: .5, shade: '#6a58a8', glit: 1.8, gr: [1.1, '#0a0514', '#fffaf2'], k: 1, flare: 0, cave: 1 },
+  jaa: { el: 66, az: 24, sun: '#bfe6ff', si: .8, amb: .55, top: '#4f9fd0', mid: '#1c5f96', hor: '#0f3f6c', glow: '#bfe8ff', cloud: '#7fc4ea', cloudD: '#1b5d92', fog: '#1d5d8e', fogS: '#3d8fc0', fd: .0021, mist: [-900, 60, .0001], night: .45, exp: .98, cov: .5, shade: '#3f8fd8', glit: 1.8, gr: [1.1, '#010a16', '#f6fbff'], k: 1, flare: 0, cave: 2 },
+  kide: { el: 64, az: -26, sun: '#f0e8ff', si: .75, amb: .45, top: '#8a7ab8', mid: '#3a2f48', hor: '#241c30', glow: '#ffdcb0', cloud: '#a08ab0', cloudD: '#3a3048', fog: '#2c2238', fogS: '#5a4356', fd: .0019, mist: [-900, 60, .0001], night: .55, exp: 1.02, cov: .5, shade: '#6a58a8', glit: 1.8, gr: [1.16, '#0a0514', '#fbf8ff'], k: .9, flare: 0, cave: 2 },
 };
 for (const c of Object.values(CAVE)) c.yo = { ...c, si: c.si * .22, amb: c.amb * .42, night: .9, k: .3, fd: c.fd * .8 };
 export const timeOf = n => { const c = CAVE[W.MAP.look.cave]; return c ? TIMES[n].night > .5 ? c.yo : c : { ...TIMES[n], ...SATU[n] }; };
