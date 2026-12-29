@@ -63,7 +63,7 @@ export class Sky {
     for (const k of ['top', 'mid', 'hor', 'glow', 'cloud', 'cloudD']) u[k].value.set(t[k]); u.cov.value = t.cov; U.uNight.value = t.night; U.uStorm.value = t.storm || 0; u.sunDisc.value = t.storm ? 0 : 1; u.size.value = t.size || 1; u.halo.value = t.halo || 0; U.uGlit.value = t.glit || 1;
     const e = t.el * Math.PI / 180, a = t.az * Math.PI / 180; U.uSun.value.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
     U.uFogCol.value.set(t.fog); U.uFogSun.value.set(t.fogS); U.uFogD.value = t.fd; U.uMist.value.set(...t.mist, 0); U.uShade.value.set(t.shade);
-    this.sun.shadow.bias = t.el < 10 ? -.0011 : -.0004; this.nb = t.el < 10 ? .16 : .05; if (!this.isW) this.sun.shadow.normalBias = this.nb; this.sun.color.set(t.sun); this.sun.intensity = t.si; this.r.toneMappingExposure = t.exp;
+    this.sun.shadow.intensity = 1 - .45 * (t.night || 0); this.sun.shadow.bias = t.el < 10 ? -.0011 : -.0004; this.nb = t.el < 10 ? .16 : .05; if (!this.isW) this.sun.shadow.normalBias = this.nb; this.sun.color.set(t.sun); this.sun.intensity = t.si; this.r.toneMappingExposure = t.exp;
     u.snow.value.set(t.mid).lerp(C('#fff'), .25).multiplyScalar(t.night === 1 ? 1 : .75); if (t.bn) u.snow.value.set(t.bn).multiplyScalar(t.bk); u.envD.value = t.ed || 0; u.env.value = 1; u.sunDisc.value = 0;
     if (this.rt) this.rt.dispose(); this.rt = this.pm.fromScene(this.envS, .04); this.scene.environment = this.rt.texture; this.scene.environmentIntensity = t.amb * (t.night === 1 ? 3 : 1); u.env.value = 0; u.sunDisc.value = t.storm ? 0 : 1; if (this.hemi) ambient(this.r, this.rt.texture, this.scene.environmentIntensity, this.hemi);
   }

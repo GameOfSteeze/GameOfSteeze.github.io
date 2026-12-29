@@ -35,7 +35,7 @@ const code = (k, o) => {
   return `{ vec3 p = ${P} * ${f1(s)}, dx = dFdx(p), dy = dFdy(p), b = phBlend(${Nn}), t = vec3(0.); float r = 0., w = 0.; ${ax.map(one).join('\n')} t /= w; r /= w;
     vec3 q = min(t / ${v3(S.m)}, vec3(3.)); q = mix(vec3(dot(q, vec3(.3, .5, .2))), q, ${f1(o.c ?? .6)}); float mv = texture2D(uNoise, (${P}.xz + ${P}.y * .7) * .11).r;
     diffuseColor.rgb = mix(diffuseColor.rgb, t, ${f1(o.own || 0)}) * mix(vec3(1.), q, ${f1(o.k ?? 1)} * ${o.own ? f1(1 - o.own) : '1.'}) * (.86 + .28 * mv); phN *= ${f1(nk * 2)}; phR = r / ${f1(S.r)};
-    ${o.snow ? `{ float sn = smoothstep(.75, .97, normalize(vWN).y) * smoothstep(.42, .58, texture2D(uNoise, vWP.xz * .8).r + .06); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .89, .94), sn * .85); phN *= 1. - sn; }` : ''} }`;
+    ${o.snow ? `{ float sn = smoothstep(.75, .97, normalize(vWN).y) * smoothstep(.3, .62, texture2D(uNoise, vWP.xz * .31).r * .62 + texture2D(uNoise, vWP.xz * 1.9).r * .38 + .09); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .89, .94), sn * .85); phN *= 1. - sn; }` : ''} }`;
 };
 // Mikä valokuva kuuluu millekin materiaalille. drop = vanha laskettu kuvio pois
 const vr = { pos: 'vR', nor: 'normalize(cross(dFdx(vR), dFdy(vR)))', c: 0 }, st = { t: 'maali', k: .8, c: .75, n: .6, snow: 1 };

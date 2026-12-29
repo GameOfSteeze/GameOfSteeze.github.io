@@ -15,6 +15,7 @@ import { jaatikko, jarvenJaa } from './jaa.js';
 import { sites } from './sites.js';
 import { LOGO } from './logo.js';
 import { BOUGH } from './tex.js';
+import { maaliportti } from './kaupunki.js';
 import { signFrame, floodPole, mound, picnic } from './forms.js';
 import { rng, noise, ridged, fbm, clamp, lerp, smooth } from './util.js';
 
@@ -151,11 +152,11 @@ export function makeProps(scene, renderer, q) {
   const park = makePark({ mesh, inst, steel, black, upd, nightE, shade, q, mergeGeo, box, cyl, logo, snowCap, board, sign });
   // Loojis-taulut rinteen varrella, lähdössä ja maalissa
   const lsign = k => { const t = logo[k], im = t.image, w = im.width + 120, h = im.height + 110; return canvasTex(w, h, c => { c.fillStyle = RED; c.fillRect(0, 0, w, h); c.drawImage(im, 60, 55); }); }, LA = lsign('a'), LB = lsign('b');
-  board(sign(W.MAP.name.toUpperCase().replace(' ', '\n'), 768, 330, '#c80d15', '#ffffff', Math.min(118, 1120 / Math.max(...W.MAP.name.split(' ').map(s => s.length)))), -13, 33, 6.4, 2.75, 1, .25); board(LA, 13, 33, 6, 1.8, 1.2, -.25); board(LB, 0, W.LEN - 26, 7, 3.2, 7.2);
+  board(sign(W.MAP.name.toUpperCase().replace(' ', '\n'), 768, 330, '#c80d15', '#ffffff', Math.min(118, 1120 / Math.max(...W.MAP.name.split(' ').map(s => s.length)))), -13, 33, 6.4, 2.75, 1, .25); board(LA, 13, 33, 6, 1.8, 1.2, -.25); if (!W.MAP.uusi) board(LB, 0, W.LEN - 26, 7, 3.2, 7.2);
   if (!C.forest) for (let d = 150, i = 0; d < W.LEN - 60; d += 155, i++) { const e = i % 2 ? 1 : -1; board(i % 2 ? LA : LB, e * (W.HALF - 1.5), d, 5, i % 2 ? 1.5 : 2.3, .7, e * -.55); }
   { const f = W.features.find(f => f.cable), mono = W.LIFTS[W.MAP.id] === 'ilmarata'; for (const a of [100, 58]) if (f.d0 - a > 20) board(sign((mono ? 'ILMARATA' : 'VAIJERI') + ' →', 768, 160, '#17181a', '#ffc814', 118), W.HALF - 3, f.d0 - a, 5, 1.1, 1.1, -.3); }
   if (W.MAP.id === 'kaira') board(sign('LOOJIS XL', 768, 160, '#17181a', '#ffffff', 120), W.cx(1096) - 22, 1096, 5, 1.1, 1, .3);
-  board(sign('MAALI', 1024, 150, '#c80d15', '#ffffff', 120), 0, W.LEN - 26, 18, 2.2, 5);
+  if (W.MAP.uusi) maaliportti({ mesh, steel, snowCap, std, group, sign, W }, W.LEN - 26); else board(sign('MAALI', 1024, 150, '#c80d15', '#ffffff', 120), 0, W.LEN - 26, 18, 2.2, 5);
   { const P = new Placed(group, q.low), L = []; for (const [i, d] of [6, 9.5].entries()) { const y = W.height(19, d); L.push({ x: 19, y: y - .04, z: -d, ry: i ? 1.69 : 1.51 }); W.addObstacle({ x: 19, d, y, r: 1.1, h: .9 }); } P.add('wooden_picnic_table', L, { snow: q.bare ? 0 : 1, em: nightE + shade }); upd.push((t, dt, p) => p && P.update(p)); }
   makeScenery({ C, group, mesh, inst, scatter, steel, black, wood, snowCap, upd, nightE, shade, q, mergeGeo, box, cyl, rockGeo, birch, sign, board, logo, busy, marks: MK, sites: ST, AS: park.AS });
   maisema({ mesh, nightE, shade, q }); jaatikko({ mesh, mergeGeo, scatter, nightE, shade, q }); jarvenJaa({ group, nightE, shade, q });

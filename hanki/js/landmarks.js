@@ -11,6 +11,7 @@ import { std, canvasTex, U } from './shared.js';
 import { lerp, clamp, noise, smooth } from './util.js';
 import { kabin } from './tornit.js';
 import { jaalinna } from './linna.js';
+import { kellotorni } from './kaupunki.js';
 import { vuoriravintola, vayla } from './vuori.js';
 import { satutalo, satuPiirto, pillow, katto, kivi, muuri, ovi, paaty, satuKori } from './satu.js';
 import { logGate, hangSign, lantern, logCabin, drift, icicles, mound } from './forms.js';
@@ -38,7 +39,7 @@ export function marks() {
   switch (W.MAP.id) {
     case 'kaira': return [{ x: W.TOWER.x, d: W.TOWER.d, s: 1, w: 9, a: 26, b: 250 }];
     case 'neulat': return [{ ...ahead(3, 19, 16), w: 11, a: 16, b: 30 }];
-    case 'betoni': return [{ ...ahead(0, 25, 20), w: 15, a: 14, b: 14 }, { ...ahead(2, 25, 20), w: 15, a: 14, b: 14 }];
+    case 'betoni': return [{ ...ahead(3, 27, 26), w: 15, a: 14, b: 14 }, { ...ahead(5, 27, 26), w: 15, a: 14, b: 14 }];
     case 'kirsikka': return [{ ...ahead(0, 24, 18), w: 15, a: 15, b: 15, S: 2.3, n: 5 }, { ...ahead(2, 20, 16), w: 10, a: 10, b: 10, S: 1.5, n: 3 }, { ...ahead(3, 18, 14), w: 9, a: 9, b: 9, S: 1.3, n: 3 }];
     default: return [{ ...ahead(0, 17, 14), w: 10, a: 10, b: 10 }];
   }
@@ -62,7 +63,8 @@ export function makeLandmarks(ctx) {
   const lit = std({ map: logo.a, emissiveMap: logo.a, emissive: '#ffffff', transparent: true, alphaTest: .3, roughness: .5 }, { key: 'lit' }); upd.push(() => { lit.emissiveIntensity = lerp(.35, 2.4, U.uNight.value); });
 
   const arrowSign = (t, dir, bg) => canvasTex(1024, dir ? 334 : 205, (c, w, h) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h); c.fillStyle = bg; c.fillRect(12, 12, w - 24, h - 24); c.fillStyle = '#fff'; let s = h * (dir ? .46 : .72); const F = () => { c.font = `900 ${s}px "Archivo Black", Impact, sans-serif`; }; F(); const A = h * .3, sp = dir ? A * 2.6 : A * 2.4; while (c.measureText(t).width > w - 80 - sp - (dir ? 0 : sp)) { s -= 4; F(); } c.textAlign = 'center'; c.textBaseline = 'middle'; const ar = (x, y, r) => { c.save(); c.translate(x, y); c.rotate(r); c.beginPath(); c.moveTo(A, 0); c.lineTo(0, -A); c.lineTo(0, -A * .42); c.lineTo(-A, -A * .42); c.lineTo(-A, A * .42); c.lineTo(0, A * .42); c.lineTo(0, A); c.fill(); c.restore(); }; if (dir) { c.fillText(t, w / 2 - dir * sp / 2, h * .53); ar(dir > 0 ? w - 40 - A : 40 + A, h / 2, dir > 0 ? 0 : Math.PI); } else { c.fillText(t, w / 2, h * .54); for (const e of [-1, 1]) ar(w / 2 + e * (w / 2 - 50 - A), h / 2, -Math.PI / 2); } });
-  if (W.LODGE.jarvi) { const L = W.LODGE, yf = L.y0 + .1, lg = new THREE.Group(), ry = Math.atan2(L.fd, L.fx); lg.position.set(L.x, yf, -L.d); lg.rotation.y = ry; group.add(lg); const cx2 = { ...ctx, arrowSign }; jaalinna(cx2, { lg, F: L.w / 2, glow, pane, yf }); { const o = new THREE.Object3D(); o.name = 'ovi'; o.position.set(L.x + L.fx * 5.5, yf + 1.1, -L.d - L.fd * 5.5); group.add(o); } W.addObstacle({ x: L.x - L.fx * 4, d: L.d - L.fd * 4, y: yf - 2, hw: 9.3, hl: 16.5, ry, h: 26 }); L.ob = 1; vayla(cx2, glow, { jaa: 1 }); }
+  if (W.LODGE.tori) { const L = W.LODGE, yf = L.y0 + .12, lg = new THREE.Group(), ry = Math.atan2(L.fd, L.fx); lg.position.set(L.x, yf, -L.d); lg.rotation.y = ry; group.add(lg); const cx2 = { ...ctx, arrowSign }; kellotorni(cx2, { lg, F: L.w / 2, glow, pane, yf }); { const o = new THREE.Object3D(); o.name = 'ovi'; o.position.set(L.x + L.fx * 5.5, yf + 1.1, -L.d - L.fd * 5.5); group.add(o); } W.addObstacle({ x: L.x - L.fx * 3.5, d: L.d - L.fd * 3.5, y: yf - 3, hw: 8.9, hl: 20, ry, h: 30 }); L.ob = 1; vayla(cx2, glow, { kaup: 1 }); }
+  else if (W.LODGE.jarvi) { const L = W.LODGE, yf = L.y0 + .1, lg = new THREE.Group(), ry = Math.atan2(L.fd, L.fx); lg.position.set(L.x, yf, -L.d); lg.rotation.y = ry; group.add(lg); const cx2 = { ...ctx, arrowSign }; jaalinna(cx2, { lg, F: L.w / 2, glow, pane, yf }); { const o = new THREE.Object3D(); o.name = 'ovi'; o.position.set(L.x + L.fx * 5.5, yf + 1.1, -L.d - L.fd * 5.5); group.add(o); } W.addObstacle({ x: L.x - L.fx * 4, d: L.d - L.fd * 4, y: yf - 2, hw: 9.3, hl: 16.5, ry, h: 26 }); L.ob = 1; vayla(cx2, glow, { jaa: 1 }); }
   else if (W.LODGE.vuori) { const L = W.LODGE, y = low(L.x + L.fx * 9, L.d + L.fd * 9, 4), yf = L.y0 + .45, lg = new THREE.Group(), ry = Math.atan2(L.fd, L.fx); lg.position.set(L.x, yf, -L.d); lg.rotation.y = ry; group.add(lg); const cx2 = { ...ctx, arrowSign }; vuoriravintola(cx2, { lg, F: L.w / 2, base: 2.4, glow, pane: pane('#ffc27a', 1.1, 1.8, yf, 4.1), yf }); { const o = new THREE.Object3D(); o.name = 'ovi'; o.position.set(L.x + L.fx * 5.5, yf + 1.1, -L.d - L.fd * 5.5); group.add(o); } W.addObstacle({ x: L.x - L.fx * 3, d: L.d - L.fd * 3, y: y - 2, hw: 8.5, hl: 24, ry, h: 40 }); W.LODGE.ob = 1; vayla(cx2, glow); }
   else { // --- Ravintolan hirsimökki alhaalla hissiä vastapäätä ---
     const { x, d, s: sd, w, l } = W.LODGE, f = -sd, z = -d, y = low(x, d, 7), yf = Math.max(Y(x + f * (w / 2 + 1), d), y) + .12, H = 3.3, G = [], tr = [], dk = [], sn = [], win = [], rf = [], ice = [], red = std({ color: RED, roughness: .5 }, { key: 'st' });
