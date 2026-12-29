@@ -10,7 +10,7 @@ import { std, canvasTex, U, ROCK_FN } from './shared.js';
 import { makeScenery } from './scenery.js';
 import { makePark, RED } from './park.js';
 import { marks, makeLandmarks } from './landmarks.js';
-import { maisema } from './maisema.js';
+import { maisema, jaaluola } from './maisema.js';
 import { sites } from './sites.js';
 import { LOGO } from './logo.js';
 import { BOUGH } from './tex.js';
@@ -158,6 +158,7 @@ export function makeProps(scene, renderer, q) {
   { const P = new Placed(group, q.low), L = []; for (const [i, d] of [6, 9.5].entries()) { const y = W.height(19, d); L.push({ x: 19, y: y - .04, z: -d, ry: i ? 1.69 : 1.51 }); W.addObstacle({ x: 19, d, y, r: 1.1, h: .9 }); } P.add('wooden_picnic_table', L, { snow: q.bare ? 0 : 1, em: nightE + shade }); upd.push((t, dt, p) => p && P.update(p)); }
   makeScenery({ C, group, mesh, inst, scatter, steel, black, wood, snowCap, upd, nightE, shade, q, mergeGeo, box, cyl, rockGeo, birch, sign, board, logo, busy, marks: MK, sites: ST, AS: park.AS });
   maisema({ mesh, nightE, shade, q });
+  jaaluola({ C, group, mesh, inst, q, mergeGeo, upd, rockGeo, busy, rockM, snowCap });
   makeLandmarks({ C, group, mesh, inst, steel, black, snowCap, rockM, wood, upd, nightE, shade, q, mergeGeo, box, cyl, rockGeo, scatter, sign, board, logo, marks: MK, RED });
   // Puu tai kivi pois paikaltaan: palauttaa sen osat lentoon lähetettäviksi
   const fell = o => {

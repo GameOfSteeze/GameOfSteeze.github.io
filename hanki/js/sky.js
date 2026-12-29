@@ -23,7 +23,7 @@ export class Sky {
   constructor(scene, renderer, q) {
     this.scene = scene; this.r = renderer;
     // hajavalon sävy koskee vain ulkomaailmaa: sisätilat ja valikot piirretään omina näkyminään ilman sitä
-    scene.onBeforeRender = () => { U.uAmbA.value.set(...this.A); U.uAmbB.value.set(...this.B); }; scene.onAfterRender = () => { U.uAmbA.value.set(1, 1, 1); U.uAmbB.value.set(1, 1, 1); };
+    scene.onBeforeRender = () => { U.uAmbA.value.set(...this.A); U.uAmbB.value.set(...this.B); const l = W.MAP.luola; if (l) U.uLuo.value.set(l[0], l[1], W.floorY(l[0]), W.floorY(l[1])); else U.uLuo.value.set(0, -1, 0, 0); }; scene.onAfterRender = () => { U.uAmbA.value.set(1, 1, 1); U.uAmbB.value.set(1, 1, 1); U.uLuo.value.set(0, -1, 0, 0); };
     this.u = { top: { value: C('#fff') }, mid: { value: C('#fff') }, hor: { value: C('#fff') }, glow: { value: C('#fff') }, cloud: { value: C('#fff') }, cloudD: { value: C('#fff') }, cov: { value: .5 }, sunDisc: { value: 1 }, size: { value: 1 }, halo: { value: 0 }, aur: { value: 1 }, uSun: U.uSun, uTime: U.uTime, uNight: U.uNight, uNoise: U.uNoise, env: { value: 0 }, envD: { value: 0 }, uStorm: U.uStorm, snow: { value: C('#fff') } };
     this.mat = new THREE.ShaderMaterial({ uniforms: this.u, side: THREE.BackSide, depthWrite: false, depthTest: false, vertexShader: 'varying vec3 v; void main(){ v = position; vec4 p = projectionMatrix * vec4(mat3(modelViewMatrix) * position, 1.); gl_Position = p.xyww; }',
       fragmentShader: `varying vec3 v; uniform vec3 top, mid, hor, glow, cloud, cloudD, uSun, snow; uniform float cov, uTime, uNight, uStorm, env, envD, sunDisc, size, halo, aur; uniform sampler2D uNoise;
@@ -59,7 +59,7 @@ export class Sky {
   wide(on) { if (!!this.isW === on) return; this.isW = on; if (on) this.q0 ??= { shadow: this.sm, shadowR: this.sr }; this.setShadow(on ? { shadow: Math.max(2048, this.q0.shadow), shadowR: 260 } : this.q0); this.sun.shadow.normalBias = on ? .4 : this.nb ?? .05; }
   setShadow(q) { const s = this.sun.shadow, r = q.shadowR; s.mapSize.set(q.shadow, q.shadow); Object.assign(s.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: r > 200 ? 900 : 420 }); s.camera.updateProjectionMatrix(); if (s.map) { s.map.dispose(); s.map = null; } this.sr = r; this.sm = q.shadow; }
   set(name) {
-    const t = timeOf(name); this.A = t.A || [1, 1, 1]; this.B = t.B || [1, 1, 1]; this.u.aur.value = t.aur ?? 1; this.name = name; U.uCaveK && (U.uCaveK.value = t.cave || 0, U.uCaveN.value = t.k ?? 1); this.t = t; const u = this.u;
+    const t = timeOf(name); this.A = t.A || [1, 1, 1]; this.B = t.B || [1, 1, 1]; this.u.aur.value = t.aur ?? 1; this.name = name; U.uCaveK && (U.uCaveK.value = t.cave || (W.MAP.luola ? 1 : 0), U.uCaveN.value = t.k ?? 1); this.t = t; const u = this.u;
     for (const k of ['top', 'mid', 'hor', 'glow', 'cloud', 'cloudD']) u[k].value.set(t[k]); u.cov.value = t.cov; U.uNight.value = t.night; U.uStorm.value = t.storm || 0; u.sunDisc.value = t.storm ? 0 : 1; u.size.value = t.size || 1; u.halo.value = t.halo || 0; U.uGlit.value = t.glit || 1;
     const e = t.el * Math.PI / 180, a = t.az * Math.PI / 180; U.uSun.value.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
     U.uFogCol.value.set(t.fog); U.uFogSun.value.set(t.fogS); U.uFogD.value = t.fd; U.uMist.value.set(...t.mist, 0); U.uShade.value.set(t.shade);
