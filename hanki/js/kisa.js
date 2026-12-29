@@ -15,7 +15,7 @@ import { clamp, damp, lerp, smooth, noise, rng } from './util.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), P2 = Math.PI / 2, TAU = Math.PI * 2;
 const em = (c, i) => std({ color: '#120c0a', emissive: c, emissiveIntensity: i, roughness: .5 }, { key: 'pl0' });
 // [nimi, väri, takki, housut, sukset, päähine]
-export const FIELD = [['Salama', '#2a5cff', 25, 1, 0, 1], ['Tulikettu', '#e01c26', 19, 5, 4, 5], ['Aurinko', '#f7d23a', 28, 1, 6, 8], ['Flamingo', '#ff8fb0', 29, 5, 2, 7], ['Ruoste', '#e8772a', 16, 1, 8, 3]];
+export const FIELD = [['Salama', '#2a5cff', 25, 1, 0, 1], ['Tulikettu', '#e01c26', 9, 5, 4, 5], ['Aurinko', '#f7d23a', 10, 1, 6, 8], ['Flamingo', '#ff8fb0', 29, 5, 2, 7], ['Ruoste', '#e8772a', 16, 1, 8, 3]];
 const START = 7, GOAL = 545, PACE = 18.2, SKEW = 2.1;   // vauhti m/s ja se, kuinka paljon ero vauhdissa vaikuttaa voittoon (mitattu simuloimalla)
 
 // Kisaaja: samat fysiikat kuin muilla laskijoilla, mutta oma vauhti eikä pelaajan odottelua
