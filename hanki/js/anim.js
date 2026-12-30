@@ -24,11 +24,12 @@ export class Animator {
   constructor() { this.reset(); }
   reset() {
     this.s = { cr: .3, lean: 0, pitch: .4, twist: 0, look: 0, stance: .15, brake: 0, bx: 0, pit: 0, grab: 0, side: 0, cross: 0, sw: 0, sk: 0, flexF: 0, flexB: 0, lead: 0, hipL: 0, air: 0, sus: 0, bt: 0, bs: 0 }; this.vs = {}; this.sy = undefined;
-    this.hand = [V(-.4, 1, -.3), V(.4, 1, -.3)]; this.hv = [V(), V()]; this.pd = [V(0, -1, .4), V(0, -1, .4)]; this.t = 0; this.out = new Float32Array(FR); this.gside = 1; this.lastG = 'safety'; this.rag = null; this.pv = V();
+    this.hand = [V(-.4, 1, -.3), V(.4, 1, -.3)]; this.hv = [V(), V()]; this.pd = [V(0, -1, .4), V(0, -1, .4)]; this.t = 0; this.out = new Float32Array(FR); this.gside = 1; this.foot = 1; this.lastG = 'safety'; this.rag = null; this.pv = V();
     this.j = { pelvis: V(), pq: Q(), neck: V(), cq: Q(), head: V(), hq: Q(), el: [V(), V()], wr: [V(), V()], hd: [V(), V()], kn: [V(), V()], an: [V(), V()], sp: [V(), V()], sq: [Q(), Q()], pp: [V(), V()], pq2: [Q(), Q()], flex: [0, 0, 0, 0] };
   }
   // Jousi: osa kehosta tulee perässä ja heilahtaa hieman yli, jolloin liike näyttää rennolta eikä jäykältä
-  spr(n, v, w, z, dt) { const s = this.s, q = this.vs ||= {}; let u = q[n] || 0; const N = Math.max(1, Math.ceil(dt * 90)), h = dt / N; for (let i = 0; i < N; i++) { u += ((v - s[n]) * w * w - 2 * z * w * u) * h; s[n] += u * h; } q[n] = u; }
+  spr(n, v, w, z, dt) { const s = this.s, q = this.vs ||= {}; if (!(s[n] - s[n] === 0)) { s[n] = 0; q[n] = 0; } if (!(v - v === 0)) v = 0;   // yksi virheellinen luku ei saa hävittää koko hahmoa
+    let u = q[n] || 0; const N = Math.max(1, Math.ceil(dt * 90)), h = dt / N; for (let i = 0; i < N; i++) { u += ((v - s[n]) * w * w - 2 * z * w * u) * h; s[n] += u * h; } q[n] = u; }
   // Kuinka paljon suksea on nostettava, ettei mikään kohta siitä painu reilin sisään
   clear(r, c, q, f) { const R = r.rail, p = W.railAt(R, clamp(r.railS, 0, R.len), {}), l = Math.hypot(p.tx, p.tz) || 1, tx = p.tx / l, tz = p.tz / l, a = V(), g = {}; let up = 0; for (let k = -8; k <= 8; k++) { const z = k * .1, zz = Math.max(Math.abs(z) - .14, 0), y = zz * zz * (this.j.flex[z < 0 ? f : f + 1] || 0) + Math.pow(Math.max(0, Math.abs(z) / .89 - .72) / .28, 2) * .125; for (const e of [-.06, .06]) { a.set(e, y, z).applyQuaternion(q).add(c); const dx = a.x - p.x, dz = a.z - p.z, s = r.railS + (dx * tx + dz * tz) * l; if (s < -.05 || s > R.len + .05) continue; W.railAt(R, clamp(s, 0, R.len), g); if (Math.abs((a.x - g.x) * tz - (a.z - g.z) * tx) > R.half + .03) continue; up = Math.max(up, g.y + .008 - a.y); } } return Math.min(up, .4); }
   pose(r, dt, inp) {
