@@ -125,10 +125,12 @@ export function makeTerrain(scene, q) {
   const mat = std({ roughness: .8, metalness: 0 }, q.bare ? BARE : q.fit ? LITE : SNOW_F); const group = new THREE.Group(); scene.add(group);
   const v = { x: 0, y: 0, z: 0 };
   // yleinen ruudukko: [x0,x1] × [d0,d1], askel s, helma reunoille
-  function patchGeo(x0, d0, nx, nd, s, fn, skirt, skip) {
+  // sama ruudukko pienissä erissä: laskun aikana uusi pala valmistuu usean ruudun kuluessa eikä pysäytä peliä
+  const patchGeo = (...a) => { const g = patchGen(...a); let v; while (!(v = g.next()).done); return v.value; };
+  function* patchGen(x0, d0, nx, nd, s, fn, skirt, skip) {
     const N = (nx + 1) * (nd + 1), per = 2 * (nx + nd), pos = new Float32Array((N + per) * 3), nor = new Float32Array((N + per) * 3), aux = new Float32Array((N + per) * 4), idx = [];
-    const hs = new Float32Array((nx + 3) * (nd + 3)); for (let j = -1; j <= nd + 1; j++) for (let i = -1; i <= nx + 1; i++) hs[(j + 1) * (nx + 3) + i + 1] = fn(x0 + i * s, d0 + j * s);
-    for (let j = 0; j <= nd; j++) for (let i = 0; i <= nx; i++) {
+    const hs = new Float32Array((nx + 3) * (nd + 3)); for (let j = -1; j <= nd + 1; j++) { for (let i = -1; i <= nx + 1; i++) hs[(j + 1) * (nx + 3) + i + 1] = fn(x0 + i * s, d0 + j * s); yield; }
+    for (let j = 0; j <= nd; j++) { yield; for (let i = 0; i <= nx; i++) {
       const k = (j * (nx + 1) + i) * 3, x = x0 + i * s, d = d0 + j * s, c = (j + 1) * (nx + 3) + i + 1;
       pos[k] = x; pos[k + 1] = hs[c]; pos[k + 2] = -d;
       const gx = (hs[c + 1] - hs[c - 1]) / (2 * s), gd = (hs[c + nx + 3] - hs[c - nx - 3]) / (2 * s), l = 1 / Math.hypot(gx, 1, gd); nor[k] = -gx * l; nor[k + 1] = l; nor[k + 2] = gd * l;
@@ -136,7 +138,7 @@ export function makeTerrain(scene, q) {
         const f = W.onFeature(x, d); let g = (1 - smooth(W.HALF - 4, W.HALF + 1, ax)) * smooth(.8, .93, l) * smooth(.5, -.5, W.glade(x, d)); aux[A] = g;
         let p = 0; for (const q of W.features) if (q.type === 'kicker' || q.type === 'lip') { const t = d - q.lip; const bl = ['nousu', 'hip', 'tyrkky', 'pudotus'].includes(q.style) ? -1 : 1, X = Math.abs(x - q.x); if (t > (q.style === 'tyrkky' ? -3.2 : -1.1) && t <= .01 && X < q.w / 2 + .3) p = bl; else if ((q.style === 'iso' || q.mega) && t > -9 && t < 0 && Math.abs(X - q.w * .3) < .3) p = .8; else if (q.two && t > -6 && t < 0 && Math.abs(x - q.x + 1.8) < .4) p = -.9; else if (Math.abs(t - q.T) < .8 && Math.abs(x - q.x) < q.w / 2 + 1.5) p = .72; } else if (q.steps) { const t = d - q.d0 - q.up; if (t > 2 && t < q.flat + q.run + .3 && Math.abs(x - q.x) < q.w / 2) aux[A + 2] = 1; } else if (q.type === 'cliff' && d > q.d0 - 1 && d < q.lip + 5 && Math.abs(x - W.fx(q, d)) < q.w / 2 + 5) aux[A + 2] = -smooth(.88, .72, l) * smooth(.6, .85, (d - q.d0) / q.up); aux[A + 1] = p; if (W.BIG) { const t = d - W.BIG.d; if (t > .5 && t < 40) { aux[A + 2] = -smooth(.8, .55, l) * smooth(.5, 2.5, t); aux[A] *= smooth(.55, .8, l); } }
       }
-    }
+    } }
     for (let j = 0; j < nd; j++) for (let i = 0; i < nx; i++) { if (skip && skip(x0 + (i + .5) * s, d0 + (j + .5) * s)) continue; const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, e = c + 1; if ((i + j) & 1) idx.push(a, b, c, b, e, c); else idx.push(a, b, e, a, e, c); }
     if (skirt) { const ring = []; for (let i = 0; i < nx; i++) ring.push(i); for (let j = 0; j < nd; j++) ring.push(j * (nx + 1) + nx); for (let i = nx; i > 0; i--) ring.push(nd * (nx + 1) + i); for (let j = nd; j > 0; j--) ring.push(j * (nx + 1));
       ring.forEach((a, k) => { const o = (N + k) * 3; for (let c = 0; c < 3; c++) { pos[o + c] = pos[a * 3 + c]; nor[o + c] = nor[a * 3 + c]; } for (let c = 0; c < 4; c++) aux[(N + k) * 4 + c] = aux[a * 4 + c]; pos[o + 1] -= skirt; const b = ring[(k + 1) % per], a2 = N + k, b2 = N + (k + 1) % per; idx.push(a, a2, b, b, a2, b2); }); }
@@ -146,7 +148,8 @@ export function makeTerrain(scene, q) {
   const S = 32, X0 = -128, X1 = 128, D0 = -96, D1 = 1696, chunks = [];
   for (let x = X0; x < X1; x += S) for (let d = D0; d < D1; d += S) chunks.push({ x, d, cx: x + S / 2, cd: d + S / 2, core: Math.abs(x + S / 2) < 100, lod: [null, null, null], cur: -1 });
   const steps = [.5, 2, 4];
-  const need = (c, l) => c.lod[l] || (c.lod[l] = add(patchGeo(c.x, c.d, S / steps[l], S / steps[l], steps[l], W.height, .6 + steps[l] * .5), true));
+  const job = (c, l, t1) => { if (c.job?.l !== l) c.job = { l, g: patchGen(c.x, c.d, S / steps[l], S / steps[l], steps[l], W.height, .6 + steps[l] * .5) }; for (;;) { const v = c.job.g.next(); if (v.done) { c.lod[l] = add(v.value, true); c.lod[l].visible = false; c.job = null; return true; } if (performance.now() > t1) return false; } };
+  const need = (c, l) => c.lod[l] || (c.job = null, c.lod[l] = add(patchGeo(c.x, c.d, S / steps[l], S / steps[l], steps[l], W.height, .6 + steps[l] * .5), true));
   if (q.bare) { // kaukaiset ruudut yhdellä piirtokutsulla: säästää suoritinta
     const G = chunks.map(c => patchGeo(c.x, c.d, S / 4, S / 4, 4, W.height, 2.6)), nv = G.reduce((a, g) => a + g.attributes.position.count, 0), ni = G.reduce((a, g) => a + g.index.count, 0), B = new THREE.BatchedMesh(chunks.length, nv, ni, mat), I = new THREE.Matrix4(); B.sortObjects = false; B.matrixAutoUpdate = false;
     chunks.forEach((c, i) => { const id = B.addInstance(B.addGeometry(G[i])); B.setMatrixAt(id, I); c.lod[2] = { set visible(v) { B.setVisibleAt(id, v); } }; G[i].dispose(); }); group.add(B);
@@ -158,8 +161,8 @@ export function makeTerrain(scene, q) {
   return {
     mat, group, dispose() { scene.remove(group); group.traverse(o => o.geometry?.dispose()); },
     update(px, pd, budget = 2, all) {
-      let made = 0; const list = chunks.map(c => { const dx = Math.max(Math.abs(px - c.cx) - S / 2, 0), dd = Math.max(Math.abs(pd + 14 - c.cd) - S / 2, 0); c.dist = Math.hypot(dx, dd); return c; }).filter(c => c.dist < (all || L1) + 40).sort((a, b) => a.dist - b.dist);
-      for (const c of list) { const w = all ? (c.core && c.dist < all ? 1 : 2) : c.dist < L0 ? 0 : c.dist < L1 ? 1 : 2; c.want = w; if (!c.lod[w]) { if (made < budget) { need(c, w); made++; } else c.want = c.lod[1] ? 1 : 2; } }
+      let made = 0; const slow = budget <= 2 && !all, t1 = performance.now() + 2; let open = true; const list = chunks.map(c => { const dx = Math.max(Math.abs(px - c.cx) - S / 2, 0), dd = Math.max(Math.abs(pd + 14 - c.cd) - S / 2, 0); c.dist = Math.hypot(dx, dd); return c; }).filter(c => c.dist < (all || L1) + 40).sort((a, b) => a.dist - b.dist);
+      for (const c of list) { const w = all ? (c.core && c.dist < all ? 1 : 2) : c.dist < L0 ? 0 : c.dist < L1 ? 1 : 2; c.want = w; if (!c.lod[w]) { if (slow ? open && (open = job(c, w, t1)) : made < budget) { if (!slow) need(c, w); made++; } else c.want = c.lod[1] ? 1 : 2; } }
       for (const c of chunks) { const w = c.want ?? 2; if (w !== c.cur) { c.lod.forEach((m, i) => { if (m) m.visible = i === w; }); c.cur = w; } if (c.dist > L0 + 120 && c.lod[0]) { group.remove(c.lod[0]); c.lod[0].geometry.dispose(); c.lod[0] = null; } c.want = 2; }
       return made;
     }

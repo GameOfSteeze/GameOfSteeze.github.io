@@ -19,6 +19,7 @@ const CAVE = {
 };
 for (const c of Object.values(CAVE)) c.yo = { ...c, si: c.si * .22, amb: c.amb * .42, night: .9, k: .3, fd: c.fd * .8 };
 export const timeOf = n => { const c = CAVE[W.MAP.look.cave]; return c ? TIMES[n].night > .5 ? c.yo : c : { ...TIMES[n], ...SATU[n] }; };
+const V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), M1 = new THREE.Matrix4(), M2 = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0);
 export class Sky {
   constructor(scene, renderer, q) {
     this.scene = scene; this.r = renderer;
@@ -70,8 +71,12 @@ export class Sky {
     u.snow.value.set(t.mid).lerp(C('#fff'), .25).multiplyScalar(t.night === 1 ? 1 : .75); if (t.bn) u.snow.value.set(t.bn).multiplyScalar(t.bk); u.envD.value = t.ed || 0; u.env.value = 1; u.sunDisc.value = 0;
     if (this.rt) this.rt.dispose(); this.rt = this.pm.fromScene(this.envS, .04); this.scene.environment = this.rt.texture; this.scene.environmentIntensity = t.amb * (t.night === 1 ? 3 : 1); u.env.value = 0; u.sunDisc.value = t.storm ? 0 : 1; if (this.hemi) ambient(this.r, this.rt.texture, this.scene.environmentIntensity, this.hemi);
   }
-  update(p) { // varjoalue seuraa laskijaa tekselin tarkkuudella, ettei reuna väreile
-    const s = U.uSun.value, st = this.sr * 2 / this.sm; const q = v => Math.round(v / st) * st;
-    this.sun.target.position.set(q(p.x), q(p.y), q(p.z - this.sr * (this.isW ? 0 : .45))); this.sun.position.copy(this.sun.target.position).addScaledVector(s, this.isW ? 380 : 200);
+  // Varjoalue seuraa laskijaa hyppäyksittäin (noin 9 m välein, valmiiksi menosuuntaan), jotta paikallaan olevien varjot voi pitää tallessa.
+  // Keskikohta osuu aina varjokartan tekselille valon omassa suunnassa, joten reunat eivät väreile siirtymässä
+  update(p) {
+    const s = U.uSun.value, st = this.sr * 2 / this.sm, W = this.isW, w = V1.set(p.x, p.y, p.z - this.sr * (W ? 0 : .4)), c = this.vc ??= new THREE.Vector3(1e9, 0, 0), k = s.x * 9 + s.y * 5 + s.z + this.sr + this.sm;
+    if (!W && this.vk === k && c.distanceToSquared(w) < 81) return; const m = V2.subVectors(w, this.vw ??= new THREE.Vector3()); this.vw.copy(w); if (!W && m.lengthSq() < 400) w.addScaledVector(m.normalize(), 7); this.vk = k; c.copy(w);
+    M1.lookAt(s, V2.set(0, 0, 0), UP); M2.copy(M1).transpose(); w.applyMatrix4(M2); w.x = Math.round(w.x / st) * st; w.y = Math.round(w.y / st) * st; w.applyMatrix4(M1);
+    this.sun.target.position.copy(w); this.sun.position.copy(w).addScaledVector(s, W ? 380 : 200);
   }
 }

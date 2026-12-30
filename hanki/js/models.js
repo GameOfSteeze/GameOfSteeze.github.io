@@ -16,6 +16,7 @@ export function model(name) {
   // yksi kappale, esim. sisätiloihin tai käteen
   mesh(o = {}) { const g = new THREE.Group(); const fill = () => { for (const x of this.lod[o.lo ? 1 : 0]) { const m = new THREE.Mesh(x, this.mat(x.userData.m, o.snow, o.em, o.tint)); m.castShadow = o.cast !== false; m.receiveShadow = true; g.add(m); } }; if (this.lod) fill(); else this.load().then(v => v && fill()); return g; } };
 }
+export const modelsReady = () => Promise.all(Object.values(cache).map(m => m.ready));
 export const loadModels = L => Promise.all(L.map(n => model(n).load()));
 // Monta kappaletta maailmaan: lähellä tarkka malli, kaukana kevyt, hyvin kaukana ei mitään
 export class Placed {

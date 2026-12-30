@@ -13,3 +13,21 @@ export class Fit {
   }
   set(v) { this.s = v; this.wait = .4; this.o.scale(v); }
 }
+// Pöytäkone (Keskitaso, Korkea, Ultra): kuva pysyy terävänä. Karsitaan ensin sellaista, mitä ei huomaa, ja tarkkuutta vasta lopuksi ja vain vähän.
+// Lataus ja yksittäiset nykäykset eivät laske laatua: vaaditaan kaksi hidasta jaksoa peräkkäin. Hyvän jakson jälkeen laatu palaa itsestään.
+// Tasot: 1 kaukaisin metsä ja lumisade, 2-3 tarkkuus 92 ja 85 %, 4 nurkkavarjot, 5 varjot joka toinen ruutu, 6 hätätila (alle 30 ruutua sekunnissa) 75 %
+export const SCALES = [1, 1, .92, .85, .85, .85, .75];
+export class Fit2 {
+  constructor(o) { this.o = o; this.trim = 0; this.L = []; this.t = 0; this.wait = 6; this.bad = 0; this.good = 0; this.top = 0; this.tries = 0; this.f0 = 0; this.lock = false; this.fps = 60; }
+  hold(s = 6) { this.wait = Math.max(this.wait, s); this.L.length = 0; this.t = 0; this.bad = 0; }
+  step(dt) {
+    if (document.hidden || dt > .4) { this.hold(1.5); return; } if ((this.wait -= dt) > 0) return; this.L.push(dt); this.t += dt; if (this.t < 1.4) return;
+    const a = this.L.sort((x, y) => x - y), m = a[a.length >> 1], p = a[Math.floor(a.length * .8)], f = this.fps = 1 / (m * .7 + p * .3); this.L = []; this.t = 0;
+    if (f < 48) {
+      this.good = 0; if (++this.bad < 2) return; this.bad = 0; if (this.back) { this.back = false; this.tries++; } if (this.lock) return; const T = this.trim;
+      if (T === 3 && this.f0 && f < this.f0 * 1.08) { this.lock = true; this.set(1); return; }   // tarkkuus ei auttanut: suoritin rajoittaa, terävä kuva takaisin
+      if (T === 1) this.f0 = f; if (T < (f < 30 ? 6 : 5)) this.set(T + 1);
+    } else { this.bad = 0; if (f < 56) { this.good = 0; return; } if (++this.good > 5 + this.tries * 12 && this.trim && this.tries < 4 && !this.lock) { this.good = 0; this.back = true; this.set(this.trim - 1); } }
+  }
+  set(n) { this.trim = n; this.wait = .8; this.o.level(n, SCALES[n]); }
+}
