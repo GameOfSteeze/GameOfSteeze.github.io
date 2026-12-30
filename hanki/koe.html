@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="fi"><head><meta name="robots" content="noindex"><meta charset="utf-8"><title>Hanki</title>
+<meta name="claude:search" content="Hanki is a 3D freestyle ski game played in the browser. Six maps, from a Lapland terrain park to a night city and a fjord ridge: pop off kickers, spin, flip, grab and slide rails, then link tricks into a scoring line. Five lighting moods, gear choices, goals and a replay camera. Terrain park, freeski, ski jump trick game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#141416"><link rel="manifest" href="manifest.webmanifest">
+<meta name="description" content="Temppulaskupeli selaimessa: hyppyreitä, reilejä, corkeja ja kaverit samassa rinteessä."><meta property="og:title" content="Hanki"><meta property="og:description" content="Temppulaskupeli selaimessa. Laske yksin tai kaverin kanssa."><meta property="og:image" content="https://gameofsteeze.github.io/hanki/maps/kaira.jpg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo+Narrow:wght@500;600&display=swap">
+<link rel="stylesheet" href="koe.css">
+<script type="importmap">{"imports":{"three":"./libkoe/three.module.js"}}</script></head>
+<body>
+<canvas id="c" aria-label="Hanki, laskettelupeli"></canvas>
+<div id="hud"><div id="spd"><b>0</b> km/h<i><u id="load2"></u></i></div><div id="tot"></div><ul id="board"></ul><div id="line"><span></span><b></b></div><div id="trick"><b></b><span></span></div></div>
+<div id="tags" aria-hidden="true"></div><div id="help" hidden></div><div id="wild"></div><div id="toast" role="status"></div><div id="hint" hidden></div><section id="lift" hidden></section><div id="rep"></div><section id="order" hidden></section>
+<div id="tc"><div id="stick"><i></i></div><button id="tpop"></button><button id="tg1">Blunt</button><button id="tg2">Mute</button><button id="tg3">Tail</button><button id="tfire"></button><button id="te"></button><button id="tr"></button><button id="tk"></button><button id="tw"></button><button id="tj"></button><button id="tb">Replay</button><button id="tm">Menu</button></div>
+<main id="menu" hidden><header id="top"><svg id="logo" viewBox="0 0 640 214" role="img" aria-label="Hanki"><g fill="#f4f0e6"><path d="M22 34 58 28 60 88 104 80 101 21 138 15 146 150 109 156 106 112 62 120 65 163 29 169Z"/><path d="M206 8 244 3 292 126 255 132 247 109 208 115 202 140 165 146ZM226 46 215 86 238 82Z"/><path d="M302 0 334 -5 378 58 373 -10 408 -15 418 108 387 113 341 47 346 119 311 124Z" transform="translate(0 15)"/><path d="M436 1 472 -5 475 40 509 -10 551 -16 508 42 565 86 520 93 478 58 481 100 444 105Z" transform="translate(0 15)"/><path d="M578 -8 614 -14 622 78 586 84Z" transform="translate(0 15)"/></g>
+<path d="M8 196C140 178 420 150 560 139 598 136 622 128 634 108 636 130 618 148 586 151 420 166 160 190 10 206Z" fill="#c80d15"/></svg><nav id="tabs"></nav><img id="loojis" src="img/loojis.png" alt="Loojis"></header><div id="pane"></div></main>
+<section id="map" hidden aria-label="Kartta"><header><h2 id="mapn"></h2><p id="maph"></p><button id="mapx" class="ch"></button></header><canvas id="mapc"></canvas><div id="maps"></div></section>
+<div id="load" role="status"><p>Hanki</p><div id="bar"><i></i></div><small>Ladataan</small></div>
+<script>try{var m=(new URLSearchParams(location.search).get("map")||(JSON.parse(localStorage.getItem("hanki.opt"))||{}).map||"kaira").replace(/[^a-z]/g,""),l=document.getElementById("load");l.style.setProperty("--air","url(maps/ilma/"+m+".jpg)");l.classList.add("air")}catch(e){}</script>
+<script type="module" src="jskoe/main.js"></script>
+</body></html>
