@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { clamp, smooth } from './util.js';
 import { U } from './shared.js';
+import { sim, normaalit } from './kangassim.js';
 import { REST as R, boneOrg, olka, OLKA, lahje, levea } from './body.js';
 
 const memo = new Map();
@@ -43,6 +44,9 @@ function muodot(n) {
   return [[0, v3(0, .88, -.004), v3(0, 1.08, -.004), .165, .157, 1.3], ...S2(s => [[0, v3(.066 * s, .93, .05), v3(.07 * s, .86, .055), .1, .09, 1]]), [1, v3(0, 1.06, -.004), v3(0, 1.28, -.004), .148 + w, .17 + w, 1.34], ...S2(s => [[1, v3(.03 * s, 1.45, .016), v3(.19 * s, 1.392 - OLKA, .01), .056, .058, 1.05]]), ...S2(s => [[1, v3(.07 * s, 1.33, -.055), v3(.075 * s, 1.24, -.05), .075, .07, 1]]), ...S2(s => [[3 + (s > 0), v3(R.sh.x * s, R.sh.y, R.sh.z), el(s), .06, .05 + w * .5, 1]]), ...S2(s => [[5 + (s > 0), el(s), wr(s), .05 + w * .5, .042, 1]]), ...S2(s => [[9 + (s > 0), hp(s), kn(s), .115, .1, 1.15]])];
 }
 const m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), a1 = new THREE.Vector3(), a2 = new THREE.Vector3(), a3 = new THREE.Vector3(), one = new THREE.Vector3();
+// oma säie kankaalle. Tulos tulee ruutua myöhemmin, joten se siirretään pisteittäin vartalon uuteen asentoon (tavoitepisteiden ero).
+let tyo = null, nro = 0; const omat = new Map(), haku = new URLSearchParams(globalThis.location?.search || '');
+const saie = () => { if (tyo !== null) return tyo; if (haku.has('dev') && !haku.has('lanka')) return tyo = false; try { tyo = new Worker(new URL('./kangastyo.js', import.meta.url), { type: 'module' }); tyo.onmessage = ({ data: m }) => omat.get(m.id)?.tulos(m); tyo.onerror = () => { tyo = false; for (const v of omat.values()) v.id = 0; omat.clear(); }; } catch { tyo = false; } return tyo; };
 class Vaate {
   constructor(n, D, top, uni) {
     this.n = n; this.D = D; this.top = top; this.uni = uni; const N = D.n; this.x = new Float32Array(N * 3); this.p = new Float32Array(N * 3); this.v = new Float32Array(N * 3); this.tg = new Float32Array(N * 3); this.t0 = new Float32Array(N * 3); this.nor = new Float32Array(N * 3); this.w = new Float32Array(N); for (let i = 0; i < N; i++) this.w[i] = D.pin[i] > .99 ? 0 : 1;
@@ -70,46 +74,34 @@ class Vaate {
   nollaa() { this.x.set(this.tg); this.t0.set(this.tg); this.S0.set(this.S1); this.v.fill(0); this.pv.set(0, 0, 0); this.ac.set(0, 0, 0); }
   askel(body, dt, tuuli) {
     this.luut(body); this.suunnat(); const D = this.D, N = D.n, x = this.x, p = this.p, v = this.v, tg = this.tg, t0 = this.t0, w = this.w, e = this.M; q1.setFromRotationMatrix(e); a1.setFromMatrixPosition(e);
-    const hyppy = a1.distanceTo(this.pp) > 2.5 + dt * 90; if (this.fresh > 0 || dt > .2 || hyppy) { this.nollaa(); this.fresh--; this.pp.copy(a1); this.pq.copy(q1); this.ulos(); if (this.fresh > 0) return; dt = 1 / 60; for (let k = 0; k < 14; k++) this.sim(dt, a2.set(0, 0, 0), a3.set(0, 0, 0), true, 0); this.ulos(); return; }
+    const hyppy = a1.distanceTo(this.pp) > 2.5 + dt * 90; if (this.fresh > 0 || dt > .2 || hyppy) { this.nollaa(); this.fresh--; this.pp.copy(a1); this.pq.copy(q1); this.ulos(); if (this.fresh > 0) return; dt = 1 / 60; for (let k = 0; k < 14; k++) this.sim(dt, a2.set(0, 0, 0), a3.set(0, 0, 0), true, 0); this.ulos(); this.tahdista(); this.g0 = this.tg.slice(); return; }
     // hitausvoimat juuren kehyksessä: osa kiihtyvyydestä ja pyörimisestä tuntuu kankaassa
     a2.copy(a1).sub(this.pp).divideScalar(dt); if (this.pv.lengthSq() === 0) this.pv.copy(a2); a3.copy(a2).sub(this.pv).divideScalar(dt).clampLength(0, 60); this.ac.lerp(a3, 1 - Math.exp(-30 * dt)); this.pv.copy(a2); this.pp.copy(a1);
     q2.copy(this.pq).invert().multiply(q1); if (q2.w < 0) q2.set(-q2.x, -q2.y, -q2.z, -q2.w); a3.set(q2.x, q2.y, q2.z).multiplyScalar(2 / dt).clampLength(0, 9); this.pq.copy(q1); this.om = (this.om || new THREE.Vector3()).copy(a3);
-    const inv = q2.copy(q1).invert(); a2.multiplyScalar(-1).clampLength(0, 26).applyQuaternion(inv); a3.copy(this.ac).multiplyScalar(-.55).add(one.set(0, -9.81, 0)).applyQuaternion(inv); this.sim(dt, a2, a3, false, tuuli); this.ulos();
+    const inv = q2.copy(q1).invert(); a2.multiplyScalar(-1).clampLength(0, 26).applyQuaternion(inv); a3.copy(this.ac).multiplyScalar(-.55).add(one.set(0, -9.81, 0)).applyQuaternion(inv); if (this.id) { this.lanka(dt, a2, a3); return; } this.sim(dt, a2, a3, false, tuuli); this.ulos();
   }
-  sim(dt, wind, acc, still, tuuli) {
-    const D = this.D, N = D.n, x = this.x, p = this.p, v = this.v, tg = this.tg, t0 = this.t0, w = this.w, nor = this.nor, ka = D.ka, kl = D.kl, kt = D.kt, md = D.md, pin = D.pin, C = D.c, tn = this.tn, bs = this.bs, n = clamp(Math.round(dt / .0034), 2, 7), h = dt / n, gx = still ? 0 : acc.x, gy = still ? -4 : acc.y, gz = still ? 0 : acc.z, om = this.om, lm = this.lm, S = this.sh.length, S0 = this.S0, S1 = this.S1, cn = this.cn, t = U.uTime.value, dmp = Math.exp(-(still ? 12 : 2.2) * h), ox = om ? om.x * .3 : 0, oy = om ? om.y * .3 : 0, oz = om ? om.z * .3 : 0;
-    const wx = wind.x, wy = wind.y, wz = wind.z, ws = Math.hypot(wx, wy, wz), ad = still ? 0 : .11, KT = [.015, .55, 4.5];
-    for (let s = 0; s < n; s++) {
-      const u = (s + 1) / n, gust = 1 + .35 * Math.sin(t * 23 + s * .4) + .25 * Math.sin(t * 41 + 1.7);
-      for (let i = 0, j = 0; i < N; i++, j += 3) { if (!w[i]) { p[j] = x[j]; p[j + 1] = x[j + 1]; p[j + 2] = x[j + 2]; continue; }
-        let ax = gx, ay = gy, az = gz; const X = x[j], Y = x[j + 1], Z = x[j + 2];
-        if (ad && ws > 1) { const rx = wx - v[j], ry = wy - v[j + 1], rz = wz - v[j + 2], nx = nor[j], ny = nor[j + 1], nz = nor[j + 2], d = rx * nx + ry * ny + rz * nz, fl = 1 + .55 * Math.sin(t * 37 + X * 31 + Y * 24 + Z * 19) * gust; let k = clamp(d * ws * ad * fl * (d < 0 ? .55 : 1), -70, 70); ax += nx * k; ay += ny * k; az += nz * k; }
-        // pyöriminen: kangas jää jälkeen
-        const ex = -(oy * Z - oz * Y), ey = -(oz * X - ox * Z), ez = -(ox * Y - oy * X);
-        v[j] = (v[j] + ax * h) * dmp; v[j + 1] = (v[j + 1] + ay * h) * dmp; v[j + 2] = (v[j + 2] + az * h) * dmp; p[j] = X; p[j + 1] = Y; p[j + 2] = Z; x[j] = X + (v[j] + ex) * h; x[j + 1] = Y + (v[j + 1] + ey) * h; x[j + 2] = Z + (v[j + 2] + ez) * h; }
-      for (let c = 0; c < C; c++) { const a = ka[c * 2], b = ka[c * 2 + 1], wa = w[a], wb = w[b], W = wa + wb; if (!W) continue; const A = a * 3, B = b * 3, dx = x[A] - x[B], dy = x[A + 1] - x[B + 1], dz = x[A + 2] - x[B + 2], L = Math.sqrt(dx * dx + dy * dy + dz * dz); if (L < 1e-6) continue; const er = L - kl[c], T = kt[c]; if (T === 2 && er > 0) continue; const k = -er / ((W + (T === 0 && er < 0 ? .5 : KT[T])) * L); x[A] += dx * k * wa; x[A + 1] += dy * k * wa; x[A + 2] += dz * k * wa; x[B] -= dx * k * wb; x[B + 1] -= dy * k * wb; x[B + 2] -= dz * k * wb; }
-      // kiinnitys ja enimmäisetäisyys
-      for (let i = 0, j = 0; i < N; i++, j += 3) { const X = t0[j] + (tg[j] - t0[j]) * u, Y = t0[j + 1] + (tg[j + 1] - t0[j + 1]) * u, Z = t0[j + 2] + (tg[j + 2] - t0[j + 2]) * u; if (!w[i]) { x[j] = X; x[j + 1] = Y; x[j + 2] = Z; continue; } let dx = x[j] - X, dy = x[j + 1] - Y, dz = x[j + 2] - Z; const dn = dx * tn[j] + dy * tn[j + 1] + dz * tn[j + 2] + bs[i]; if (dn < 0) { dx -= tn[j] * dn; dy -= tn[j + 1] * dn; dz -= tn[j + 2] * dn; x[j] = X + dx; x[j + 1] = Y + dy; x[j + 2] = Z + dz; } const d = Math.sqrt(dx * dx + dy * dy + dz * dz), m = md[i] * (1 - pin[i]) * (lm ? lm[i] : 1) + .002; if (d > m) { const k = 1 - (m + (d - m) * .08) / d; x[j] -= dx * k; x[j + 1] -= dy * k; x[j + 2] -= dz * k; } }
-      if (s & 1 || s === n - 1) { // törmäys vartaloon: kartio, jota litistetään syvyyssuunnassa
-        for (let k = 0; k < S; k++) { const o = k * 24, z = this.sh[k][5]; for (let q = 0; q < 9; q++) cn[o + q] = S0[o + q] + (S1[o + q] - S0[o + q]) * u; const ex = cn[o + 3] - cn[o], ey = cn[o + 4] - cn[o + 1], ez = cn[o + 5] - cn[o + 2]; let zx = cn[o + 6], zy = cn[o + 7], zz = cn[o + 8]; const l = 1 / Math.hypot(zx, zy, zz); zx *= l; zy *= l; zz *= l; const ed = ex * zx + ey * zy + ez * zz, f = z - 1; cn[o + 6] = zx; cn[o + 7] = zy; cn[o + 8] = zz; cn[o + 9] = ex + zx * ed * f; cn[o + 10] = ey + zy * ed * f; cn[o + 11] = ez + zz * ed * f; cn[o + 12] = 1 / (cn[o + 9] ** 2 + cn[o + 10] ** 2 + cn[o + 11] ** 2); cn[o + 13] = f; cn[o + 14] = 1 / z - 1; cn[o + 15] = this.sh[k][3]; cn[o + 16] = this.sh[k][4]; }
-        const co = this.co, cl = this.cl; for (let i = 0, j = 0; i < N; i++, j += 3) { if (!w[i]) continue; for (let q = co[i]; q < co[i + 1]; q++) { const o = cl[q] * 24; let dx = x[j] - cn[o], dy = x[j + 1] - cn[o + 1], dz = x[j + 2] - cn[o + 2]; const zx = cn[o + 6], zy = cn[o + 7], zz = cn[o + 8], g = (dx * zx + dy * zy + dz * zz) * cn[o + 13]; dx += zx * g; dy += zy * g; dz += zz * g; let a = (dx * cn[o + 9] + dy * cn[o + 10] + dz * cn[o + 11]) * cn[o + 12]; a = a < 0 ? 0 : a > 1 ? 1 : a; dx -= cn[o + 9] * a; dy -= cn[o + 10] * a; dz -= cn[o + 11] * a; const L2 = dx * dx + dy * dy + dz * dz, r = cn[o + 15] + (cn[o + 16] - cn[o + 15]) * a + .005; if (L2 >= r * r || L2 < 1e-8) continue; const L = Math.sqrt(L2), k = (r - L) / L; dx *= k; dy *= k; dz *= k; const b = (dx * zx + dy * zy + dz * zz) * cn[o + 14]; x[j] += dx + zx * b; x[j + 1] += dy + zy * b; x[j + 2] += dz + zz * b;
-          // kitka
-          const fr = .22; x[j] -= (x[j] - p[j]) * fr; x[j + 1] -= (x[j + 1] - p[j + 1]) * fr; x[j + 2] -= (x[j + 2] - p[j + 2]) * fr; } } }
-      const ih = 1 / h; for (let j = 0; j < N * 3; j++) { let q = (x[j] - p[j]) * ih; v[j] = q > 7 ? 7 : q < -7 ? -7 : q; }
-    }
+  // säikeen tila samaksi kuin täällä (alku, teleportti, asun vaihto)
+  tahdista() {
+    const T = saie(); if (!T) return; const D = this.D; if (!this.id) { this.id = ++nro; omat.set(this.id, this); T.postMessage({ id: this.id, uusi: { D: { n: D.n, c: D.c, ka: D.ka, kl: D.kl, kt: D.kt, md: D.md, pin: D.pin, tri: D.tri }, x: this.x, p: this.p, v: this.v, tg: this.tg, t0: this.t0, w: this.w, nor: this.nor, bs: this.bs, sh: this.sh, S0: this.S0, S1: this.S1, cn: this.cn, co: this.co, cl: this.cl } }); this.vara = [new Float32Array(D.n * 8), new Float32Array(D.n * 8)]; }
+    this.era = (this.era || 0) + 1; this.odota = 0; this.kert = 0; if (this.R) this.vara.push(this.R.d); this.R = null; T.postMessage({ id: this.id, tila: { x: this.x, v: this.v, nor: this.nor, tg: this.tg, S1: this.S1 } });
   }
-  ulos() {
-    const D = this.D, N = D.n, x = this.x, n = this.nor, T = D.tri, d = this.tex.image.data; n.fill(0); for (let q = 0; q < T.length; q += 3) { const a = T[q] * 3, b = T[q + 1] * 3, c = T[q + 2] * 3, ux = x[b] - x[a], uy = x[b + 1] - x[a + 1], uz = x[b + 2] - x[a + 2], vx = x[c] - x[a], vy = x[c + 1] - x[a + 1], vz = x[c + 2] - x[a + 2], X = uy * vz - uz * vy, Y = uz * vx - ux * vz, Z = ux * vy - uy * vx; n[a] += X; n[a + 1] += Y; n[a + 2] += Z; n[b] += X; n[b + 1] += Y; n[b + 2] += Z; n[c] += X; n[c + 1] += Y; n[c + 2] += Z; }
-    for (let i = 0, j = 0, k = 0; i < N; i++, j += 3, k += 4) { const l = 1 / (Math.hypot(n[j], n[j + 1], n[j + 2]) || 1); n[j] *= l; n[j + 1] *= l; n[j + 2] *= l; d[k] = x[j]; d[k + 1] = x[j + 1]; d[k + 2] = x[j + 2]; const o = k + N * 4; d[o] = n[j]; d[o + 1] = n[j + 1]; d[o + 2] = n[j + 2]; }
+  pois() { if (this.id) { omat.delete(this.id); if (tyo) tyo.postMessage({ id: this.id, pois: 1 }); this.id = 0; } }
+  tulos(m) { if (m.nro !== this.era) { this.vara.push(m.d); return; } if (this.R) this.vara.push(this.R.d); this.R = m; this.odota = 0; }
+  lanka(dt, wind, acc) {
+    this.kert += dt; if (!this.odota && this.vara.length) { this.odota = 1; const o = this.om; tyo.postMessage({ id: this.id, nro: this.era, d: this.vara.pop(), tg: this.tg, tn: this.tn, S1: this.S1, lm: this.lm, om: o && { x: o.x, y: o.y, z: o.z }, wind: { x: wind.x, y: wind.y, z: wind.z }, acc: { x: acc.x, y: acc.y, z: acc.z }, dt: Math.min(this.kert, .1), t: U.uTime.value }); this.kert = 0; }
+    const R = this.R, d = this.tex.image.data, x = this.x, tg = this.tg, N = this.D.n; if (R) { const s = R.d, g = R.tg; for (let i = 0, j = 0, k = 0; i < N; i++, j += 3, k += 4) { x[j] = d[k] = s[k] + tg[j] - g[j]; x[j + 1] = d[k + 1] = s[k + 1] + tg[j + 1] - g[j + 1]; x[j + 2] = d[k + 2] = s[k + 2] + tg[j + 2] - g[j + 2]; } d.set(s.subarray(N * 4), N * 4); this.g0 = null; }
+    else { const g = this.g0; if (g) for (let j = 0, k = 0; j < N * 3; j += 3, k += 4) { x[j] += tg[j] - g[j]; x[j + 1] += tg[j + 1] - g[j + 1]; x[j + 2] += tg[j + 2] - g[j + 2]; d[k] = x[j]; d[k + 1] = x[j + 1]; d[k + 2] = x[j + 2]; } this.g0 = tg.slice(); }
     this.tex.needsUpdate = true; this.uni.uElM.value.copy(this.M);
   }
+  sim(dt, wind, acc, still) { sim(this, dt, wind, acc, still, U.uTime.value); }
+  ulos() { normaalit(this, this.tex.image.data); this.tex.needsUpdate = true; this.uni.uElM.value.copy(this.M); }
 }
 // kutsutaan taivuta():n jälkeen; body.elava = { jacket: uniformit, pants: uniformit }
 export function elavoita(body) {
   const E = body.elava; if (!E || body.elOhi) return; const t = U.uTime.value, dt = t - (body.elT ?? t - 1 / 60); body.elT = t; let any = 0; const p0 = performance.now();
   for (const kind of ['jacket', 'pants']) {
     const m = body.mesh[kind], g = m.geometry, n = g.userData.nimi, u = E[kind]; if (!n || n.startsWith('t7') || !body.elavana || !m.visible) { u.uEl.value = 0; continue; }
-    let c = body['el_' + kind]; if (!c || c.n !== n) { u.uEl.value = 0; if (body['elH_' + kind] !== n) { body['elH_' + kind] = n; hae(n).then(D => { if (body['elH_' + kind] === n) { body['el_' + kind] = new Vaate(n, D, kind === 'jacket', u); u.uElT.value = body['el_' + kind].tex; } }, () => 0); } continue; }
+    let c = body['el_' + kind]; if (!c || c.n !== n) { u.uEl.value = 0; if (body['elH_' + kind] !== n) { body['elH_' + kind] = n; hae(n).then(D => { if (body['elH_' + kind] === n) { body['el_' + kind]?.pois(); body['el_' + kind] = new Vaate(n, D, kind === 'jacket', u); u.uElT.value = body['el_' + kind].tex; } }, () => 0); } continue; }
     body['elH_' + kind] = n; if (g.attributes.position.count !== c.D.h) { u.uEl.value = 0; continue; } if (!g.attributes.eTri) for (const k in c.D.att) g.setAttribute(k, c.D.att[k]);
     // laskosten painot: samat kuin valmiilla asennoilla
     const I = m.morphTargetInfluences, W = u.uElW.value, r = g.userData.kangas; for (let k = 0; k < r; k++) { const a = I[k] || 0, b = I[r + k] || 0, d = I[r * 2 + k] || 0; W[k].set(Math.max(0, 1 - a - b - d), a, b, d); }

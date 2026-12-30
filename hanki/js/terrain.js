@@ -1,4 +1,5 @@
 // Maaston verkko tarkkuustasoineen ja lumen, latu-uran ja kallion varjostus.
+import { Nippu, Niput } from './nippu.js';
 import { marks } from './landmarks.js';
 import { sites } from './sites.js';
 import * as THREE from 'three';
@@ -154,8 +155,12 @@ export function makeTerrain(scene, q) {
   const S = 32, X0 = -128, X1 = 128, D0 = -96, D1 = 1696, chunks = [];
   for (let x = X0; x < X1; x += S) for (let d = D0; d < D1; d += S) chunks.push({ x, d, cx: x + S / 2, cd: d + S / 2, core: Math.abs(x + S / 2) < 100, lod: [null, null, null], cur: -1 });
   const steps = [.5, 2, 4];
-  const job = (c, l, t1) => { if (c.job?.l !== l) c.job = { l, g: patchGen(c.x, c.d, S / steps[l], S / steps[l], steps[l], W.height, .6 + steps[l] * .5) }; for (;;) { const v = c.job.g.next(); if (v.done) { c.lod[l] = add(v.value, true); c.lod[l].visible = false; c.job = null; return true; } if (performance.now() > t1) return false; } };
-  const need = (c, l) => c.lod[l] || (c.job = null, c.lod[l] = add(patchGeo(c.x, c.d, S / steps[l], S / steps[l], steps[l], W.height, .6 + steps[l] * .5), true));
+  // maaston ruudut nippuina: yksi piirtokutsu tarkkuutta kohti
+  const nq = l => S / steps[l], nvOf = l => (nq(l) + 1) ** 2 + 4 * nq(l), niOf = l => (nq(l) ** 2 * 2 + 8 * nq(l)) * 3, slots0 = Math.min(chunks.length, (Math.ceil((2 * (q.lod0 + 120)) / S) + 3) * 8), slotN = [slots0, chunks.length, chunks.length], NI = [], free = [[], [], []];
+  const nip = l => { if (NI[l]) return NI[l]; const N = NI[l] = new Nippu(mat, { position: [3, Float32Array], normal: [3, Float32Array], aux: [4, Float32Array] }, nvOf(l) * slotN[l], niOf(l) * slotN[l]); N.castShadow = N.receiveShadow = true; N.renderOrder = q.bare ? 0 : 1; N.lajittele = true; N.name = 'maasto' + l; group.add(N); for (let k = 0; k < slotN[l]; k++) free[l].push(N.lisaa({ on: false, n: 0, c: new THREE.Vector3(), r: 0, v: k * nvOf(l), i: k * niOf(l), s: k * niOf(l) * 4, uusi: true })); free[l].reverse(); return N; };
+  const ruutu = (g, l) => { const N = nip(l), P = g.attributes.position.count, I = g.index.count, o = P === nvOf(l) && I === niOf(l) ? free[l].pop() : null; if (!o) return add(g, true); N.pisteet(g, o.v); if (o.uusi) { N.jarjestys(g.index.array, I, o.i, o.v); o.uusi = false; } o.n = I; o.c.copy(g.boundingSphere.center); o.r = g.boundingSphere.radius; g.dispose(); return { set visible(v) { o.on = v; }, get visible() { return o.on; }, pois() { o.on = false; o.n = 0; free[l].push(o); } }; };
+  const job = (c, l, t1) => { if (c.job?.l !== l) c.job = { l, g: patchGen(c.x, c.d, S / steps[l], S / steps[l], steps[l], W.height, .6 + steps[l] * .5) }; for (;;) { const v = c.job.g.next(); if (v.done) { c.lod[l] = ruutu(v.value, l); c.lod[l].visible = false; c.job = null; return true; } if (performance.now() > t1) return false; } };
+  const need = (c, l) => c.lod[l] || (c.job = null, c.lod[l] = ruutu(patchGeo(c.x, c.d, S / steps[l], S / steps[l], steps[l], W.height, .6 + steps[l] * .5), l));
   if (q.bare) { // kaukaiset ruudut yhdellä piirtokutsulla: säästää suoritinta
     const G = chunks.map(c => patchGeo(c.x, c.d, S / 4, S / 4, 4, W.height, 2.6)), nv = G.reduce((a, g) => a + g.attributes.position.count, 0), ni = G.reduce((a, g) => a + g.index.count, 0), B = new THREE.BatchedMesh(chunks.length, nv, ni, mat), I = new THREE.Matrix4(); B.sortObjects = false; B.matrixAutoUpdate = false;
     chunks.forEach((c, i) => { const id = B.addInstance(B.addGeometry(G[i])); B.setMatrixAt(id, I); c.lod[2] = { set visible(v) { B.setVisibleAt(id, v); } }; G[i].dispose(); }); group.add(B);
@@ -163,7 +168,7 @@ export function makeTerrain(scene, q) {
   const inA = (x, d) => x > X0 && x < X1 && d > D0 && d < D1, B = [-912, 912, -768, 2448], inB = (x, d) => x > B[0] + 48 && x < B[1] - 48 && d > B[2] + 48 && d < B[3] - 48;
   if (W.MAP.look.cave) ; else if (q.low) add(patchGeo(B[0], B[2], 114, 201, 16, W.height, 60, inA)); else add(patchGeo(B[0], B[2], 228, 402, 8, W.height, 60, inA)); if (W.MAP.tetonit) { const t = vuoriverkko(q.bare ? 3 : q.low || q.fit ? 1.6 : 1.1, B, inB), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(t.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(t.nor, 3)); g.setAttribute('aux', new THREE.BufferAttribute(t.aux, 4)); g.setIndex(t.idx); g.computeBoundingSphere(); add(g); }
   else if (!W.MAP.look.cave) add(patchGeo(-7680, -3840, q.bare ? 160 : 320, q.bare ? 147 : 294, q.bare ? 96 : 48, (x, d) => W.macroRaw(x, d, 5), 0, inB));
-  vuoripinta(!!W.MAP.tetonit); if (!q.bare) new Lod(group, q, true);
+  vuoripinta(!!W.MAP.tetonit); if (!q.bare) { new Lod(group, q, true); new Niput(group); }
   const L0 = q.lod0, L1 = q.lod1; let queue = [];
   return {
     mat, group, dispose() { scene.remove(group); group.traverse(o => o.geometry?.dispose()); },
@@ -171,7 +176,7 @@ export function makeTerrain(scene, q) {
       vuoriaurinko();
       let made = 0; const slow = budget <= 2 && !all, t1 = performance.now() + 2; let open = true; const list = chunks.map(c => { const dx = Math.max(Math.abs(px - c.cx) - S / 2, 0), dd = Math.max(Math.abs(pd + 14 - c.cd) - S / 2, 0); c.dist = Math.hypot(dx, dd); return c; }).filter(c => c.dist < (all || L1) + 40).sort((a, b) => a.dist - b.dist);
       for (const c of list) { const w = all ? (c.core && c.dist < all ? 1 : 2) : c.dist < L0 ? 0 : c.dist < L1 ? 1 : 2; c.want = w; if (!c.lod[w]) { if (slow ? open && (open = job(c, w, t1)) : made < budget) { if (!slow) need(c, w); made++; } else c.want = c.lod[1] ? 1 : 2; } }
-      for (const c of chunks) { const w = c.want ?? 2; if (w !== c.cur) { c.lod.forEach((m, i) => { if (m) m.visible = i === w; }); c.cur = w; } if (c.dist > L0 + 120 && c.lod[0]) { group.remove(c.lod[0]); c.lod[0].geometry.dispose(); c.lod[0] = null; } c.want = 2; }
+      for (const c of chunks) { const w = c.want ?? 2; if (w !== c.cur) { c.lod.forEach((m, i) => { if (m) m.visible = i === w; }); c.cur = w; } if (c.dist > L0 + 120 && c.lod[0]) { const m = c.lod[0]; if (m.pois) m.pois(); else { group.remove(m); m.geometry.dispose(); } c.lod[0] = null; } c.want = 2; }
       return made;
     }
   };

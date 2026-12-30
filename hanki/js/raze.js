@@ -37,7 +37,7 @@ export class Raze {
     const bin = new Map(), A = V(), B = V(), C = V(), M = new THREE.Matrix4(), L = (x, y, z) => T ? Math.abs(x - T.x) < 8.5 && -z > T.d - 15 && -z < T.d1 + 1 && y > W.height(x, -z) + 1.4 : set.length > 1 ? y > o.y - 2.5 && set.some(k => this.inside(k, x, -z, 3.5)) : y > o.y - 2.5 && this.inside(o, x, -z, y > o.y + 7 && tall ? m + 3.4 : m); G.updateMatrixWorld(); w.props().lod?.full();
     const RR = T ? 100 : set.length > 1 ? 34 : 6, box = new THREE.Box3(V(o.x - o.r - RR, T ? -1e4 : o.y - 3, -o.d - o.r - RR), V(o.x + o.r + RR, top + 40, -o.d + o.r + RR)), bb = new THREE.Box3();
     G.traverse(k => {
-      if (!k.isMesh || !k.geometry?.attributes.position || k.isBatchedMesh) return;
+      if (!k.isMesh || !k.geometry?.attributes.position || k.isBatchedMesh || k.isNippu) return;
       if (k.isInstancedMesh) { if (k.count > 6000 && bare) return; let ch = false; for (let i = 0; i < k.count; i++) { k.getMatrixAt(i, M); const e = M.elements; if (e[0] || e[2] || e[5]) if (L(e[12], e[13], e[14])) { this.inst.push([k, i, M.clone()]); M.scale(V(0, 0, 0)); k.setMatrixAt(i, M); ch = true; } } if (ch) k.instanceMatrix.needsUpdate = true; return; }
       const g = k.geometry; if (!g.boundingBox) g.computeBoundingBox(); if (!bb.copy(g.boundingBox).applyMatrix4(k.matrixWorld).intersectsBox(box)) return;
       const P = g.attributes.position, I = g.index ? g.index.array : null, n = I ? I.length : P.count, keep = [], mw = k.matrixWorld, idn = mw.equals(ID); let took = 0;

@@ -17026,7 +17026,7 @@ class WebGLRenderer {
 
 			const frontFaceCW = ( object.isMesh && object.matrixWorld.determinantAffine() < 0 );
 
-			const program = setProgram( camera, scene, geometry, material, object );
+			const program = setProgram( camera, scene, geometry, material, object ); if ( program === null ) return;
 
 			state.setMaterial( material, frontFaceCW );
 
@@ -17139,7 +17139,12 @@ class WebGLRenderer {
 
 			}
 
-			if ( object.isBatchedMesh ) {
+			if ( object.isNippu ) { // Hanki: monta aluetta yhdellä kutsulla ilman kappalekohtaisia matriiseja
+
+				if ( extensions.get( 'WEBGL_multi_draw' ) ) renderer.renderMultiDraw( object._multiDrawStarts, object._multiDrawCounts, object._multiDrawCount );
+				else for ( let i = 0; i < object._multiDrawCount; i ++ ) renderer.render( object._multiDrawStarts[ i ] / 4, object._multiDrawCounts[ i ] );
+
+			} else if ( object.isBatchedMesh ) {
 
 				if ( ! extensions.get( 'WEBGL_multi_draw' ) ) {
 
@@ -18404,6 +18409,9 @@ class WebGLRenderer {
 			let refreshProgram = false;
 			let refreshMaterial = false;
 			let refreshLights = false;
+
+			// Hanki: kesken oleva varjostin ei pysäytä peliä, malli piirtyy heti kun käännös on valmis
+			if ( _this.ohita && ! program.isReady() ) { _this.ohitettu ++; return null; }
 
 			const p_uniforms = program.getUniforms(),
 				m_uniforms = materialProperties.uniforms;

@@ -15,8 +15,8 @@ const lv = (k = 1, w = .02) => ERR.map((e, i) => [e * k, w * k * (i + 1), i ? ['
 
 export class Lod {
   constructor(root, q, wide) {
-    this.L = []; this.k = q.low ? 1.7 : q.fit ? 1.3 : 1; const T = []; root.updateMatrixWorld(true); if (wide) { for (const o of [...root.children]) if (o.isMesh && !o.isBatchedMesh && o.geometry.index && (o.geometry.computeBoundingSphere(), o.geometry.boundingSphere.radius > 700)) this.cut(o, true); return; }
-    root.traverse(o => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.isBatchedMesh || o.children.length || Object.hasOwn(o, 'onBeforeRender') || !o.geometry?.index || Array.isArray(o.material) || o.geometry.groups.length || o.geometry.morphAttributes.position) return; const n = o.geometry.index.count / 3; if (n < 1500) return; T.push(o); });
+    this.L = []; this.k = q.low ? 1.7 : q.fit ? 1.3 : 1; const T = []; root.updateMatrixWorld(true); if (wide) { for (const o of [...root.children]) if (o.isMesh && !o.isBatchedMesh && !o.isNippu && o.geometry.index && (o.geometry.computeBoundingSphere(), o.geometry.boundingSphere.radius > 700)) this.cut(o, true); return; }
+    root.traverse(o => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.isBatchedMesh || o.isNippu || o.children.length || Object.hasOwn(o, 'onBeforeRender') || !o.geometry?.index || Array.isArray(o.material) || o.geometry.groups.length || o.geometry.morphAttributes.position) return; const n = o.geometry.index.count / 3; if (n < 1500) return; T.push(o); });
     for (const o of T) this.cut(o);
   }
   // pilkkoo mallin rinteen suunnassa paloiksi
