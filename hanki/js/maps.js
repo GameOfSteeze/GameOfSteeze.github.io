@@ -1,4 +1,5 @@
 // Mapit: rinteen muoto, maisema ja suorituspaikat. Ei riipu selaimesta, joten jokaisen voi testata ilman grafiikkaa.
+import { vuoret, pikkuvuori } from './vuoret.js';
 import { lerp, smooth, noise, fbm, ridged } from './util.js';
 
 const arc = (L, h0, H, n = 14) => [...Array(n + 1)].map((_, i) => { const u = i / n; return [L * u, h0 + H * Math.sin(Math.PI * u), 0]; });
@@ -33,8 +34,7 @@ function range(x, d, oct, h, k) {
 }
 
 // Loojis Park: maisema, jossa rinne kulkee vuoren olkapäällä. x = etäisyys keskilinjasta (reuna aina HALF), lf = hissin linja samassa mitassa.
-const PEAKS = [[-1500, 3300, 1500, 1500, 1.9], [2050, 3100, 1350, 1350, 5.3], [-420, 5300, 2350, 2150, 8.8], [1350, 760, 1000, 900, 3.1], [-1750, 1050, 1150, 1050, 6.4], [-2900, 2500, 1500, 1500, 2.2], [2700, 1900, 1500, 1500, 7.5], [260, -1250, 760, 900, 4.4], [-1300, -900, 900, 1000, 9.1], [3300, 4600, 1800, 1900, 1.2], [-3600, 5000, 2000, 2100, 4.9]];
-function loojis(x, d, oct, h, sea, lf = 90) {
+function loojis(x, d, oct, h, sea, lf = 90, xw = x) {
   const R = x > 0, ax = Math.abs(x), n1 = noise(d / 60, R ? 5.5 : 1.7), n2 = noise(x / 34 + 3, d / 26), rg = ax > HALF + 3 && ax < 420 ? ridged(x / 62 + 4, d / 62, Math.min(oct, 5)) : 0, band = (a, b, e = 40, f = e) => smooth(a, a + e, d) * (1 - smooth(b - f, b, d));
   const rim = smooth(HALF - 1, HALF + 6 + 6 * n1, ax), out = R ? smooth(lf + 14, lf + 90, ax) : smooth(HALF + 6, HALF + 60, ax);
   h += rim * (1.7 + 2.4 * n1 * noise(d / 23, R ? 9 : 4)) + 4 * rim * fbm(x / 70 + 9, d / 70, 3) * smooth(HALF, HALF + 40, ax);
@@ -46,13 +46,9 @@ function loojis(x, d, oct, h, sea, lf = 90) {
   const open = Math.max(1 - smooth(330, 470, d), band(930, 5000, 90)), edge = R ? lf + 26 : HALF + 9 + smooth(20, 200, d) * 14 + smooth(960, 1060, d) * 60 + 8 * n1, t = ax - edge;
   if (t > 0 && open > 0) h -= open * (1 - smooth(1500, 2400, d)) * 330 * (1 - Math.exp(-t * (R ? .55 : .95) / 330)) * (1 - .35 * smooth(60, 300, t) * rg);
   // kallioharjat rinteen yläpuolella rotkon ja kulhon vasemmalla puolella
-  const wall = band(470, 960, 120, 120) * smooth(HALF + 40, HALF + 300, ax) * (R ? .35 : 1); if (wall > 0) h += wall * (40 + 150 * rg);
-  // vuoret: suuret yksittäiset huiput, joilla on omat harjanteensa, ja matalampi jono niiden välissä
-  const m = Math.max(R ? smooth(lf + 50, lf + 950, ax) : smooth(330, 1250, ax), smooth(40, 500, -d), smooth(2500, 3600, d)); if (m > 0) {
-    const wx = x + 190 * noise(x / 620, d / 620 + 8), wd = d + 190 * noise(x / 620 + 40, d / 620), r = ridged(wx / 1150 + 2.2, wd / 1150 + .7, oct), r2 = ridged(wx / 420 + 7.1, wd / 420 + 3.3, Math.max(3, oct - 2)); let p = 0;
-    for (const [X, D, H, S, q] of PEAKS) { const a = wx - X, b = wd - D, l = Math.hypot(a, b) / S; if (l < 1) { const an = Math.atan2(b, a), fl = .5 + .5 * Math.sin(an * 3 + q + 2.2 * l), k = 1 - l; p = Math.max(p, H * (Math.pow(k, 1.5) * .72 + .28 * smooth(.45, 0, l) * smooth(.5, 0, l)) * (.8 + .34 * fl * (1 - k)) + H * .3 * (r2 - .45) * k * (1 - k) * 2.4); } }
-    const gap = 1 - .75 * smooth(330, 60, Math.abs(x - 60 - d * .235)) * smooth(1500, 2300, d); h += m * ((150 + 520 * Math.pow(r, 1.4)) * gap + p * (.35 + .65 * gap) + 34 * fbm(x / 160, d / 160, 3));
-  }
+  const wall = band(470, 960, 120, 120) * smooth(HALF + 40, HALF + 300, ax) * (R ? .35 : 1); if (wall > 0) h += wall * (R ? 40 + 150 * rg : 34 + pikkuvuori(xw, d, -1950, 900, -330, 730, .145, -150));
+  // vuoret: oikeiden vuorten mitattu korkeusdata (vuoret.js), joka alkaa rinteen yläpuolelta ja sulautuu siihen
+  const m = Math.max(R ? smooth(lf + 50, lf + 800, ax) : smooth(300, 1000, ax), smooth(40, 500, -d), smooth(2300, 3300, d)); if (m > 0) h = lerp(h, vuoret(xw, d, h, m), smooth(0, .05, m));
   return h;
 }
 
@@ -115,7 +111,7 @@ export const MAPS = [
     name: 'Loojis Park', fi: 'Huipulta rotkon ja jääputouksen läpi kylään', en: 'From the summit through a canyon and an icefall to the village', time: 'ilta', len: 1462,
     sl: [[-400, -.7], [-70, -.5], [-26, 0], [0, .04], [14, .27], [60, .2], [84, .3], [104, .12], [128, .3], [150, .16], [176, .24], [198, .56], [252, .6], [292, .42], [324, .13], [350, .1], [376, .12], [402, .3], [430, .4], [462, .3], [492, .24], [560, .32], [610, .22], [660, .28], [690, .34], [724, .2], [752, .32], [776, .16], [812, .33], [846, .24], [880, .15], [1010, .24], [1034, .36], [1060, .16], [1092, .32], [1130, .22], [1208, .28], [1232, .38], [1262, .16], [1310, .3], [1360, .2], [1420, .1], [1470, .03], [1560, .05], [1640, .5], [2100, .34], [2500, .06], [2900, 0], [20000, 0]],
     rosot: [470, 716], look: { trees: 1, crown: 46, birch: 1, rocks: 1, cross: [[430, 1], [835, -1]], lift: 1, hut: 1, rock: ['#1d1f24', '#565a60'] },
-    land: loojis,
+    tetonit: 1, land: loojis,
     build({ kicker, rail, cannon, gapRail, long, quarter, cx, pillow, reili, ryoppy, tolppa, siirtymat, punos, vulkaani, selka, silta, haara, hw }) {
       const X = (o, d) => cx(d) + o * Math.min(1, Math.max(.6, (hw(d) + 2) / 18)), K = (o, d, ...a) => kicker(X(o, d), d, ...a), T = (k, o, d, ...a) => rail(k, X(o, d), d, ...a), C = (o, d, ...a) => cannon(X(o, d), d, ...a), G = (k, o, d, ...a) => gapRail(k, X(o, d), d, ...a);
       const F = (k, o, d, L, f, ...a) => rail(k, X(o, d), d, curve(L, u => { const [h, w] = f(u); return [h, w + (cx(d + L * u * (k === 'box' ? 2.6 : 2)) - cx(d)) / 1.25]; }), ...a);   // reili kulkee mutkien mukana

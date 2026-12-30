@@ -1,5 +1,6 @@
 // Rinteen muoto ja suorituspaikat. d = matka alamäkeen (d = -z), x = oikealle.
-import { clamp, lerp, smooth, noise } from './util.js';
+import { pikkuvuori, huippu } from './vuoret.js';
+import { clamp, lerp, smooth, noise, ridged } from './util.js';
 import { MAPS } from './maps.js';
 
 export let LEN = 1480;              // rinteen pituus metreinä
@@ -42,7 +43,7 @@ export const floorY = d => profile(d);
 export const roof = (x, d) => { if (!MAP.look.cave) return 1e9; const l = caveL(d), r = caveR(d), u = Math.min(1, Math.abs(x - (l + r) / 2) / ((r - l) / 2)); return profile(d) + caveH(d) * Math.pow(1 - Math.pow(u, 2.8), .36); };
 const caveWall = (x, d) => { const e = Math.max(caveL(d) + 3 - x, x - caveR(d) + 3, CE[0] + 14 - d, d - LEN - CE[1] + 12); return e <= -6 ? 0 : 2.4 * smooth(-6, 3, e) + 90 * smooth(1, 30, e); };
 export function macroRaw(x, d, oct = 8) {
-  const u = x - tab(CX, d), w = tab(HW, d), au = Math.abs(u), sg = u < 0 ? -1 : 1; const ub = HB.length ? ulos(x, d) : 1e9, eu = Math.min(au - w, ub); let h = MAP.land(sg * Math.max(0, eu + HALF), d, oct, profile(d), SEA, LIFTX - tab(CX, d) - w + HALF);
+  const u = x - tab(CX, d), w = tab(HW, d), au = Math.abs(u), sg = u < 0 ? -1 : 1; const ub = HB.length ? ulos(x, d) : 1e9, eu = Math.min(au - w, ub); let h = MAP.land(sg * Math.max(0, eu + HALF), d, oct, profile(d), SEA, LIFTX - tab(CX, d) - w + HALF, x);
   const k = tab(CK, d), g = tab(GU, d); if (au < w + 60 && (Math.abs(k) > .0005 || g > 0)) { const f = (1 - smooth(w + 8, w + 58, au)) * (1 - smooth(5, -4, ub) * smooth(w - 7, w + 5, au)), uc = clamp(u, -w - 4, w + 4), out = -sg * Math.sign(k);
     h += f * (-uc * k * 5 + (out > 0 ? 2.6 * smooth(w - 11, w + 3, au) * smooth(0, .02, Math.abs(k)) : 0) + g * 5.5 * smooth(5, w + 5, au)); }
   if (ub < 60 && au > w - 8) for (const q of HB) if (d > q.a && d < q.b) { // haaran kallistus kaarteissa ja metsäselänne reittien välissä
@@ -60,8 +61,9 @@ const tori = (x, d, h) => { const L = LODGE, a = d - LEN, u = Math.max(Math.abs(
 // Loiva reitti radalta suoraan ravintolan ovelle: valli madaltuu, ettei nuolta seuraava jää sen taakse
 const pihatie = (x, d, h) => { const L = LODGE, a = LEN - 44, b = L.d - 10, t = clamp((d - a) / (b - a)), X = lerp(cx(a), L.x + L.fx * 9, t), k = smooth(24, 9, Math.abs(x - X)) * smooth(0, .16, t) * smooth(1, .92, t); return k > 0 ? lerp(h, lerp(profile(a) - .2, L.y0 + .1, t), k) : h; };
 // Vuoren sisään rakennetun ravintolan kallio: tasainen piha edessä, jyrkkä seinä takana. a = seinän suuntaan, b = ulospäin
+const HUIP = huippu(-2050, 3100, 260);
 const vuorenseina = (x, d, h) => { const L = LODGE, dx = x - L.x, dd = d - L.d, b = dx * L.fx + dd * L.fd, a = dx * -L.fd + dd * L.fx, A = Math.abs(a), y0 = L.y0, s = L.w / 2 - 2.6 - b - Math.max(0, a - 19) * .8 + Math.max(0, -a - 22) * .15, p = smooth(-8, 4, b) * smooth(34, 14, b) * smooth(26, 15, A); h = lerp(h, y0, p);
-  if (s > 0) { const w = smooth(74, 34, A) * smooth(130, 50, s), n = noise(x / 23 + 4, d / 23); h = Math.max(h, lerp(h, y0 + 34 * smooth(0, 13, s) + (14 + 18 * n) * smooth(8, 46, s) + 5 * (noise(x / 6, d / 6) - .5) * smooth(3, 14, s), w)); } return h; };
+  if (s > 0) { const w = smooth(MAP.tetonit ? 104 : 74, 34, A) * smooth(MAP.tetonit ? 190 : 130, 50, s), n = noise(x / 23 + 4, d / 23); const T = MAP.tetonit, pv = T ? pikkuvuori(x, d, HUIP[0], HUIP[1], L.x - L.fx * 44, L.d - L.fd * 44,   .062, HUIP[2] - 640) * smooth(78, 0, A) * smooth(150, 40, s) + (11 * ridged(x / 24 + 3, d / 24, 3) - 4) * smooth(70, 30, A) : 14 + 18 * n; h = Math.max(h, lerp(h, y0 + (T ? 27 * smooth(96, 20, A) + 3 : 34) * smooth(0, T ? 13 + A * .35 : 13, s) + pv * smooth(T ? 3 : 8, T ? 30 : 46, s) + 5 * (noise(x / 6, d / 6) - .5) * smooth(3, 14, s), w)); } return h; };
 
 // Tiheä välimuisti fysiikkaa ja lähimaastoa varten, interpolointi pehmeällä käyrällä
 const GS = 4, X0 = -220, D0 = -140, NX = 111, ND = 451;
