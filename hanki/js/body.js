@@ -139,12 +139,12 @@ function leukaF(x, y, z, o = 0) { const a = Math.abs(x); let d = ell(x, y - 1.55
 function faceF(x, y, z) { let d = ell(x, y - 1.628, z + .008, .076, .108, .094); d = smin(d, cone(x, y, z, S(1.45, 0, .015), S(1.56, 0, .01), .056, .054), .04); d = smin(d, leukaF(x, y, z), .022); d = smin(d, cone(x, y, z, S(1.632, 0, -.098), S(1.612, 0, -.104), .008, .011), .018); return d; }
 function buffF(x, y, z) { let d = ell(x, y - 1.592, z + .012, .083, .09, .106); d = smin(d, leukaF(x, y, z, .007), .02); d = smin(d, cone(x, y, z, S(1.46, 0, .012), S(1.54, 0, .005), .073, .066), .04); d += .0035 * Math.sin(y * 170 + 4 * noise(x * 20, z * 20)); return Math.max(d, y - 1.622 - smooth(-.02, .05, z) * .05); }
 // Kypärä: syvä kuori, etureuna lasien yläreunassa, pitkulaiset ilma-aukot ja leukahihna (tarkka malli: vaate/kypara.bin)
-const HR = [.1155, .136, .1385];
+const HR = [.1155, .136, .1485];
 const VENT = [[-.024, -.04], [.024, -.04], [-.06, -.018], [.06, -.018], [-.024, .052], [.024, .052], [-.06, .04], [.06, .04]];
 const rimY = z => 1.7015 - .010 * smooth(-.105, -.060, z) - .021 * smooth(-.045, .020, z) - .052 * smooth(.030, .118, z);
 function helmetF(x, y, z) {
-  let d = ell(x, y - HC - .023, z - .010, ...HR); const rim = rimY(z);
-  d = smin(d, Math.max(ell(x, y - HC - .023, z - .010, HR[0] + .002, HR[1] + .002, HR[2] + .002), Math.abs(y - rim - .004) - .005), .006); d = Math.max(d, rim - y);
+  let d = ell(x, y - HC - .023, z - .0005, ...HR); const rim = rimY(z);
+  d = smin(d, Math.max(ell(x, y - HC - .023, z - .0005, HR[0] + .002, HR[1] + .002, HR[2] + .002), Math.abs(y - rim - .004) - .005), .006); d = Math.max(d, rim - y);
   for (const [vx, vz] of VENT) if (y > 1.74) { const q = Math.hypot(x - vx, Math.max(Math.abs(z - vz) - .017, 0)) - .0048; d = Math.max(d, -q); }
   return d;
 }
