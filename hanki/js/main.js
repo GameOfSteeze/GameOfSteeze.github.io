@@ -3,7 +3,7 @@ import { keyText, setLang } from './binds.js';
 import { INFO } from './bossinfo.js';
 import { Portal } from './portal.js';
 import { Varjo } from './varjo.js';
-import { Fit, Fit2 } from './fit.js'; import { Nippu } from './nippu.js'; import { Mittari, Ajastin } from './mittari.js'; const VERSIO = 'v121c';
+import { Fit, Fit2 } from './fit.js'; import { Nippu } from './nippu.js'; import { Mittari, Ajastin } from './mittari.js'; const VERSIO = 'v122';
 import { Pad, padText } from './pad.js';
 import * as THREE from 'three';
 import * as W from './world.js';
