@@ -3,7 +3,7 @@ import { keyText, setLang } from './binds.js';
 import { INFO } from './bossinfo.js';
 import { Portal } from './portal.js';
 import { Varjo } from './varjo.js';
-import { Fit, Fit2 } from './fit.js'; import { Nippu } from './nippu.js'; import { Mittari } from './mittari.js'; const VERSIO = 'v118';
+import { Fit, Fit2 } from './fit.js'; import { Nippu } from './nippu.js'; import { Mittari } from './mittari.js'; const VERSIO = 'v119';
 import { Pad, padText } from './pad.js';
 import * as THREE from 'three';
 import * as W from './world.js';
@@ -573,7 +573,7 @@ async function boot() {
   };
   // hehku: vaatteet ja sukset loistavat flow-tilassa
   const gc = new THREE.Color(); let wasGlow = 0; function looks() { const g = wild.glow || 0; const M = wild.mercy > 0 && !inn ? 1 : 0; if (g < .01 && !M && !wasGlow) return; wasGlow = g > .01 || M; if (M) gc.setRGB(.35, .7, 1).multiplyScalar(.16 + .16 * Math.sin(time * 16)); else gc.setHSL((time * .23) % 1, 1, .5).multiplyScalar(g * (inn ? .1 : .4) * (1 + .3 * Math.sin(time * 9))); for (const k of ['jacket', 'pants', 'helmet', 'beanie', 'bucket', 'bala', 'glove', 'boot']) body.M[k]?.emissive?.copy(gc); for (const s of gear.skis) s.children[0].material.emissive.copy(gc); }
-  const sv = new THREE.Vector3(); function mood(dt) { snow.update(time, dt, cam.position); snd.storm = TIMES[opt.time].storm ? .45 + .55 * snow.gust : 0; if (TIMES[opt.time].storm) U.uFogD.value = sky.t.fd * (.45 + 1.1 * snow.gust * snow.gust);
+  const sv = new THREE.Vector3(); function mood(dt) { if (U.uKG.value.z) { const L = U.uLask.value, set = (i, F, p) => L[i].set((F[14] + p.x) / 2, (F[15] + p.y) / 2, (F[16] + p.z) / 2), f = an.lastF || body.lastF; f ? set(0, f, r.pos) : L[0].set(r.pos.x, r.pos.y + .85, r.pos.z); let n = 1; for (const b of bots) if (n < 4 && !b.gone && b.r && Math.hypot(b.r.pos.x - r.pos.x, b.r.pos.z - r.pos.z) < 30) L[n++].set(b.r.pos.x, b.r.pos.y + .85, b.r.pos.z); while (n < 4) L[n++].y = -1e4; }  snow.update(time, dt, cam.position); snd.storm = TIMES[opt.time].storm ? .45 + .55 * snow.gust : 0; if (TIMES[opt.time].storm) U.uFogD.value = sky.t.fd * (.45 + 1.1 * snow.gust * snow.gust);
     sv.copy(U.uSun.value).multiplyScalar(5000).add(cam.position).project(cam); const e = Math.max(Math.abs(sv.x), Math.abs(sv.y)); post.fin.uniforms.sun.value.set(sv.x * .5 + .5, sv.y * .5 + .5, sv.z < 1 && !U.uNight.value ? (1 - smooth(1, 1.7, e)) * caveSun() : 0); }
   const blobs = q.bare ? new Blobs() : null, spots = () => { const L = [an.lastF || body.lastF]; if (inn) { for (const g of [...rest.all, ...rest.pals, ...rest.raid.L]) if (!g.dead && !g.away) L.push(g.bot?.out || g.w.out); } else { for (const b of bots) if (b.on && !b.gone) L.push(b.out); for (const c of wild.cops) L.push(c.out); } for (const p of net.peers.values()) if (p.on && p.out && !!(p.flags & 8) === !!inn) L.push(p.out); return L; };
   const nyt = { c: 0, t: 0 }, mitt = new Mittari({ r: renderer, fi: () => opt.lang === 'fi', tiedot: () => ({ versio: VERSIO, taso: q.ultra ? 'Ultra' : q.cull0 === 800 || q.cull === 800 ? 'Korkea' : q.dyn ? 'Keski' : q.bare ? 'Minimi' : 'Kevyt', mappi: W.MAP.name + ', ' + opt.time, tarkkuus: scale, karsinta: fit?.trim ?? 0, kutsut: nyt.c, kolmiot: nyt.t }) });

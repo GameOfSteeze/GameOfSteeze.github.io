@@ -173,8 +173,8 @@ export class Animator {
 const qa = Q(), qb = Q(), qc = Q(), v1 = V(), v2 = V(), one = V(1, 1, 1);
 const fist = (u, z) => Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(u, V().crossVectors(z, u), z));
 // sukset selässä kävellessä: rinnakkain kantolevyä vasten, remmit ympäri
-const BA = [-1, 1].map(() => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), SKI.tilt).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2)));
-export function skisOnBack(F, gear, body) { const c = Q().set(F[10], F[11], F[12], F[13]).normalize(), z = strap(body, true); for (let s = 0; s < 2; s++) { const x = (s ? 1 : -1) * SKI.x; gear.skis[s].position.set(x * Math.cos(SKI.tilt), SKI.y + x * Math.sin(SKI.tilt), z + .004).applyQuaternion(c).add(V(F[7], F[8], F[9])); gear.skis[s].quaternion.copy(c).multiply(BA[s]); } for (const p of gear.poles) p.visible = false; }
+const BA = [-1, 1].map(() => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), SKI.tilt).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2)).premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -SKI.nk)));     // kannat hieman irti jaloista
+export function skisOnBack(F, gear, body) { const c = Q().set(F[10], F[11], F[12], F[13]).normalize(), z = strap(body, true); for (let s = 0; s < 2; s++) { const x = (s ? 1 : -1) * SKI.x; gear.skis[s].position.set(x * Math.cos(SKI.tilt) + .1 * Math.sin(SKI.tilt), SKI.y + x * Math.sin(SKI.tilt) - .1 * Math.cos(SKI.tilt), z + .004).applyQuaternion(c).add(V(F[7], F[8], F[9])); gear.skis[s].quaternion.copy(c).multiply(BA[s]); } for (const p of gear.poles) p.visible = false; }
 export function applyFrame(o, body, gear) {
   let i = 0; const v = () => V(o[i++], o[i++], o[i++]), q = () => Q().set(o[i++], o[i++], o[i++], o[i++]).normalize();
   const P = v(), pq = q(), N = v(), cq = q(), H = v(), hq = q(), pr = () => [v(), v()], el = pr(), wr = pr(), hd = pr(), kn = pr(), an = pr(); const B = body.bones;
