@@ -15,7 +15,7 @@ const L = [
   ['reitit', c => c.map === 'kaira', 'Kylteissä näkyy kaksi reittiä: hyppylinja ja metsäreitti', 'Signs show two routes: the jump line and the forest trail'],
   ['kaverit', c => !c.net, 'Kaveri pääsee samaan rinteeseen Kaverit-sivun koodilla', 'A friend can join your slope with the code on the Friends page'],
   ['vara', c => c.cash > 30000, 'Kalliimmat vaatteet näkyvät omaisuudessasi. Miljoona avaa klubin', 'Clothes count towards your wealth. A million opens the club'],
-  ['lento', c => c.heli, 'Lennä vihreän portin läpi, niin lentorata alkaa', 'Fly through the green gate to start the air race'],
+  ['lento', c => c.heli, 'Lennä vihreän renkaan läpi, niin lentorata alkaa', 'Fly through the green ring to start the air race'],
   ['pimea', c => c.night, 'Yöllä otsalamppu näyttää tien. {L} tuo päivän takaisin', 'Your headlamp leads the way at night. {L} brings the day back'],
 ];
 export class Vinkit {
