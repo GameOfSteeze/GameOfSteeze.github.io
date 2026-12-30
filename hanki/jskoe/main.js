@@ -276,6 +276,7 @@ async function boot() {
   // Näin ensimmäinen laskuruutu ei tee mitään, mitä ei ole jo tehty.
   // varjostin riippuu piirtokohteesta ja sävytyksestä: esikäännös tehdään samoilla asetuksilla kuin oikea piirto
   const samoin = f => { const t = renderer.getRenderTarget(), m = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(hotRT ||= new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType })); try { return f(); } finally { renderer.setRenderTarget(t); renderer.toneMapping = m; } };
+  renderer.samoin = samoin;
   const rest0 = (p, ms) => Promise.race([p, new Promise(f => setTimeout(f, ms))]);
   // taustavahti: myöhemmin ladattujen hahmojen ja esineiden varjostimet käännetään ennen kuin ne tulevat näkyviin, enintään yksi ruudussa
   let vL = [], vI = 0, vT = 0; const vahti = () => { if (busy || inn) return; if (vI >= vL.length) { if (time - vT < 1.2 && time >= vT) return; vT = time; vI = 0; vL = []; scene.traverse(o => { if (o.material && !o.isLight && o.geometry?.attributes?.position?.count && (o.geometry.attributes.normal || !o.material.isMeshStandardMaterial)) vL.push(o); }); }
@@ -305,9 +306,13 @@ async function boot() {
   }
   async function goIn() {
     if (inn || busy) return; if (params.has('dev') && !params.has('lataus')) return enterRest();
-    if (prep?.id === W.MAP.id && prep.ok) return enterRest();
+    if (prep?.id === W.MAP.id && prep.ok) { enterRest(); return valmista(); }
     busy = true; ui.aerial(W.MAP.id, W.MAP.name); try { const p = prepare(); prep.fast = true; ui.load(prep.k); await Promise.race([p, new Promise(f => setTimeout(f, 20000))]); } finally { busy = false; }
-    enterRest(); tick(.016); draw(); await frame(); ui.loaded();
+    enterRest(); await valmista(true); draw(); await frame(); ui.loaded();
+  }
+  // Uuden tilan ensimmäinen kuva: puuttuvat varjostimet kääntyvät taustalla mustan tai ilmakuvan takana, eikä peli jähmety
+  async function valmista(kuva) {
+    busy = true; const t0 = performance.now(); try { tick(.016); for (;;) { const n = renderer.ohitettu; renderer.ohita = true; post.fin.uniforms.fade.value = 1; try { draw(); } finally { renderer.ohita = false; } const t = performance.now() - t0; if (renderer.ohitettu === n || t > 9000) break; if (!kuva && t > 350) { kuva = 1; ui.aerial(W.MAP.id, W.MAP.name); ui.load(.6); } await frame(); } } finally { busy = false; } fade = 1; if (kuva === 1) { await frame(); ui.loaded(); }
   }
   function enterRest() {
     if (inn || busy) return; banked(line.bank()); cashOut(); if (snd.sfx('doorOpen', .8)) snd.sfx('bell', .3, 1.2, .25); else { snd.hit(180, 90, .16, .28, .8, 1300); snd.puff(700, 5, .3, .1, .04); }; endFoot(); banked(line.bank()); rail.drop(); ui.line(null); leave(); state = 'play'; ui.started = true; ui.menu(false); const dr = DOOR(); const LO = W.LODGE; if (LO.vuori) { const x = dr.x + LO.fx * 6, d = dr.d + LO.fd * 6, D = W.LIFTGATE - 6; r.reset({ x, d, yaw: -Math.atan2(W.cx(D) - x, D - d), v: 0 }); } else r.reset({ x: dr.x - LO.s * 1.5, d: dr.d + 4, yaw: W.yawAt(dr.d), v: 0 }); r.events.length = 0; an.reset(); tracks.cut();
