@@ -143,7 +143,7 @@ export function makeTerrain(scene, q) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('aux', new THREE.BufferAttribute(aux, 4)); g.setIndex(idx); g.computeBoundingSphere(); return g;
   }
   const add = (g, cast) => { const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.castShadow = !!cast; m.matrixAutoUpdate = false; m.renderOrder = q.bare ? 0 : 1; group.add(m); return m; };
-  const S = 32, X0 = -128, X1 = 128, D0 = -96, D1 = 1600, chunks = [];
+  const S = 32, X0 = -128, X1 = 128, D0 = -96, D1 = 1696, chunks = [];
   for (let x = X0; x < X1; x += S) for (let d = D0; d < D1; d += S) chunks.push({ x, d, cx: x + S / 2, cd: d + S / 2, core: Math.abs(x + S / 2) < 100, lod: [null, null, null], cur: -1 });
   const steps = [.5, 2, 4];
   const need = (c, l) => c.lod[l] || (c.lod[l] = add(patchGeo(c.x, c.d, S / steps[l], S / steps[l], steps[l], W.height, .6 + steps[l] * .5), true));

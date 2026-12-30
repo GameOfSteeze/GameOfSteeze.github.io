@@ -426,5 +426,8 @@ export function loadMap(id) {
   }
   buildCables(); towerShape(); setTunnels(); grow(); SHOP = hideShop(); { const S = hideShop(.66, .9, MAP.id === 'jatti' ? 13 : 12.4, .78, (x, d) => Math.abs(x - LIFTX) < 12); S.y = (height(S.x, S.d) + height(S.x - S.s * 7, S.d)) / 2; STORE = S; for (const o of [...obstacles]) if (o.tree && (S.x - o.x) * S.s < 17 && (S.x - o.x) * S.s > -9 && Math.abs(o.d - S.d) < 11) { dropObstacle(o); const i = grove.findIndex(t => t.x === o.x && t.d === o.d); if (i >= 0) grove.splice(i, 1); } }
   for (let i = 0; 36 + i * LAMP_GAP < LEN + 30; i++) lamps.push({ x: MAP.luola && 36 + i * LAMP_GAP > MAP.luola[0] - 6 && 36 + i * LAMP_GAP < MAP.luola[1] + 6 ? 2600 : wx((i % 2 ? 1 : -1) * (HALF - .5), 36 + i * LAMP_GAP), d: 36 + i * LAMP_GAP, side: i % 2 ? 1 : -1 });
+  for (const l of lamps) for (let k = 0; k < 6 && railLane(l.x, l.d, .3); k++) l.x += l.side * .6;
 }
 loadMap(globalThis.process?.env?.MAP || 'kaira');
+// Reilien tulo- ja loppulinja: sinne ei saa tulla puita, kiviä eikä tolppia. m = kohteen säde
+export function railLane(x, d, m = 0) { return rails.some(r => { if (r.over || r.gate || d < r.d - 16 || d > r.d1 + 24) return false; const e = d < r.d ? 0 : d > r.d1 ? 1 : (d - r.d) / (r.d1 - r.d), p = railAt(r, e * r.len, {}), D = r.d + e * (r.d1 - r.d), h = haarassa(p.x, D) ? haaraNyt(D) : -1, c = q => h >= 0 && q < HB[h].b - 2 ? hx(h, q) : cx(q); return Math.abs(x - p.x - (d === D ? 0 : c(d) - c(D))) < 1.5 + m; }); }

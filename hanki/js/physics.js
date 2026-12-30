@@ -136,9 +136,9 @@ export class Rider {
   }
   railGuide(dt) { // lähestyttäessä linja hakeutuu reilin keskelle, ellei pelaaja käännä selvästi pois
     if (this.speed < 3 || this.brake > .3) return; const d = this.d; let best = null;
-    for (const r of W.rails) { const a = r.d - d; if (a < -.5 || a > Math.max(16, this.speed * 1.5)) continue; const off = r.x - this.pos.x; if (Math.abs(off) < 2.2 && (!best || Math.abs(off) < Math.abs(best.off))) best = { a, off }; }
-    if (!best || (this.vel.z > -2) || this.steer * Math.sign(best.off) < -.45) return;
-    const t = Math.max(best.a / -this.vel.z, .18), k = 1 - Math.exp(-7 * TUNE.assist * dt); this.vel.x += (clamp(best.off / t * 1.7, -7, 7) - this.vel.x) * k;
+    for (const r of W.rails) { const a = r.d - d; if (a < -.5 || a > Math.max(13, this.speed * 1.2)) continue; const off = r.x - this.pos.x; if (Math.abs(off) < 1.7 && (!best || Math.abs(off) < Math.abs(best.off))) best = { a, off }; }
+    if (!best || (this.vel.z > -2) || this.steer * Math.sign(best.off) < -.25) return;
+    const t = Math.max(best.a / -this.vel.z, .18), k = 1 - Math.exp(-5 * TUNE.assist * dt); this.vel.x += (clamp(best.off / t * 1.6, -5, 5) - this.vel.x) * k;
     if (Math.abs(this.steer) < .3 && !this.bu) this.yaw += this.slipAngle(this.fwd, this.vel) * k;
   }
   // hyppyri, jonka vauhtimäessä ollaan ja jota kohti lasketaan
@@ -254,11 +254,11 @@ export class Rider {
     for (const r of W.cables) { if (r === this.offR && this.time < this.offT || d < r.d - 40 || d > r.d1 - 6) continue; const own = this.fromRail && this.fromRail.name === r.name && !(this.time < this.offT); let top = -99, tt = 0, hit = null, p = null;
       for (let t = .06; t < 3; t += .06) { const D = d + vd * t; if (D > r.d1 - 2) break; if (D < r.d) continue; p = W.railAt(r, clamp((D - r.d) / (r.d1 - r.d)) * r.len, p || {}); const y = y0 + v.y * t - .5 * g * t * t - p.y; if (y > top) { top = y; tt = t; } if (top > .12 && y <= .02) { hit = { t, x: p.x }; break; } }
       if (!hit && top > -3.4 && top <= .12 && tt > .1) { p = W.railAt(r, clamp((d + vd * tt - r.d) / (r.d1 - r.d)) * r.len, {}); hit = { t: tt + .12, x: p.x, lift: Math.min(9, 2 * (.35 - top) / (tt * tt)) }; }
-      if (!hit) continue; const m = hit.x - (this.com.x + v.x * hit.t); if (Math.abs(m) < (own ? 3 : 5.5) && (!best || Math.abs(m) < best.m)) best = { t: hit.t, m: Math.abs(m), vx: v.x + m / Math.max(hit.t, .18), lift: hit.lift || 0, r }; }
+      if (!hit) continue; const m = hit.x - (this.com.x + v.x * hit.t); if (Math.abs(m) < (own ? 3 : 4.6) && (!best || Math.abs(m) < best.m)) best = { t: hit.t, m: Math.abs(m), vx: v.x + m / Math.max(hit.t, .18), lift: hit.lift || 0, r }; }
     return best;
   }
   railAim() { // lentorata lasketaan etukäteen: jos se osuu lähelle reiliä, linja ohjautuu reilin päälle
-    const v = this.vel, vd = -v.z, d = -this.com.z, y0 = this.com.y - COM, g = this.airG, reach = 3.6 * Math.min(TUNE.assist, 1.3); let best = null; if (vd < 4 || TUNE.assist < .1) return null;
+    const v = this.vel, vd = -v.z, d = -this.com.z, y0 = this.com.y - COM, g = this.airG, reach = (this.fromRail ? 3.6 : 2.8) * Math.min(TUNE.assist, 1.3); let best = null; if (vd < 4 || TUNE.assist < .1) return null;
     for (const r of W.rails) {
       if (r === this.offR && this.time < this.offT || r.d1 < d + 1.5 || r.d - d > 60 || Math.abs(r.x - this.com.x) > 14) continue;
       const t0 = Math.max(0, (r.d + .4 - d) / vd), t1 = (r.d1 - 1 - d) / vd; let hit = null, lift = 0;
