@@ -302,7 +302,7 @@ async function boot() {
   let vaihe = ''; let prep = null; const frame = () => new Promise(f => { let d = 0; const g = () => { if (!d) { d = 1; f(); } }; requestAnimationFrame(g); setTimeout(g, 120); });
   const windowCam = () => { const d = W.LEN - 34, c = new THREE.PerspectiveCamera(26, 3.2, .3, 9000); c.position.set(W.cx(d), W.height(W.cx(d), d) + 5, -d); c.lookAt(W.cx(d - 160), W.height(W.cx(d - 160), d - 160) + 14, -(d - 160)); c.updateMatrixWorld(); return c; };
   function prepare() {
-    const id = W.MAP.id; if (prep?.id === id) return prep.p; const P = prep = { id, k: 0, fast: false, ok: false }, live = () => prep === P && W.MAP.id === id, on = k => { P.k = k; if (P.fast) ui.load(k); }, pause = async () => { do await piirretty(); while (live() && !P.fast && (busy || flying || !!wild.silbon)); };
+    const id = W.MAP.id; if (prep?.id === id) return prep.p; const P = prep = { id, k: 0, fast: false, ok: false }, live = () => prep === P && W.MAP.id === id, on = k => { P.k = k; if (P.fast) ui.load(k); }, pause = async () => { const t = performance.now(); do await piirretty(); while (live() && !P.fast && (busy || flying || !!wild.silbon)); if (params.has('kylma')) (self.PREP ||= []).push([vaihe, Math.round(t - (P.t ?? t)), Math.round(performance.now() - t)]); P.t = performance.now(); };
     P.p = (async () => {
       vaihe = 'mappi'; await heatErin(pause); vaihe = 'mallit';
       if (rest.scene && rest.map !== id) rest.dispose(); for (let i = 0; i < 11 && live(); i++) { await loadMan('g' + i).catch(() => 0); on(.25 * i / 11); await pause(); } if (live()) await heatErin(pause); vaihe = 'sali';
