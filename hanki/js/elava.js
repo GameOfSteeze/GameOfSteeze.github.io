@@ -7,15 +7,19 @@ import { REST as R, boneOrg, olka, OLKA, lahje, levea } from './body.js';
 
 const memo = new Map();
 export const hae = n => { let p = memo.get(n); if (!p) { p = fetch(new URL(`../vaate/${n}.k.bin`, import.meta.url)).then(r => { if (!r.ok) throw new Error('kangas ' + r.status); return r.arrayBuffer(); }).then(b => pura(b, n)); p.catch(() => 0); memo.set(n, p); } return p; };
-function pura(b, nimi) {
+// repun hihnat (r1.k.bin): sama harva verkko kuin takissa t1, vain sidonta on oma
+const memoR = new Map();
+export const haeR = n => { let p = memoR.get(n); if (!p) { p = hae(n).then(D => fetch(new URL(`../vaate/r${n.slice(1)}.k.bin`, import.meta.url)).then(r => { if (!r.ok) throw new Error('hihnat ' + r.status); return r.arrayBuffer(); }).then(b => pura(b, n, D))); p.catch(() => 0); memoR.set(n, p); } return p; };
+function pura(b, nimi, emo) {
   const hl = new Uint32Array(b, 0, 1)[0], H = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, hl))), o = 4 + hl, D = { n: H.n, t: H.t, c: H.c, h: H.h }, F = { pos: Float32Array, ruu: Float32Array, kl: Float32Array, md: Float32Array, pin: Float32Array, tri: Uint16Array, ka: Uint16Array, hbar: Int16Array, htri: Uint16Array, si: Uint8Array, sw: Uint8Array, kt: Uint8Array, d0: Int8Array, d1: Int8Array, d2: Int8Array, d3: Int8Array };
   for (const [k, a, n] of H.o) D[k] = new F[k](b, o + a, n);
+  if (emo) D.ruu = emo.ruu;
   // varjostimen määreet
   // haaran kohdalla lahkeet haarautuvat: tiheä verkko seuraa siinä luita, ettei saumaan nouse piikkejä
   if (D.ruu[1] !== undefined && Math.max(...D.ruu.filter((_, i) => i % 3 === 1)) < 1.3) for (let i = 0; i < H.h; i++) { const a = D.htri[i * 3] * 3, b = D.htri[i * 3 + 1] * 3, c = D.htri[i * 3 + 2] * 3, u = D.hbar[i * 3] / 16383, w = D.hbar[i * 3 + 1] / 16383, v = 1 - u - w, X = Math.abs(D.ruu[a] * v + D.ruu[b] * u + D.ruu[c] * w), Y = D.ruu[a + 1] * v + D.ruu[b + 1] * u + D.ruu[c + 1] * w, k = .92 * smooth(.085, .035, X) * smooth(.56, .66, Y) * smooth(.88, .8, Y); D.hbar[i * 3 + 2] = Math.max(D.hbar[i * 3 + 2], k * 16383); }
   // huppu niskassa seuraa selkää luiden mukana: harva kangas litistyisi kumarassa repaleiksi
-  else for (let i = 0; i < H.h; i++) { const a = D.htri[i * 3] * 3, b = D.htri[i * 3 + 1] * 3, c = D.htri[i * 3 + 2] * 3, u = D.hbar[i * 3] / 16383, w = D.hbar[i * 3 + 1] / 16383, v = 1 - u - w, X = Math.abs(D.ruu[a] * v + D.ruu[b] * u + D.ruu[c] * w), Y = D.ruu[a + 1] * v + D.ruu[b + 1] * u + D.ruu[c + 1] * w, Z = D.ruu[a + 2] * v + D.ruu[b + 2] * u + D.ruu[c + 2] * w, al = (X - .215) * .707 - (Y - 1.405) * .707, k = Math.max(smooth(.2, .14, X) * smooth(1.33, 1.42, Y) * smooth(-.02, .05, Z), X > .24 ? .85 * smooth(.08, .2, al) * smooth(.42, .32, al) : 0); D.hbar[i * 3 + 2] = Math.max(D.hbar[i * 3 + 2], k * 16383); }
-  { const P = D.pos = D.pos.slice(), P0 = D.pos.slice(); levea(nimi, P); if (nimi === 'p2' || nimi === 'p6') { const L = D.kl = D.kl.slice(), l = (Q, a, b) => Math.hypot(Q[a * 3] - Q[b * 3], Q[a * 3 + 1] - Q[b * 3 + 1], Q[a * 3 + 2] - Q[b * 3 + 2]); for (let i = 0; i < D.c; i++) { const a = D.ka[i * 2], b = D.ka[i * 2 + 1], o = l(P0, a, b); if (o > 1e-4) L[i] *= l(P, a, b) / o; } } for (let i = 0; i < H.n; i++) { let w = 0; for (let k = 0; k < 4; k++) if (D.si[i * 4 + k] < 3) w += D.sw[i * 4 + k] / 255; if (w > 0) P[i * 3 + 1] += w * olka(P[i * 3], P[i * 3 + 1]); if (nimi[0] === 'p') P[i * 3] += lahje(nimi, P[i * 3], P[i * 3 + 1]); } }
+  else for (let i = 0; i < H.h; i++) { const a = D.htri[i * 3] * 3, b = D.htri[i * 3 + 1] * 3, c = D.htri[i * 3 + 2] * 3, u = D.hbar[i * 3] / 16383, w = D.hbar[i * 3 + 1] / 16383, v = 1 - u - w, X = Math.abs(D.ruu[a] * v + D.ruu[b] * u + D.ruu[c] * w), Y = D.ruu[a + 1] * v + D.ruu[b + 1] * u + D.ruu[c + 1] * w, Z = D.ruu[a + 2] * v + D.ruu[b + 2] * u + D.ruu[c + 2] * w, al = (X - .215) * .707 - (Y - 1.405) * .707, k = Math.max(/h$/.test(nimi) ? 0 : smooth(.2, .14, X) * smooth(1.33, 1.42, Y) * smooth(-.02, .05, Z), X > .24 ? .85 * smooth(.08, .2, al) * smooth(.42, .32, al) : 0); D.hbar[i * 3 + 2] = Math.max(D.hbar[i * 3 + 2], k * 16383); }
+  if (!emo) { const P = D.pos = D.pos.slice(), P0 = D.pos.slice(); levea(nimi, P); if (nimi === 'p2' || nimi === 'p6') { const L = D.kl = D.kl.slice(), l = (Q, a, b) => Math.hypot(Q[a * 3] - Q[b * 3], Q[a * 3 + 1] - Q[b * 3 + 1], Q[a * 3 + 2] - Q[b * 3 + 2]); for (let i = 0; i < D.c; i++) { const a = D.ka[i * 2], b = D.ka[i * 2 + 1], o = l(P0, a, b); if (o > 1e-4) L[i] *= l(P, a, b) / o; } } for (let i = 0; i < H.n; i++) { let w = 0; for (let k = 0; k < 4; k++) if (D.si[i * 4 + k] < (/h$/.test(nimi) ? 2 : 3)) w += D.sw[i * 4 + k] / 255; if (w > 0) P[i * 3 + 1] += w * olka(P[i * 3], P[i * 3 + 1]); if (nimi[0] === 'p') P[i * 3] += lahje(nimi, P[i * 3], P[i * 3 + 1]); } }
   const tr = new Float32Array(H.h * 3); for (let i = 0; i < tr.length; i++) tr[i] = D.htri[i]; D.att = { eTri: new THREE.BufferAttribute(tr, 3), eBar: new THREE.BufferAttribute(D.hbar, 3) }; for (let k = 0; k < 4; k++) D.att['eD' + k] = new THREE.BufferAttribute(D['d' + k], 4, true); return D;
 }
 // --- varjostin
@@ -35,7 +39,7 @@ const v3 = (x, y, z = 0) => [x, y, z], S2 = f => [-1, 1].flatMap(f), hp = s => v
 const HOUSU = { p0: [.108, .098, .096, .004], p1: [.124, .12, .116, .012], p2: [.156, .156, .152, .032], p3: [.13, .132, .134, .016], p4: [.134, .132, .126, .016], p6: [.156, .156, .152, .032] };
 function muodot(n) {
   if (n[0] === 'p') { const [a, b, c, u] = HOUSU[n]; return [[0, v3(0, .9, -.004), v3(0, 1.06, -.004), .15, .143, 1.38], ...S2(s => [[0, v3(.066 * s, .925, .045), v3(.07 * s, .86, .05), .09, .082, 1]]), ...S2(s => [[9 + (s > 0), [R.hip.x * s + u * .5 * s, .9, 0], [R.kn.x * s + u * s, R.kn.y, R.kn.z], Math.max(.09, a * .62), Math.max(.066, b * .6), 1.22]]), ...S2(s => [[11 + (s > 0), [R.kn.x * s + u * s, R.kn.y, R.kn.z], v3(.143 * s, .13, .01), Math.max(.066, b * .6), Math.max(.082, c * .7), 1.18]])]; }
-  const w = { t0: .004, t1: .008, t2: .02, t3: .012, t4: .022, t6: .012, t7: .01 }[n] || .008;
+  const w = { t0: .004, t1: .008, t2: .02, t3: .012, t4: .022, t6: .012, t7: .01 }[n.slice(0, 2)] || .008;
   return [[0, v3(0, .88, -.004), v3(0, 1.08, -.004), .165, .157, 1.3], ...S2(s => [[0, v3(.066 * s, .93, .05), v3(.07 * s, .86, .055), .1, .09, 1]]), [1, v3(0, 1.06, -.004), v3(0, 1.28, -.004), .148 + w, .17 + w, 1.34], ...S2(s => [[1, v3(.03 * s, 1.45, .016), v3(.19 * s, 1.392 - OLKA, .01), .056, .058, 1.05]]), ...S2(s => [[1, v3(.07 * s, 1.33, -.055), v3(.075 * s, 1.24, -.05), .075, .07, 1]]), ...S2(s => [[3 + (s > 0), v3(R.sh.x * s, R.sh.y, R.sh.z), el(s), .06, .05 + w * .5, 1]]), ...S2(s => [[5 + (s > 0), el(s), wr(s), .05 + w * .5, .042, 1]]), ...S2(s => [[9 + (s > 0), hp(s), kn(s), .115, .1, 1.15]])];
 }
 const m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), a1 = new THREE.Vector3(), a2 = new THREE.Vector3(), a3 = new THREE.Vector3(), one = new THREE.Vector3();
@@ -97,7 +101,7 @@ class Vaate {
 export function elavoita(body) {
   const E = body.elava; if (!E || body.elOhi) return; const t = U.uTime.value, dt = t - (body.elT ?? t - 1 / 60); body.elT = t; let any = 0; const p0 = performance.now();
   for (const kind of ['jacket', 'pants']) {
-    const m = body.mesh[kind], g = m.geometry, n = g.userData.nimi, u = E[kind]; if (!n || n === 't7' || !body.elavana || !m.visible) { u.uEl.value = 0; continue; }
+    const m = body.mesh[kind], g = m.geometry, n = g.userData.nimi, u = E[kind]; if (!n || n.startsWith('t7') || !body.elavana || !m.visible) { u.uEl.value = 0; continue; }
     let c = body['el_' + kind]; if (!c || c.n !== n) { u.uEl.value = 0; if (body['elH_' + kind] !== n) { body['elH_' + kind] = n; hae(n).then(D => { if (body['elH_' + kind] === n) { body['el_' + kind] = new Vaate(n, D, kind === 'jacket', u); u.uElT.value = body['el_' + kind].tex; } }, () => 0); } continue; }
     body['elH_' + kind] = n; if (g.attributes.position.count !== c.D.h) { u.uEl.value = 0; continue; } if (!g.attributes.eTri) for (const k in c.D.att) g.setAttribute(k, c.D.att[k]);
     // laskosten painot: samat kuin valmiilla asennoilla

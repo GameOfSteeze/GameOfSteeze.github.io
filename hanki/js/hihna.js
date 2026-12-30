@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { std } from './shared.js';
 import { mergeGeo, cyl } from './props.js';
 import { boneOrg } from './body.js';
+import { valmis, lataa } from './kangas.js';
+import { haeR } from './elava.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), BACK = .046, TILT = .1;
 export const SKI = { z: .212, y: -.16, x: .064, tilt: TILT };      // suksien keskikohta rintakehän luusta
 let M; const mats = () => M ||= { web: std({ color: '#17181b', roughness: .85 }, { key: 'hihna', vHead: 'varying vec2 vS;', vPos: 'vS = uv;', fHead: 'varying vec2 vS;', fColor: 'diffuseColor.rgb *= .78 + .3 * step(.5, fract(vS.x * 160.)) * step(.12, vS.y) * step(vS.y, .88) + .25 * smoothstep(.03, .0, abs(abs(vS.y - .5) - .4));' }), pad: std({ color: '#222428', roughness: .9 }, { key: 'pl' }), clip: std({ color: '#0c0d0e', roughness: .35 }, { key: 'pl' }) };
@@ -21,5 +23,31 @@ function make(geo) {
   for (const o of g.children) o.geometry.translate(-O.x, -O.y, -O.z); g.matrixAutoUpdate = false; return g;
 }
 const C = new WeakMap();
+// Oikea reppu: hihnat (vaate/r1.bin) on leikattu takin omasta pinnasta ja liikkuvat sen mukana, laukku (vaate/reppu.bin) lepää selkää vasten.
+const PY = 1.088, SYV = .101; let LM;
+const laukku = () => LM ||= std({ color: '#ffffff', roughness: .8 }, { key: 'rep', vHead: 'attribute vec4 syv; varying vec4 vOs; varying vec3 vR;', vPos: 'vR = position; vOs = syv;', fHead: 'varying vec4 vOs; varying vec3 vR;',
+  fColor: `{ int k = int(vOs.x * 6.35 + .5); float n = texture2D(uNoise, vR.xy * 5. + vR.z).r, r = step(.92, fract(vR.x * 160.)) + step(.92, fract(vR.y * 160.)); vec3 c = k == 0 ? vec3(.034, .040, .050) : k == 1 ? vec3(.016, .017, .019) : k == 2 ? vec3(.30, .030, .030) : k == 3 ? vec3(.020, .021, .024) : vec3(.013);
+    if (k == 0 || k == 2) c *= (.82 + .36 * n) * (1. + .16 * min(r, 1.)); if (k == 1) c *= .7 + .6 * step(.5, fract((vR.x + vR.y) * 190.)) * step(.5, fract((vR.x - vR.y) * 190.)) + .2; if (k == 3) c *= .75 + .5 * step(.5, fract((vR.x + vR.y + vR.z) * 330.)); diffuseColor.rgb = c * mix(.3, 1.05, smoothstep(.05, .95, vOs.y)); }`, fRough: 'if (int(vOs.x * 6.35 + .5) == 4) roughnessFactor = .36;' });
+const S = new WeakMap(), pitka = L => { let a = 0, n = 0; for (const y of [1.0, 1.07, 1.14, 1.21]) for (const x of [-.06, .06]) { const h = hit(L, V(x, y, 0), V(0, 0, 1)); if (h) { a += h; n++; } } return n ? a / n : .13; };
+function sidos(j) {   // laukku ja suksien kiristysremmit tälle takille
+  let g = S.get(j); if (g) return g; const m = mats(), O = boneOrg(1), zb = Math.max(.1, pitka(skin(j))) - .004, B = [], K = [], X = .134; g = { z: zb + SYV - O.z, L: V(-O.x, PY - O.y, zb - O.z) };
+  for (const y of [.075, -.105]) { const f = SYV - .004, d = .032, l = [V(-X + .008, 0, .035), V(-X, 0, f + d * .6), V(-X + .012, 0, f + d), V(X - .012, 0, f + d), V(X, 0, f + d * .6), V(X - .008, 0, .035)], P = [], N = [], nn = [V(-1, 0, 0), V(-1, 0, .5).normalize(), V(0, 0, 1), V(1, 0, .5).normalize(), V(1, 0, 0)]; for (let i = 0; i < 5; i++) for (let k = 0; k <= 6; k++) { P.push(l[i].clone().lerp(l[i + 1], k / 6)); N.push(nn[i]); } B.push(ribbon(P, N, .026).translate(0, y, 0)); K.push(new THREE.BoxGeometry(.044, .032, .010).translate(0, y, f + d + .005)); }
+  g.B = mergeGeo(B); g.K = mergeGeo(K); S.set(j, g); return g;
+}
 // hihnat päälle tai pois; palauttaa suksien etäisyyden selästä
-export function strap(body, on) { if (!on) { if (body.hihna) body.hihna.visible = false; return SKI.z; } const j = body.mesh.jacket.geometry; if (body.hihnaG !== j) { body.hihna?.removeFromParent(); let g = C.get(j); if (!g) C.set(j, g = make(j)); body.hihna = new THREE.Group(); body.hihna.matrixAutoUpdate = false; body.hihna.userData.z = g.userData.z; for (const o of g.children) body.hihna.add(new THREE.Mesh(o.geometry, o.material)); for (const o of body.hihna.children) o.castShadow = o.receiveShadow = true; body.group.add(body.hihna); body.hihnaG = j; } body.hihna.visible = true; body.hihna.matrix.copy(body.bones[1].matrixWorld); body.hihna.matrixWorldNeedsUpdate = true; return body.hihna.userData.z; }
+export function strap(body, on) {
+  const h = body.mesh.valjas; if (!on) { if (h && body.elavana) { const n = body.mesh.jacket.geometry.userData.nimi; if (n && /^t\d/.test(n) && body.hihnaE !== n) { body.hihnaE = n; lataa('reppu').catch(() => 0); lataa('r' + n.slice(1)).then(g => haeR(n).then(D => { if (!g.attributes.eTri) for (const k in D.att) g.setAttribute(k, D.att[k]); })).catch(() => 0); } } if (body.hihna) body.hihna.visible = false; if (h) h.visible = false; return SKI.z; }
+  const J = body.mesh.jacket, j = J.geometry, n = j.userData.nimi, r = h && n && /^t\d/.test(n) ? 'r' + n.slice(1) : null, G0 = r && valmis(r), R = r && valmis('reppu'), ela = body.elava?.jacket.uEl.value > .5; if (G0 && ela && !G0.attributes.eTri) haeR(n).then(D => { for (const k in D.att) G0.setAttribute(k, D.att[k]); }, () => 0); const G = G0 && (!ela || G0.attributes.eTri) ? G0 : null;      // reppu ja hihnat ilmestyvät yhtä aikaa
+  if (r && !(G && R)) { lataa(r).catch(() => 0); lataa('reppu').catch(() => 0); }
+  if (G && R) {
+    if (h.geometry !== G) h.geometry = G; h.morphTargetInfluences = J.morphTargetInfluences; h.morphTargetDictionary = J.morphTargetDictionary; h.visible = true;
+  } else if (h) h.visible = false;
+  const uusi = r ? (G && R ? 1 : 0) : 2; if (!uusi) { if (body.hihna) body.hihna.visible = false; return SKI.z; }
+  if (body.hihnaG !== j || body.hihnaU !== uusi) {
+    body.hihna?.removeFromParent(); body.hihna = new THREE.Group(); body.hihna.matrixAutoUpdate = false;
+    if (uusi === 1) { const s = sidos(j), m = mats(); body.hihna.userData.z = s.z; for (const [g, x] of [[R, laukku()], [s.B, m.web], [s.K, m.clip]]) { const o = new THREE.Mesh(g, x); o.position.copy(s.L); body.hihna.add(o); } }
+    else { let g = C.get(j); if (!g) C.set(j, g = make(j)); body.hihna.userData.z = g.userData.z; for (const o of g.children) body.hihna.add(new THREE.Mesh(o.geometry, o.material)); }
+    for (const o of body.hihna.children) o.castShadow = o.receiveShadow = true; body.group.add(body.hihna); body.hihnaG = j; body.hihnaU = uusi;
+  }
+  body.hihna.visible = true; body.hihna.matrix.copy(body.bones[1].matrixWorld); body.hihna.matrixWorldNeedsUpdate = true; return body.hihna.userData.z;
+}

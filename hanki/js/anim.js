@@ -179,7 +179,7 @@ export function applyFrame(o, body, gear) {
     const t = limb(9 + s, hp, kn[s].clone().sub(hp).normalize(), pq, mir(R.kn, sd).sub(mir(R.hip, sd)).normalize()); limb(11 + s, kn[s], an[s].clone().sub(kn[s]).normalize(), t, mir(R.an, sd).sub(mir(R.kn, sd)).normalize());
     set(13 + s, an[s], gear.loose ? t : sq[s]); gear.skis[s].position.copy(sp[s]); gear.skis[s].quaternion.copy(sq[s]); }
   for (let s = 0; s < 2; s++) { v(); gear.poles[s].position.copy(grip[s]); gear.poles[s].quaternion.copy(q()); }
-  if (body.hihna) body.hihna.visible = false; if (body.chain) { body.chain.matrix.copy(B[1].matrixWorld); body.chain.matrixWorldNeedsUpdate = true; } if (body.hat) { body.hat.matrix.copy(B[2].matrixWorld); body.hat.matrixWorldNeedsUpdate = true; }
+  strap(body, false); if (body.chain) { body.chain.matrix.copy(B[1].matrixWorld); body.chain.matrixWorldNeedsUpdate = true; } if (body.hat) { body.hat.matrix.copy(B[2].matrixWorld); body.hat.matrixWorldNeedsUpdate = true; }
   taivuta(body); body.lastF = o; body.av?.pose(o, body.grip, body); gear.flex[0].value.set(o[i], o[i + 1]); gear.flex[1].value.set(o[i + 2], o[i + 3]);
   return P;
 }
