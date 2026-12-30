@@ -21,6 +21,7 @@ const SAY = {
   kaveri: [['Kaverisi lähetti kukkia. Ja luodin.', 'Tuollaisten kavereiden kanssa ei vihollisia tarvita.'], ['Your friend sent flowers. And a bullet.', 'With friends like that you need no enemies.']],
   boom: [['Kulmakarvat kasvavat takaisin. Ehkä.', 'Käsi siellä, jalka täällä. Nyt kaikki on taas paikallaan.'], ['The eyebrows will grow back. Maybe.', 'An arm here, a leg there. It is all back in place now.']],
   nyrkki: [['Turpiin tuli. Hammaslääkäri on seuraava ovi.', 'Baarissa voi myös vain juoda.'], ['You lost. The dentist is next door.', 'You can also just drink in a bar.']],
+  yeti: [['Yeti lähetti pahoittelut. Ja kaksi kynttä kylkeesi.', 'Rinne on tuolla. Yeti on siellä missä rinne ei ole.'], ['The Yeti sends its regards. And two claws.', 'The slope is over there. The Yeti is where the slope is not.']],
   b1: [['Sinussa on yksi luu liikaa. Se ei ole sinun.'], ['You have one bone too many. It is not yours.']],
   b2: [['Sulatus kestää hetken. Älä liiku. Tai no, et voikaan.'], ['Thawing takes a while. Do not move. Well, you can not.']],
   b3: [['Seittiä neljäkymmentä metriä. Haluatko sen mukaan?'], ['Forty metres of web. Do you want it to go?']],
