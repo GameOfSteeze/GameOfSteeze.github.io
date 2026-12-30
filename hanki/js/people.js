@@ -160,7 +160,7 @@ const NONE = new THREE.BufferGeometry(); NONE.setAttribute('position', new THREE
 // Pukee laskijan rungolle kasvot, hiukset ja kädet. civil = myös arkivaatteet.
 export function faceOn(body, seed = 0, on = true, civil = false, pea = false) {
   const m = body.mesh, P = FOLK[seed % FOLK.length], av = has('g' + seed % FOLK.length); let f = body.face; const orig = body.orig ||= { skin: m.skin.geometry, skinM: m.skin.material, glove: m.glove.geometry, gloveM: m.glove.material, jacketM: m.jacket.material, pantsM: m.pants.material, boot: m.boot.geometry, bootM: m.boot.material };
-  const naamio = on && pea && m.bala.visible;      // kommandopipon alta ei tehdä kasvoja: koko pää jää sellaiseksi kuin rinteessä
+  const naamio = on && pea && m.bala.visible && !m.helmet.visible;      // kommandopipon alta ei tehdä kasvoja: koko pää jää sellaiseksi kuin rinteessä
   if (!on || naamio) { body.skin.value.set('#c98f6e'); strip(body); if (!f) return; f.visible = false; m.skin.geometry = orig.skin; m.skin.material = orig.skinM; m.glove.geometry = orig.glove; m.glove.material = orig.gloveM; if (!naamio) for (const k of ['lens', 'frame', 'buff']) m[k].visible = true; return; }
   const kyp = pea && (m.helmet.visible || m.hood.visible), hattu = kyp || m.beanie.visible || m.bucket.visible;
   if (f && (f.seed !== seed || f.hat !== hattu)) { f.removeFromParent(); f = null; }
@@ -170,7 +170,7 @@ export function faceOn(body, seed = 0, on = true, civil = false, pea = false) {
     const hat0 = hattu; if (!av) for (const k of [hat0 && P.h !== 'pitka' ? 'siili' : P.h, ...(P.bd ? ['parta'] : [])]) { const g = hair(k, P.f), L = [0]; { const o = add(lock(k, P.f), lockM(u), false); if (k !== 'parta') f.hair.push(o); o.scale.x = FACES[P.f].w; } for (const s of L) { const o = add(g, hairM(k === 'parta' ? { ...u, uLong: { value: 0 } } : u, s), !s); if (k !== 'parta') f.hair.push(o); o.scale.x = FACES[P.f].w; } }
     body.group.add(f); f.inv = new THREE.Matrix4().makeTranslation(...boneOrg(2).toArray()).invert(); f.t0 = Math.random() * 9;
   }
-  f.visible = true; body.skin.value.set(P.sk); body.top.value = isFem(seed) ? 1 : 0; m.skin.geometry = av ? NONE : head(P.f); m.skin.material = f.skinM; m.glove.geometry = av && civil ? NONE : get('hand'); m.glove.material = f.handM; for (const k of HEADGEAR) if (!pea || !['helmet', 'ears', 'bala', 'hood'].includes(k)) m[k].visible = false; if (civil && m.braid) m.braid.visible = false;
+  f.visible = true; body.skin.value.set(P.sk); body.top.value = isFem(seed) ? 1 : 0; m.skin.geometry = av ? NONE : head(P.f); m.skin.material = f.skinM; m.glove.geometry = av && civil ? NONE : get('hand'); m.glove.material = f.handM; for (const k of HEADGEAR) if (!pea || !['helmet', 'ears', 'bala', 'hood'].includes(k) || (k === 'bala' && m.helmet.visible)) m[k].visible = false; if (civil && m.braid) m.braid.visible = false;
   if (civil) { const T = P.top; ['cA', 'cB', 'cC'].forEach((k, i) => body.cols[k].value.set(T[2 + i])); m.jacket.geometry = av ? NONE : get('shirt' + T[0]); m.jacket.material = topM(body.cols, T[5]); m.pants.geometry = av ? NONE : get('jeans'); m.pants.material = denimM(P.jean); m.boot.geometry = av ? NONE : get('shoe'); m.boot.material = std({ color: P.h === 'pitka' ? '#5a3a22' : '#26211d', roughness: .6 }, { key: 'pl0' }); }
   wear(body, 'g' + seed % FOLK.length, !civil, !civil && (kyp || m.beanie.visible || m.bucket.visible));
 }
