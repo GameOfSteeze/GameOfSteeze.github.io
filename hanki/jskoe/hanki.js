@@ -38,7 +38,7 @@ export class Powder {
   }
   // paljonko puuteria on tässä kohdassa, 0 - 1
   amount(x, d) {
-    if (d < 6 || d > W.LEN - 30) return 0; const l = W.lat(x, d), gl = W.glade(x, d), off = Math.max(smooth(W.HALF - 1.5, W.HALF + 4, l), gl > -5 ? smooth(-.4, 1.4, gl) : 0); if (off < .01) return 0; let k = off * (1 - W.groomed(x, d)); if (k < .01) return 0;
+    if (d < 6 || d > W.LEN - 30) return 0; const l = W.lat(x, d), gl = W.glade(x, d), off = Math.max(smooth(W.HALF - 1.5, W.HALF + 4, l), gl > -5 ? smooth(-.4, 1.4, gl) : 0); const my = U.uStorm.value > .5 ? .5 + .22 * noise(x * .045 + 3, d * .06) : 0; if (off < .01 && !my) return 0; let k = Math.max(off * (1 - W.groomed(x, d)), my); if (k < .01) return 0;
     if (W.onFeature(x, d) > .06) return 0; for (const o of this.flat()) { const u = Math.max(Math.abs(x - o[0]) - o[2], Math.abs(d - o[1]) - o[3]); if (u < 4) k *= smooth(0, 4, u); } if (k < .01) return 0;
     const n = W.normal(x, d, this.nv ||= new THREE.Vector3(), .8).y; k *= smooth(.74, .86, n); return k * (.72 + .28 * noise(x * .11, d * .09)) * smooth(6, 16, d) * smooth(W.LEN - 30, W.LEN - 45, d);
   }
