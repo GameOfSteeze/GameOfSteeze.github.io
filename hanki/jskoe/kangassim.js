@@ -1,7 +1,7 @@
 // Kankaan laskenta (XPBD) ilman mitään muuta, jotta sama koodi toimii pelissä ja omassa säikeessään (kangastyo.js).
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export function sim(V, dt, wind, acc, still, t) {
-  const D = V.D, N = D.n, x = V.x, p = V.p, v = V.v, tg = V.tg, t0 = V.t0, w = V.w, nor = V.nor, ka = D.ka, kl = D.kl, kt = D.kt, md = D.md, pin = D.pin, C = D.c, tn = V.tn, bs = V.bs, n = clamp(Math.round(dt / .0034), 2, 7), h = dt / n, gx = still ? 0 : acc.x, gy = still ? -4 : acc.y, gz = still ? 0 : acc.z, om = V.om, lm = V.lm, S = V.sh.length, S0 = V.S0, S1 = V.S1, cn = V.cn, dmp = Math.exp(-(still ? 12 : 2.2) * h), ox = om ? om.x * .3 : 0, oy = om ? om.y * .3 : 0, oz = om ? om.z * .3 : 0;
+  const D = V.D, N = D.n, x = V.x, p = V.p, v = V.v, tg = V.tg, t0 = V.t0, w = V.w, nor = V.nor, ka = D.ka, kl = V.kl || D.kl, kt = D.kt, md = D.md, pin = D.pin, C = D.c, tn = V.tn, bs = V.bs, n = clamp(Math.round(dt / .0034), 2, 7), h = dt / n, gx = still ? 0 : acc.x, gy = still ? -4 : acc.y, gz = still ? 0 : acc.z, om = V.om, lm = V.lm, S = V.sh.length, S0 = V.S0, S1 = V.S1, cn = V.cn, dmp = Math.exp(-(still ? 12 : 2.2) * h), ox = om ? om.x * .3 : 0, oy = om ? om.y * .3 : 0, oz = om ? om.z * .3 : 0;
   const wx = wind.x, wy = wind.y, wz = wind.z, ws = Math.hypot(wx, wy, wz), ad = still ? 0 : .11, KT = [.015, .55, 4.5];
   for (let s = 0; s < n; s++) {
     const u = (s + 1) / n, gust = 1 + .35 * Math.sin(t * 23 + s * .4) + .25 * Math.sin(t * 41 + 1.7);

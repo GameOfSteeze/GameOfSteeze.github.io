@@ -75,7 +75,7 @@ export class Sky {
   // Keskikohta osuu aina varjokartan tekselille valon omassa suunnassa, joten reunat eivät väreile siirtymässä
   update(p) {
     const s = U.uSun.value, st = this.sr * 2 / this.sm, W = this.isW, w = V1.set(p.x, p.y, p.z - this.sr * (W ? 0 : .4)), c = this.vc ??= new THREE.Vector3(1e9, 0, 0), k = s.x * 9 + s.y * 5 + s.z + this.sr + this.sm;
-    if (!W && this.vk === k && c.distanceToSquared(w) < 81) return; const m = V2.subVectors(w, this.vw ??= new THREE.Vector3()); this.vw.copy(w); if (!W && m.lengthSq() < 400) w.addScaledVector(m.normalize(), 7); this.vk = k; c.copy(w);
+    if (!W && this.vk === k && c.distanceToSquared(w) < (this.harva ? 3600 : 81)) return; const m = V2.subVectors(w, this.vw ??= new THREE.Vector3()); this.vw.copy(w); if (!W && m.lengthSq() < 400) w.addScaledVector(m.normalize(), this.harva ? 0 : 7); this.vk = k; c.copy(w);
     M1.lookAt(s, V2.set(0, 0, 0), UP); M2.copy(M1).transpose(); w.applyMatrix4(M2); w.x = Math.round(w.x / st) * st; w.y = Math.round(w.y / st) * st; w.applyMatrix4(M1);
     this.sun.target.position.copy(w); this.sun.position.copy(w).addScaledVector(s, W ? 380 : 200);
   }

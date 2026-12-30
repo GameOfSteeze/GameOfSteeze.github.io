@@ -41,7 +41,7 @@ export class Varjo {
   aim(l, p, t) { l.position.copy(p); l.target.position.copy(t); l.updateMatrixWorld(true); l.target.updateMatrixWorld(true); }
   // koko näkymän kartta: metsät, kivet, talot ja maasto. Uusitaan noin 60 metrin välein
   far(sun, call, now) {
-    const l = this.ka, sh = l.shadow, S = sun.shadow, t = sun.target.position, d = A.subVectors(sun.position, t).normalize(), k = d.x * 9 + d.y * 5 + d.z; if (this.fk === k && this.at.distanceToSquared(t) < 3600 && now - this.ft < 25 && !this.farDirty) return; const sz = S.mapSize.x >= 6000 ? 6144 : 4096;
+    const l = this.ka, sh = l.shadow, S = sun.shadow, t = sun.target.position, d = A.subVectors(sun.position, t).normalize(), k = d.x * 9 + d.y * 5 + d.z; if (this.fk === k && this.at.distanceToSquared(t) < (this.harva ? 32400 : 3600) && now - this.ft < 25 && !this.farDirty) return; const sz = S.mapSize.x >= 6000 ? 6144 : 4096;
     if (sh.mapSize.x !== sz || !sh.map) { sh.mapSize.set(sz, sz); Object.assign(sh.camera, { left: -KR, right: KR, top: KR, bottom: -KR, near: 1, far: 1300 }); sh.camera.updateProjectionMatrix(); sh.map?.dispose(); sh.map = null; }
     this.fk = k; this.ft = now; this.farDirty = false; this.at.copy(t); D.copy(t); D.z -= KR * .62; const st = KR * 2 / sz; M.lookAt(d, D2.set(0, 0, 0), UP); M2.copy(M).transpose(); D.applyMatrix4(M2); D.x = Math.round(D.x / st) * st; D.y = Math.round(D.y / st) * st; D.applyMatrix4(M); this.aim(l, D2.copy(D).addScaledVector(d, 640), D);
     const X = [], Y = []; this.scene.traverseVisible(o => { if (o.layers.mask & STAT) { o.layers.mask |= KAUKO; Y.push(o); } else if (o.userData.kauko && o.layers.mask & 1) { o.layers.mask |= KAUKO; Y.push(o); if (!o.castShadow) { o.castShadow = true; X.push(o); } } });

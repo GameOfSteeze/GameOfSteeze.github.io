@@ -69,14 +69,15 @@ export const SNOW_F = {
     // hyppyrin nokan väriviiva, ruiskutettu ja kulunut
     float pn = texture2D(uNoise, vWP.xz * 1.7).r * .6 + texture2D(uNoise, vWP.xz * 6.).r * .4; diffuseColor.rgb = mix(diffuseColor.rgb, vAux.y > 0. ? vec3(.93, .33, .05) : vec3(.02, .3, .72), smoothstep(.25, .6, abs(vAux.y) - pn * .55) * .85);
     gSp = 0.; gSc = vec3(1.); if (dist < 110. && gRock < .9) { vec3 vd = normalize(cameraPosition - vWP); float lv = max(0., log2(dist / 5.)), l0 = floor(lv), lk = lv - l0;
+      float gK = uLuo.y > uLuo.x && -vWP.z > uLuo.x + 6. && -vWP.z < uLuo.y - 6. ? 1.7 : uGlit;
       for (int i = 0; i < 2; i++) { float sc = 95. / exp2(l0 + float(i)); vec2 q = vWP.xz * sc, cell = floor(q); float h1 = glitH(cell), h2 = fract(h1 * 517.3 + dot(vd, vec3(17., 9., 13.)) * 1.6), h3 = fract(h1 * 91.7); vec2 o = fract(q) - .5 - (vec2(h3, fract(h1 * 37.1)) - .5) * .5;
-        float g = step(1. - .03 * uGlit, h1) * smoothstep(.9, 1., h2) * smoothstep(.5, .1, length(o)) * (i == 0 ? 1. - lk : lk); gSp += g * (.6 + 1.6 * h3 * h3); gSc = mix(gSc, .55 + .9 * clamp(abs(fract(h3 * 7. + vec3(0., .67, .33)) * 6. - 3.) - 1., 0., 1.), step(.01, g) * .45); }
-      gSp *= uGlit * (1. - gRock) * (1. - smoothstep(50., 110., dist)); }
+        float g = step(1. - .03 * gK, h1) * smoothstep(.9, 1., h2) * smoothstep(.5, .1, length(o)) * (i == 0 ? 1. - lk : lk); gSp += g * (.6 + 1.6 * h3 * h3); gSc = mix(gSc, .55 + .9 * clamp(abs(fract(h3 * 7. + vec3(0., .67, .33)) * 6. - 3.) - 1., 0., 1.), step(.01, g) * .45); }
+      gSp *= gK * (1. - gRock) * (1. - smoothstep(50., 110., dist)); }
   }`,
   fNormal: 'normal = normalize((viewMatrix * vec4(gN, 0.)).xyz);',
   fRough: 'roughnessFactor = mix(.78, .92, gRock);',
   fEmis: 'if (uCaveK > .5) totalEmissiveRadiance += diffuseColor.rgb * texture2D(uCaveT, vec2((vWP.x + 128.) / 256., (100. - vWP.z) / 1600.)).rgb * (.45 + .55 * gN.y) * uCaveN * (uCaveK > 1.5 ? .5 : 1.); if (uCaveK > 1.5) diffuseColor.rgb *= .46; if (uNight > .01) totalEmissiveRadiance += diffuseColor.rgb * (lampLight(vWP, gN) * .5 + vec3(.5, .7, 1.15) * uFill * (.6 + .4 * gN.y)) * uNight;',
-  fOut: `{ if (gV > .002) { outgoingLight -= (reflectedLight.directSpecular + reflectedLight.indirectSpecular) * max(gFd * .95, gRock * .5); outgoingLight -= reflectedLight.directDiffuse * (1. - gVs) + (reflectedLight.indirectDiffuse) * (1. - gVo) * .75; { vec3 ls = normalize(vec3(uSun.x, .7, uSun.z)); outgoingLight += reflectedLight.indirectDiffuse * gVo * gV * gRock * (clamp(.35 + 1.5 * dot(gN, ls), .25, 2.1) - 1.) * .8; } outgoingLight = max(outgoingLight, vec3(0.)); } float lum = dot(reflectedLight.directDiffuse, vec3(.33)) * gVs; outgoingLight += gSc * gSp * lum * 11.;
+  fOut: `{ if (gV > .002) { outgoingLight -= (reflectedLight.directSpecular + reflectedLight.indirectSpecular) * max(gFd * .95, gRock * .5); outgoingLight -= reflectedLight.directDiffuse * (1. - gVs) + (reflectedLight.indirectDiffuse) * (1. - gVo) * .75; { vec3 ls = normalize(vec3(uSun.x, .7, uSun.z)); outgoingLight += reflectedLight.indirectDiffuse * gVo * gV * gRock * (clamp(.35 + 1.5 * dot(gN, ls), .25, 2.1) - 1.) * .8; } outgoingLight = max(outgoingLight, vec3(0.)); } float lum = dot(reflectedLight.directDiffuse, vec3(.33)) * gVs + dot(gKat, vec3(.42)); outgoingLight += gSc * gSp * lum * 11.;
     // valo siroaa lumessa: varjon raja saa kylmän sävyn
     outgoingLight += uShade * .055 * (1. - gRock) * (1. - uNight) * (1. - smoothstep(.0, .5, lum));
     // vastavaloon katsottaessa valo kulkee lumirakeiden läpi: varjopuoli ja harjat hehkuvat kylmänsinisinä, kuopat syvenevät

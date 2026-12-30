@@ -1,4 +1,5 @@
 // Asekaupan esittelyklippi: pieni ampumarata, jossa valittu ase näyttää mitä se tekee. Piirretään pelin omalla moottorilla pieneen kankaaseen.
+import { valmisKuva } from './shops.js';
 import * as THREE from 'three';
 import { GUNS, gunMesh, Blasts, Tracers } from './guns.js';
 import { std, U } from './shared.js';
@@ -21,7 +22,7 @@ export class Clip {
     this.bits = [...Array(60)].map(() => { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), snow); m.visible = false; m.v = V(); S.add(m); return m; }); this.bi = 0; this.rk = gunMesh(6); this.rk.visible = false; const rg = new THREE.Mesh(mergeGeo([new THREE.ConeGeometry(.07, .26, 18).rotateX(-Math.PI / 2).translate(0, 0, -.2), cyl(.05, .035, .4, 0, 0, 0, 14).rotateX(Math.PI / 2)]), std({ color: '#454d30', roughness: .6 }, { key: 'gun' })); this.rk = rg; rg.visible = false; S.add(rg);
     this.rt = new THREE.WebGLRenderTarget(w, h, { samples: 4 }); this.k = 0; this.kv = 0;
   }
-  set(i) { if (this.gun === i) return; this.gun = i; this.m?.removeFromParent(); const m = this.m = gunMesh(i); this.s.add(m); this.start(); }
+  set(i) { if (this.gun === i) return; if (!this.elossa) valmisKuva(this, 'g' + i); this.gun = i; this.m?.removeFromParent(); const m = this.m = gunMesh(i); this.s.add(m); this.start(); }
   start() { this.t = 0; this.last = -1; this.n = 0; this.k = this.kv = 0; this.fly = null; this.rk.visible = false; this.nd = this.sb = null; if (this.ball) this.ball.visible = false; this.zap?.clear(); this.run = -1; this.deer?.set(() => 0); for (const o of this.men) { o.visible = true; o.scale.setScalar(1); o.userData.hp = 100; o.userData.hd.visible = o.userData.sc.visible = true; } for (const b of this.bits) b.visible = false; }
   chunk(p, v, r) { const b = this.bits[this.bi++ % this.bits.length]; b.visible = true; b.position.copy(p); b.v.set(v[0], v[1], v[2]); b.scale.setScalar(r); b.rotation.set(R() * 6, R() * 6, 0); }
   hit(o, dmg, head) {
@@ -56,7 +57,7 @@ export class Clip {
   }
   draw() {
     const g = GUNS[this.gun], m = this.m, L = g.muz + .25, r = this.r, big = Math.max(.72, L), c = this.cam; m.position.set(0, Math.sin(this.t * 1.7) * .006, this.k * .03); m.rotation.set(this.k * .055, 0, 0); m.updateMatrixWorld(); const sh = this.sh || 0; c.position.set(.62 + big * .82, .3 + big * .1 + R() * sh, .55 + big * .1 + R() * sh); c.lookAt(-.05, -.04, -g.muz * .62 - .75); c.updateMatrixWorld();
-    const T = r.getRenderTarget(), fd = U.uFogD.value, mz = U.uMist.value.z, sm = r.shadowMap.autoUpdate, nu = r.shadowMap.needsUpdate, ng = U.uNight.value; U.uFogD.value = 0; U.uMist.value.z = 0; U.uNight.value = 0; r.shadowMap.autoUpdate = false; r.setRenderTarget(this.rt); r.clear(); r.render(this.s, c); r.readRenderTargetPixels(this.rt, 0, 0, w, h, this.D); r.setRenderTarget(T); U.uFogD.value = fd; U.uMist.value.z = mz; U.uNight.value = ng; r.shadowMap.autoUpdate = sm; r.shadowMap.needsUpdate = nu;
+    const T = r.getRenderTarget(), fd = U.uFogD.value, mz = U.uMist.value.z, sm = r.shadowMap.autoUpdate, nu = r.shadowMap.needsUpdate, ng = U.uNight.value; U.uFogD.value = 0; U.uMist.value.z = 0; U.uNight.value = 0; r.shadowMap.autoUpdate = false; const oh = r.ohita, on = r.ohitettu; r.ohita = true; r.setRenderTarget(this.rt); r.clear(); r.render(this.s, c); r.ohita = oh; const kesken = r.ohitettu !== on; if (!kesken) r.readRenderTargetPixels(this.rt, 0, 0, w, h, this.D); r.setRenderTarget(T); U.uFogD.value = fd; U.uMist.value.z = mz; U.uNight.value = ng; r.shadowMap.autoUpdate = sm; r.shadowMap.needsUpdate = nu; if (kesken) return; this.elossa = 1;
     const D = this.D, d = this.im.data, G = this.G; for (let y = 0; y < h; y++) { let a = (h - 1 - y) * w * 4, b = y * w * 4; for (let x = 0; x < w; x++, a += 4, b += 4) { d[b] = G[D[a]]; d[b + 1] = G[D[a + 1]]; d[b + 2] = G[D[a + 2]]; d[b + 3] = 255; } } this.c2.putImageData(this.im, 0, 0);
   }
 }

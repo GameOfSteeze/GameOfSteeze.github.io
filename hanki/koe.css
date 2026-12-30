@@ -268,3 +268,4 @@ body.ajaa #line{bottom:104px!important}
 .vilku{position:fixed;inset:0;z-index:40;pointer-events:none;background:radial-gradient(circle at 50% 45%,#fff 0 45%,#f4f7ff 75%,#e3eaff)}
 
 #mittari{position:fixed;left:12px;top:50%;transform:translateY(-50%);z-index:60;background:rgba(8,12,20,.82);color:#fff;border-radius:10px;padding:10px 12px;font:500 13px/1.45 ui-monospace,Consolas,monospace}#mittari pre{margin:0 0 8px;font:inherit;white-space:pre}#mittari button{font:600 13px system-ui,sans-serif;color:#0b1020;background:#fff;border:0;border-radius:7px;padding:7px 12px;cursor:pointer}
+body:not(.playing) #mittari{left:auto;right:12px;top:130px;transform:none}

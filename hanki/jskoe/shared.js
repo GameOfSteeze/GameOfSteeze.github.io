@@ -5,7 +5,7 @@ import { photo, base, texQuality } from './tex.js';
 
 export const U = {
   uTime: { value: 0 }, uTaipu: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(1e6, 0, 0, 0)) }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uFogCol: { value: new THREE.Color() }, uFogSun: { value: new THREE.Color() }, uFogD: { value: .0001 },
-  uMist: { value: new THREE.Vector4(-350, 90, .0002, 0) }, uAmbA: { value: new THREE.Vector3(1, 1, 1) }, uAmbB: { value: new THREE.Vector3(1, 1, 1) }, uLuo: { value: new THREE.Vector4(0, -1, 0, 0) }, uNight: { value: 0 }, uNoise: { value: null }, uRock: { value: null }, uSnow: { value: null }, uShade: { value: new THREE.Color() }, uLampCol: { value: new THREE.Color(1, .9, .8) }, uHead: { value: new THREE.Vector3() }, uFill: { value: 0 }, uStorm: { value: 0 }, uLX: { value: new Float32Array(24).fill(1e4) }, uRkA: { value: new THREE.Color('#201f22') }, uRkB: { value: new THREE.Color('#5c5650') }, uGlit: { value: 1 }, uCaveT: { value: null }, uCaveK: { value: 0 }, uCaveN: { value: 1 }, uHaze: { value: 1 }, uWood: { value: 0 }, uVuoP: { value: null }, uVuoA: { value: null }, uVuoS: { value: null }, uVuoK: { value: 0 },
+  uMist: { value: new THREE.Vector4(-350, 90, .0002, 0) }, uAmbA: { value: new THREE.Vector3(1, 1, 1) }, uAmbB: { value: new THREE.Vector3(1, 1, 1) }, uLuo: { value: new THREE.Vector4(0, -1, 0, 0) }, uKV: { value: [...Array(16)].map(() => new THREE.Vector4(0, 0, 1e6, 0)) }, uKG: { value: new THREE.Vector3(0, 14, 0) }, uKC: { value: [...Array(16)].map(() => new THREE.Vector3(1, 1, 1)) }, uLask: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(0, -1e4, 0)) }, uNight: { value: 0 }, uNoise: { value: null }, uRock: { value: null }, uSnow: { value: null }, uShade: { value: new THREE.Color() }, uLampCol: { value: new THREE.Color(1, .9, .8) }, uHead: { value: new THREE.Vector3() }, uFill: { value: 0 }, uStorm: { value: 0 }, uLX: { value: new Float32Array(24).fill(1e4) }, uRkA: { value: new THREE.Color('#201f22') }, uRkB: { value: new THREE.Color('#5c5650') }, uGlit: { value: 1 }, uCaveT: { value: null }, uCaveK: { value: 0 }, uCaveN: { value: 1 }, uHaze: { value: 1 }, uWood: { value: 0 }, uVuoP: { value: null }, uVuoA: { value: null }, uVuoS: { value: null }, uVuoK: { value: 0 },
 };
 export const FOG_FN = `
 uniform vec3 uFogCol, uFogSun, uSun; uniform float uFogD, uHaze; uniform vec4 uMist;
@@ -19,6 +19,22 @@ vec3 airlight(vec3 col, vec3 wp, vec3 cam){
   vec3 fc = mix(uFogCol, uFogSun, .75 * pow(s, 5.) + .25 * pow(s, 40.));
   return mix(col, fc, 1. - exp(-od * uHaze));
 }`;
+// Luolan kattovalot: kirkkaat kohdevalot, joista tulee hajavalo, kiilto ja laskijan varjo. gKat = hajavalo, gKas = kiilto
+const KATTO = `
+uniform vec4 uKV[16]; uniform vec3 uKC[16], uLask[4], uKG; vec3 gKat = vec3(0.), gKas = vec3(0.);
+void kattovalo(vec3 p, vec3 n, vec3 v, float gl){
+  gl = .5 + 1.2 * gl * gl; float k0 = floor((-p.z - uKG.x) / uKG.y + .5);
+  for (int j = -2; j <= 2; j++) { float fi = k0 + float(j); if (fi < 0. || fi >= uKG.z) continue; int i = int(fi); vec3 L = uKV[i].xyz - p; if (L.y < 1.) continue; float r2 = dot(L, L), r = sqrt(r2); vec3 l = L / r; float e = uKV[i].w * smoothstep(.68, .97, l.y) * smoothstep(2.5, 1.4, abs(L.z) / uKG.y) / (1. + r2 * .004); if (e < .004) continue;
+for (int q = 0; q < 4; q++) { vec3 c = uLask[q] - p; if (c.y < .62 || dot(c.xz, c.xz) > 9.) continue; vec3 k = vec3(l.x, l.y * .42, l.z); c.y *= .42; float t = dot(c, k) / dot(k, k); if (t > 0.) e *= mix(.06, 1., smoothstep(.24, .5 + .02 * t, length(c - k * t))); }
+    gKat += uKC[i] * e * max(dot(n, l), 0.); float s = max(dot(n, normalize(l + v)), 0.); gKas += uKC[i] * e * (pow(s, 18.) * .16 + pow(s, 140.) * .9) * gl; }
+}
+`;
+// Muut pinnat kuin lumi: kolme lähintä valoa ilman varjoja. Kevyt, koska tämä käännetään jokaiseen materiaaliin
+const KATTO2 = `
+uniform vec4 uKV[16]; uniform vec3 uKC[16], uKG; vec3 gKat = vec3(0.), gKas = vec3(0.);
+void kv1(float fi, vec3 p, vec3 n, vec3 v, float gl){ int i = int(clamp(fi, 0., 15.)); vec3 L = uKV[i].xyz - p; float r2 = dot(L, L); vec3 l = L * inversesqrt(r2); float e = step(0., fi) * step(fi, uKG.z - .5) * uKV[i].w * smoothstep(.68, .97, l.y) * smoothstep(1.5, .9, abs(L.z) / uKG.y) / (1. + r2 * .004), s = max(dot(n, normalize(l + v)), 0.); s *= s; s *= s; s *= s; gKat += uKC[i] * e * max(dot(n, l), 0.); gKas += uKC[i] * e * (s * s * .2 + s * s * s * s * s * s * gl) * gl; }
+void kattovalo(vec3 p, vec3 n, vec3 v, float gl){ float k = floor((-p.z - uKG.x) / uKG.y + .5); gl = .3 + gl; kv1(k - 1., p, n, v, gl); kv1(k, p, n, v, gl); kv1(k + 1., p, n, v, gl); }
+`;
 // Lisää materiaaliin sumun ja halutut omat palat.
 // karhea pinta ilman ympäristön peilausta: pehmeä taivaanvalo riittää, säästää puhelimen tehoa
 const MATTE = '#if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_PMREM )\n iblIrradiance += getIBLIrradiance( geometryNormal );\n#endif';
@@ -34,12 +50,12 @@ export function patch(mat, o = {}) {
       #endif
       vWP = (modelMatrix * w4).xyz; vWN = normalize(mat3(modelMatrix) * n3); }
       ` + (o.vEnd || ''));
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN; uniform sampler2D uNoise, uRock, uSnow; uniform vec3 uAmbA, uAmbB; uniform vec4 uLuo; uniform float uTime, uNight; uniform vec3 uShade, uLampCol; uniform float uLX[24];\n' + FOG_FN + (o.fHead || ''))
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN; uniform sampler2D uNoise, uRock, uSnow; uniform vec3 uAmbA, uAmbB; uniform vec4 uLuo; uniform float uTime, uNight; uniform vec3 uShade, uLampCol; uniform float uLX[24];\n' + FOG_FN + (!/^snow/.test(o.key || '') ? KATTO2 : bare ? KATTO.replace('j = -2; j <= 2', 'j = -1; j <= 1').replace('q < 4', 'q < 1').replace('smoothstep(2.5, 1.4,', 'smoothstep(1.5, .9,') : KATTO) + (o.fHead || ''))
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (o.fColor || ''))
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (o.fNormal || ''))
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (o.fRough || ''))
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (o.fEmis || ''))
-      .replace('#include <opaque_fragment>', 'outgoingLight += reflectedLight.indirectDiffuse * (mix(uAmbB, uAmbA, .5 + .5 * dot(normalize(vWN), uSun)) - 1.);\nif (uLuo.y > uLuo.x) { float dl = -vWP.z, lu = smoothstep(uLuo.x - 3., uLuo.x + 24., dl) * (1. - smoothstep(uLuo.y - 24., uLuo.y + 3., dl)); if (lu > 0.) { lu *= 1. - smoothstep(13., 18., vWP.y - mix(uLuo.z, uLuo.w, (dl - uLuo.x) / (uLuo.y - uLuo.x))); outgoingLight -= lu * ((.97 - .8 * uNight) * (reflectedLight.directDiffuse + reflectedLight.directSpecular) + .5 * reflectedLight.indirectDiffuse * mix(uAmbB, uAmbA, .5 + .5 * dot(normalize(vWN), uSun)) + .5 * reflectedLight.indirectSpecular) - lu * diffuseColor.rgb * vec3(.13, .25, .33); outgoingLight *= 1. - .6 * lu * uNight; } } else if (uLuo.y > 0. && uLuo.x > uLuo.y) outgoingLight += smoothstep(uLuo.y, uLuo.y + 40., -vWP.z) * smoothstep(uLuo.x + 6., uLuo.x - 20., -vWP.z) * smoothstep(110., 80., abs(vWP.x)) * diffuseColor.rgb * mix(vec3(.0, .035, .07), vec3(.0, .05, .2), uNight);\n' + (o.fOut || '') + '\n#include <opaque_fragment>\ngl_FragColor.rgb = airlight(gl_FragColor.rgb, vWP, cameraPosition);');
+      .replace('#include <opaque_fragment>', 'outgoingLight += reflectedLight.indirectDiffuse * (mix(uAmbB, uAmbA, .5 + .5 * dot(normalize(vWN), uSun)) - 1.);\nif (uLuo.y > uLuo.x) { float dl = -vWP.z, lu = smoothstep(uLuo.x - 3., uLuo.x + 24., dl) * (1. - smoothstep(uLuo.y - 24., uLuo.y + 3., dl)); if (lu > 0.) { lu *= 1. - smoothstep(13., 18., vWP.y - mix(uLuo.z, uLuo.w, (dl - uLuo.x) / (uLuo.y - uLuo.x))); outgoingLight -= lu * ((.97 - .8 * uNight) * (reflectedLight.directDiffuse + reflectedLight.directSpecular) + .76 * reflectedLight.indirectDiffuse * mix(uAmbB, uAmbA, .5 + .5 * dot(normalize(vWN), uSun)) + .5 * reflectedLight.indirectSpecular) - lu * diffuseColor.rgb * vec3(.025, .1, .24); outgoingLight *= 1. - .6 * lu * uNight; kattovalo(vWP, inverseTransformDirection(normal, viewMatrix), normalize(cameraPosition - vWP), 1. - roughnessFactor); gKat *= lu; outgoingLight += diffuseColor.rgb * gKat + gKas * lu; } } else if (uLuo.y > 0. && uLuo.x > uLuo.y) outgoingLight += smoothstep(uLuo.y, uLuo.y + 40., -vWP.z) * smoothstep(uLuo.x + 6., uLuo.x - 20., -vWP.z) * smoothstep(110., 80., abs(vWP.x)) * diffuseColor.rgb * mix(vec3(.0, .035, .07), vec3(.0, .05, .2), uNight);\n' + (o.fOut || '') + '\n#include <opaque_fragment>\ngl_FragColor.rgb = airlight(gl_FragColor.rgb, vWP, cameraPosition);');
     if (o.f90) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularF90 = ' + o.f90 + ';');   // kangas ei kiillä vastavaloon kuin muovi
     if (o.matte) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_maps>', MATTE);
   };
