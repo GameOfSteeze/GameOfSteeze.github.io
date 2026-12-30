@@ -47,7 +47,7 @@ export const SNOW_F = {
     float worn = smoothstep(.36, .62, texture2D(uNoise, vWP.xz * vec2(.05, .013)).r); fade *= mix(1., .45, worn);
     float cd = cos(px * fr); n.x -= cd * .46 * fade; float gf = (1. - smoothstep(60., 220., dist)) * vAux.x;
     float br = vWP.z * .9 + hsh * 7., bn = floor(br); n.z += (fract(sin(bn * 12.9 + li * 3.1) * 437.) - .5) * .05 * fade;   // jyrsimen rytmi
-    float sd0 = (lf - .5) * 5.4, seam = exp(-pow(sd0 * 5.2, 2.)), cr = texture2D(uNoise, vWP.xz * vec2(1.1, .5)).r; n.x -= sd0 * 5.2 * seam * .42 * gf * (.8 + .4 * cr); n.xz -= (b.gb - .5) * seam * .5 * gf;
+    float sd0 = (lf - .5) * 5.4, seam = exp(-27.04 * sd0 * sd0), cr = texture2D(uNoise, vWP.xz * vec2(1.1, .5)).r; n.x -= sd0 * 5.2 * seam * .42 * gf * (.8 + .4 * cr); n.xz -= (b.gb - .5) * seam * .5 * gf;
     float band = sin(px * 6.98) * .5 + .5; n.x -= cos(px * 6.98) * .035 * gf; float lt = (mod(li, 2.) < .5 ? 1. : -1.) * .03 + (hsh - .5) * .03;
     // suksien jäljet: parit, jotka kaartelevat rinnettä alas
     float trk = 0., tg = 0.; for (int j = 0; j < 4; j++) { float fj = float(j), o = -15. + fj * 9.6 + sin(vWP.z * .017 + fj * 2.) * 4., f0 = .085 + fj * .017, am = 2.1 + sin(fj * 4.) * .9, w0 = vAux.w - o - am * sin(vWP.z * f0 + fj * 1.7); float on = smoothstep(.4, .5, texture2D(uNoise, vec2(vWP.z * .0022 + fj * .31, .17 + fj * .23)).r); for (int k = 0; k < 2; k++) { float u = (w0 - (k == 0 ? -.17 : .17)) * 13.; float e = exp(-u * u) * on; trk += e; tg += u * e; } }
