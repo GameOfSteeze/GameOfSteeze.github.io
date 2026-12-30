@@ -69,7 +69,7 @@ export function makeRailo({ scene, q, nightE, shade }) {
   group.traverse(o => { if (o.isMesh && o !== suu) o.frustumCulled = false; });      // latauksen esilämmitys piirtää piilossa olevat vain näin: repeäminen ei pätkäise
   cave.visible = saro.visible = false; let f = 0;
   const nollaa = () => { cave.visible = saro.visible = false; for (const l of LO) { l.t = -1; l.o.visible = false; l.o.position.copy(l.c); l.o.rotation.set(0, 0, 0); } U.uRA.value.z = 0; f = D0; };
-  U.uRA.value.set(X, R.d0, 0, 1); U.uRB.value.set(R.d1, W.height(W.cx(R.d1), R.d1 - .3) - .45, W.railoL(R.d1) + .2, 0); nollaa();
+  U.uRA.value.set(X, R.d0, 0, 1); U.uRB.value.set(R.d1, W.height(W.cx(R.d1), R.d1 - .3) - .45, W.railoL(R.d1) + .2, R.K); nollaa();
   return { group, R, LO, dispose() { scene.remove(group); U.uRA.value.w = 0; group.traverse(o => o.geometry?.dispose()); },
     // e = W.railoStep:n tapahtuma, d = laskijan paikka; palauttaa pöllyt [x, y, z, voima]
     update(dt, e, d, cd) { const P = []; if (e === 'kiinni') nollaa(); if (e === 'alku') { f = Math.max(D0, d - 48); saro.visible = true; for (const l of LO) l.o.visible = true; }

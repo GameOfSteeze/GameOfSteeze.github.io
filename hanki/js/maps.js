@@ -149,7 +149,7 @@ const H = (i, o, d) => haara(i, d) + o, M = (i, k, o, d, L, f, ...a) => rail(k, 
     } },
 
   // Jääränni: jäätikön pinta, sininen ränni jään sisällä, jäätornit, jääputous, hirsikylän katu, isot hyppyrit ja jäätynyt järvi.
-  { id: 'neulat', uusi: 1, tun: [], cut: [], railo: { tr: 546, d0: 626, dm: 652, d1: 728, D: 12, H: 6, mam: 706, G: [6, 9, 12, 15, 19, 26], T: [1.4, 5, 5.7, 6.4, 7.1, 7.9] }, ranni: [168, 452], sillat: [262, 338, 420], rosot: [160, 462],
+  { id: 'neulat', uusi: 1, tun: [], cut: [], railo: { tr: 546, d0: 626, dm: 658, K: 2.5, d1: 728, D: 12, H: 6, mam: 706, G: [10, 14, 18, 21, 25, 32], T: [1.4, 2.6, 3.8, 6, 7, 8] }, ranni: [168, 452], sillat: [262, 338, 420], rosot: [160, 462],
     bends: [[70, 92, -22, 'mutka'], [186, 104, -38, 'gully'], [312, 112, 48, 'gully'], [496, 92, -30, 'drop', .1, 13, 4.5], [752, 92, 34, 'mutka'], [884, 98, -34, 'mutka'], [990, 76, 16, 'mutka'], [1176, 92, 24, 'mutka']],
     wid: [[0, 17], [50, 13.5], [84, 11], [120, 12], [150, 11.5], [184, 17], [300, 16], [312, 16.5], [430, 16.5], [452, 13], [490, 11.5], [520, 10], [560, 9], [596, 11], [622, 10.5], [656, 10.5], [690, 12], [728, 13], [760, 10.5], [800, 11.5], [860, 11], [900, 11.5], [950, 10.5], [1000, 10], [1040, 13], [1100, 12.5], [1130, 16], [1196, 16], [1236, 11], [1262, 13], [1310, 10.5], [1344, 15], [1400, 15], [1440, 15], [1486, 14]],
     // Railopolku kiertää jäätornien taakse, Moreenipolku ison kuilun ohi
@@ -160,7 +160,7 @@ const H = (i, o, d) => haara(i, d) + o, M = (i, k, o, d, L, f, ...a) => rail(k, 
     sl: [[-400, -.6], [-70, -.4], [-26, 0], [0, .04], [14, .28], [50, .24], [72, .13], [98, .33], [122, .17], [146, .16], [168, .26], [200, .42], [236, .22], [262, .3], [290, .24], [330, .38], [366, .22], [396, .3], [440, .24], [468, .36], [500, .36], [530, .17], [560, .26], [604, .17], [626, .21], [640, .27], [726, .27], [731, .42], [750, .42], [760, .22], [774, .17], [812, .28], [846, .18], [880, .27], [926, .2], [960, .32], [1000, .18], [1044, .18], [1110, .25], [1180, .27], [1222, .36], [1248, .25], [1290, .32], [1326, .24], [1386, .16], [1420, .05], [1440, .02], [1596, .02], [1650, .46], [2000, .3], [2400, .05], [2800, 0], [20000, 0]],
     look: { trees: .8, crown: 0, birch: 0, rocks: 1, lift: 1, hut: 1, cross: [[596, -1]], ice: 1, village: 1, rock: ['#1b2029', '#525a68'] },
     land: jaatikko,
-    build({ kicker, rail, cannon, gapRail, long, quarter, cx, pillow, reili, ryoppy, tolppa, siirtymat, punos, vulkaani, selka, silta, stairs, haara, hw }) {
+    build({ kicker, rail, cannon, gapRail, long, quarter, cx, pillow, reili, ryoppy, tolppa, siirtymat, punos, vulkaani, selka, silta, stairs, haara, hw, huuli }) {
       const X = (o, d) => cx(d) + o * Math.min(1, Math.max(.6, (hw(d) + 2) / 18)), K = (o, d, ...a) => kicker(X(o, d), d, ...a), T = (k, o, d, ...a) => rail(k, X(o, d), d, ...a), C = (o, d, ...a) => cannon(X(o, d), d, ...a), G = (k, o, d, ...a) => gapRail(k, X(o, d), d, ...a), at = (f, o, d, ...a) => f(X(o, d), d, ...a);
       const F = (k, o, d, L, f, ...a) => rail(k, X(o, d), d, curve(L, u => { const [h, w] = f(u); return [h, w + (cx(d + L * u * (k === 'box' ? 2.6 : 2)) - cx(d)) / 1.25]; }), ...a);
       const H = (i, o, d) => haara(i, d) + o, M = (i, k, o, d, L, f, ...a) => rail(k, H(i, o, d), d, curve(L, u => { const [h, w] = f(u); return [h, w + (haara(i, d + L * u * (k === 'box' ? 2.6 : 2)) - haara(i, d)) / 1.25]; }), ...a), Hat = (f, i, o, d, ...a) => f(H(i, o, d), d, ...a);
@@ -177,6 +177,7 @@ const H = (i, o, d) => haara(i, d) + o, M = (i, k, o, d, L, f, ...a) => rail(k, 
       // 3b Railopolku
       M(0, 'tube', 0, 516, 11, u => [.55 + .35 * Math.sin(Math.PI * u), 0], 'Railoreili', 2); kicker(haara(0, 562), 562, 5, 19, 'Railoloikka', 5.5, 'tyrkky');
       // 4 Railo repeää: päällä kapea jääkansi, alla railon pohja omine reileineen
+      huuli(cx(626) + 2.5, 626, 13, 4.1, 3.6, 'Railohyppy');
       F('tube', 5, 676, 14, u => [.55 + .4 * Math.sin(Math.PI * u), 0], 'Kansikaide', 0); F('box', -5, 694, 9, u => [.45 + .1 * u, 0], 'Kansiboksi', 2);
       reili(cx(666) - 2.6, 666, 20, u => [.22 + .8 * Math.sin(Math.PI * u), 0], 'Railon sydän', 1, { alla: 1 }); reili(cx(700) + 3, 700, 18, u => [.22 + .75 * Math.sin(Math.PI * u), 0], 'Mammuttikaari', 2, { alla: 1 });
       // 5 Hirsikylän katu: portaat, kaiteet ja lato

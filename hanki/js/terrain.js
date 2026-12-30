@@ -16,7 +16,7 @@ export const SNOW_F = {
   fHead: ROCK_FN + `// kokonaisluvuilla: sini isoista luvuista pyöristyy näytönohjaimella muutamaan arvoon, ja kimallus asettuu raidoiksi
   // repeävän railon aukko (world.js railoA, railoB): sama sahalaita kuin fysiikassa
   uniform vec4 uRA, uRB; float saha(float v) { return abs(fract(v) - .5) * 4. - 1.; } float railoZ(float u) { return 1.1 * saha(u / 7.3 + .2) + .5 * saha(u / 2.9 + .6); }
-  bool railossa(vec3 p) { if (uRA.w < .5) return false; float u = p.x - uRA.x, d = -p.z; if (abs(u) > 20. || d < uRA.y - 4. || d > uRB.x) return false; float l = 1. - smoothstep(11., 20., abs(u)); if (uRA.z > 0. && d > uRA.y + railoZ(u) * l && d < uRA.y + uRA.z * l + railoZ(u + 31.) * l) return true; return d > uRB.x - 4.1 && abs(u) < uRB.z && p.y < uRB.y; }
+  bool railossa(vec3 p) { if (uRA.w < .5) return false; float u = p.x - uRA.x, d = -p.z; if (abs(u) > 20. || d < uRA.y - 4. || d > uRB.x) return false; float l = 1. - smoothstep(11., 20., abs(u)); if (uRA.z > 0. && d > uRA.y + railoZ(u) * l * smoothstep(2.4, 5., abs(u - uRB.w)) && d < uRA.y + uRA.z * l + railoZ(u + 31.) * l) return true; return d > uRB.x - 4.1 && abs(u) < uRB.z && p.y < uRB.y; }
   float glitH(vec2 c) { uvec2 v = uvec2(ivec2(c)) * 1664525u + 1013904223u; v.x += v.y * 1664525u; v.y += v.x * 1664525u; v ^= v >> 16u; v.x += v.y * 1664525u; v.y += v.x * 1664525u; v ^= v >> 16u; return float(v.x >> 8u) / 16777216.; }
   uniform sampler2D uCaveT; uniform float uCaveK, uCaveN; uniform float uStorm, uGlit, uWood; varying vec4 vAux;
 #define GX (vAux.x * (1. - .94 * uStorm))

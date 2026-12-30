@@ -197,6 +197,9 @@ export function makeLandmarks(ctx) {
   for (const f of W.features) if (f.type === 'cliff') { const z = W.MAP.zones.find(z => f.lip > z.d0 && f.lip < z.d0 + z.L + 9), s = -Math.sign(z.X) || 1; board(tag('DROPPI ' + String(+f.H.toFixed(1)).replace('.', ',') + ' M', 'OHITUS', s), W.fx(f, f.d0) + s * (f.w / 2 + 3.4), f.d0 - 3, 4.6, 1.53, 1.1, 0, true);
     for (const e of [-1, 1]) for (let i = 0; i < 5; i++) { const r = 1.1 + ((i * 5 + f.lip) % 4) * .38, d = f.lip + .6 + i * 1.5, x = W.fx(f, d) + e * (f.w / 2 + 1.2 + (i % 2) * 1.5); rocks.push(rockGeo(500 + i * 3 + e, q.low).scale(r * .95, r * 1.15, r).rotateY(i * 1.9 + f.x).translate(x, Y(x, d) + .1, -d)); W.addObstacle({ x, d, y: Y(x, d), r: r * .8, h: r * .8 }); }
     for (let k = 0; k <= 6; k++) for (const e of [-1, 1]) { const d = f.d0 + 8 + k * (f.up - 8) / 6, x = W.fx(f, d) + e * (f.w / 2 + .3); sticks.push(cyl(.022, .022, 1.5, x, Y(x, d) + .6, -d, 6)); } }
+  for (const f of W.features) if (f.railo) { // railon hyppyri: merkkikepit reunoilla ja kyltit hyvissä ajoin ennen sitä
+    for (let k = 0; k <= 4; k++) for (const e of [-1, 1]) { const d = f.d0 + 1 + k * (f.Lk - 1.4) / 4, x = f.x + e * (f.w / 2 + .35); sticks.push(cyl(.03, .03, 1.5, x, Y(x, d) + .6, -d, 6)); }
+    board(tag('RAILOHYPPY', 'VAUHTIA', 1), f.x + 7.5, f.d0 - 34, 2.6, 2.2, .3); }
   if (W.BIG) { // vuoren reuna: varoituskyltit, liputettu reuna ja lohkareet jyrkänteen harjalla
     const B = W.BIG, H = Math.round((Y(W.cx(B.d), B.d) - Y(W.cx(B.d + 70), B.d + 70)) / 10) * 10; for (const s of [-1, 1]) { board(tag('JYRKÄNNE ' + H + ' M', 'HYPPÄÄ PITKÄLLE', 0), W.cx(B.d - 78) + s * 13, B.d - 78, 6, 2, 1.6, 0, true); board(tag('REUNA', 'EI PALUUTA', 0), W.cx(B.d - 24) + s * 17, B.d - 24, 4.2, 1.4, 1.2, 0, true); }
     for (let k = -7; k <= 7; k++) { if (Math.abs(k) < 1) continue; const x = W.cx(B.d) + k * 3.1, d = B.d - 1.6; sticks.push(cyl(.025, .025, 1.7, x, Y(x, d) + .7, -d, 6)); }

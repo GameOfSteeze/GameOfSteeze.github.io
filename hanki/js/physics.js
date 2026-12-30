@@ -255,6 +255,7 @@ export class Rider {
     if (this.obstacle()) return;
     if (v.y < 2 && this.airT > .08 && u.y > .4 && this.tryRail()) return;
     const cg = this.com.y - WH(this.com.x, -this.com.z);
+    if (RL && W.RAILO && this.airT < .4 && v.y > .22 * v.z + .5 && Math.abs(this.d - W.RAILO.d0 + 4) < 7) { if (this.pos.y < gh) { this.com.y += gh - this.pos.y; this.pos.y = gh; } return; }      // ponnistus railon hyppyriltä: nouseva laskija ei osu omaan hyppyriinsä
     if (this.pos.y <= gh || cg < .34) this.land(u, cg < .34 && this.pos.y > gh);
   }
   // Hissivaijeri on korkealla: hyppyristä lentorata nostetaan sen verran, että suksi tulee vaijerin päälle ylhäältä
