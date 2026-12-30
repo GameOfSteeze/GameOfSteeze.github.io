@@ -28,6 +28,7 @@ function seina(s, a, b, low) {
     const big = noise(d / 19 + sd, y / 40) - .5, fl = noise(d / 4.6 + sd, y / 19) - .5, fine = noise(d / 1.5, y / 3.2 + sd) - .5, ly = y / 2.7 + .9 * noise(d / 15, sd), led = Math.pow(Math.abs((ly - Math.floor(ly)) - .5) * 2, 3);
     const cr = Math.pow(1 - Math.min(1, Math.abs(noise(d / 8.5 + .25 * noise(y / 6, d / 9), sd + 3) - .5) / .07), 1.4) * smooth(.12, .4, w), scoop = Math.sin(PI * clamp(w / .5)) * 1.7 * k;
     let o = 1.5 + 3 * big + 2 * fl + .6 * fine + .35 * led + scoop + 2.6 * cr - 1.9 * k * smooth(.5, .97, w); o = Math.max(o, .1 - 1.1 * smooth(.35, .8, w)) * end + (1 - end) * 5;
+    { const j = smooth(.3, .08, w) * end; o = lerp(o, clamp(o, .7, 1.7 + .5 * big), j); }      // seinän juuri on tasaisella lumella: raja on siisti
     let lim = 13; for (const [oo, yy] of q.prof) if (yy > y - .1) { lim = oo; break; } if (w < .995) o = Math.min(o, lim - .35);
     let Y = y; if (v > .84) { const t = (v - .84) / .16; o = lerp(o, 12, t * t * (3 - 2 * t) * .5 + t * .5); const g = W.height(q.c + s * (q.h + o), d); Y = Math.max(g + .06, lerp(y, g + .1, smooth(0, .75, t)) + .5 * Math.sin(PI * Math.min(1, t * 1.4)) * (1 - t)); if (t === 1) Y = g - .4; }
     const dep = clamp(.22 + .55 * smooth(0, .3, big + .1) + .5 * fl + .75 * cr + .35 * (scoop / 1.7) - .5 * smooth(.6, 1, w)); return [q.c + s * (q.h + o), Y, -d, dep, w]; });

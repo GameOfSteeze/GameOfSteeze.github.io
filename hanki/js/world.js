@@ -204,9 +204,10 @@ function giga(x, d, L, X, name, type, A = 0) {
   rails.push({ kind: o.box ? 'box' : 'tube', x, d, raw: [...Array(61)].map((_, i) => { const u = i / 60, s = u * u * (3 - 2 * u), a = Math.sin(Math.PI * u); return [L * u, o.h(u) + A * a * a, X * s + (o.side ? o.side(u) : 0)]; }), name, col: o.col, half: o.half * 1.25, long: 1, giga: 1, flange: o.flange, run: gap + Lk + 26 });
 }
 // --- Portaat tai kallionkieleke: tasanne ja jyrkkä pudotus, kaiteet kulkevat askelmien yli ---
+// portaat ja kaiteet kääntyvät radan suuntaan
 function stairs(x, d, H, run, up, name, xs, cols, w = 26) {
-  const flat = 5; up *= .8; const f = { type: 'stairs', x, d0: d - up, up, flat, run, H, w, r: w / 2 + 3, lip: d + flat, name, steps: xs.length > 0 }; f.end = d + flat + run; features.push(f);
-  xs.forEach((o, i) => rails.push({ kind: 'tube', x: x + o, d: d + 1, raw: [[0, H + .28, 0], [flat, H + .75, 0], [flat + run, .85, 0], [flat + run + 11, .7, 0]], name: name + ' ' + 'ABC'[i], col: cols[i], half: .07, run: 30 }));
+  const flat = 5; up *= .8; const Le = flat + run + 11, vi = u => cx(d + 1 + u) - cx(d + 1), sk = (cx(d + 13) - cx(d + 1)) / 12, f = { type: 'stairs', x: x + sk * flat, sk: Math.abs(sk) > .02 ? sk : 0, x0: x, d0: d - up, up, flat, run, H, w, r: w / 2 + 3, lip: d + flat, name, steps: xs.length > 0 }; f.end = d + flat + run; features.push(f);
+  xs.forEach((o, i) => rails.push({ kind: 'tube', x: x + o, d: d + 1, raw: f.sk ? [[0, H + .28], [flat, H + .75], [flat + run, .85], ...[3, 5, 7, 9, 11].map(k => [flat + run + k, .85 - .15 * k / 11])].map(([a, h]) => [a, h, vi(a)]) : [[0, H + .28, 0], [flat, H + .75, 0], [flat + run, .85, 0], [Le, .7, 0]], name: name + ' ' + 'ABC'[i], col: cols[i], half: .07, run: 30 }));
 }
 // --- Loojis Parkin erikoiset. Mitat metreinä, reilin korkeus lumesta ja o = siirtymä kaistalla (reili seuraa rinteen mutkia). ---
 const free = (kind, x, d, L, f, name, col, o = {}) => { const N = Math.max(12, Math.round(L / 1.2)); const r = { kind, x, d, raw: [...Array(N + 1)].map((_, i) => { const u = i / N, [h, w = 0] = f(u, L * u); return [L * u, h, w + cx(d + L * u) - cx(d)]; }), name, col, half: kind === 'box' ? .5 : .1, free: 1, ...o }; rails.push(r); return r; };
@@ -220,9 +221,9 @@ const tolppa = (x, d, L, H, name, col) => free('tube', x, d, L, u => [.12 + H * 
 // kolme reiliä portaittain, jokainen edellistä alempana ja sivummalla: siirtymä hypätään
 function siirtymat(x, d, s, name, col) { ramp(x, d - .3, 1.95, 2.6); [[0, 1.9], [2.6, 1.3], [5.2, .75]].forEach(([o, h], i) => free('tube', x + s * o, d + i * 15, 13, u => [h + .1 * Math.sin(Math.PI * u)], name + ' ' + 'ABC'[i], (col + i) % 3, { run: 16 })); }
 // yksi putki, joka kiemurtelee ja aaltoilee kuin punos
-function punos(x, d, L, name) { ramp(x, d - .3, .75, 2.6); free('tube', x, d, L, u => { const a = Math.PI * 3 * u, k = smooth(0, .12, u); return [.7 + .55 * u + .3 * (1 - Math.cos(a * 2)), 1.25 * k * Math.sin(a)]; }, name, 2, { half: .12 }); }
+function punos(x, d, L, name) { ramp(x, d - .3, .75, 2.6); free('tube', x, d, L, u => { const a = Math.PI * 3 * u, k = smooth(0, .12, u); return [.7 + .55 * u + .3 * (1 - Math.cos(a * 2)), 1.25 * k * smooth(1, .62, u) * Math.sin(a)]; }, name, 2, { half: .12 }); }
 // tulivuori ja kaarireili sen yli
-function vulkaani(x, d, R, H, name, over) { features.push({ type: 'vulkaani', x, dc: d, d0: d - R * 1.22, end: d + R * 1.22, R, H, w: R * 1.3, r: R, lip: d, name }); if (over) free('tube', x + R + 1.4, d - 11, 24, u => [.7 + (H + .3) * Math.sin(Math.PI * u), -(R + 1.4) * Math.sin(Math.PI * u) * .55], over, 2, { half: .12 }), ramp(x + R + 1.4, d - 11.3, .72, 2.6); }
+function vulkaani(x, d, R, H, name, over) { features.push({ type: 'vulkaani', x, dc: d, d0: d - R * 1.22, end: d + R * 1.22, R, H, w: R * 1.3, r: R, lip: d, name }); if (over) free('tube', x + R + 1.4, d - 11, 24, u => [.7 + (H + .3) * Math.sin(Math.PI * u), -(R + 1.4) * Math.sin(Math.PI * u) ** 2 * .55], over, 2, { half: .12 }), ramp(x + R + 1.4, d - 11.3, .72, 2.6); }
 const selka = (x, d, L, H, a, n, name) => features.push({ type: 'selka', x, d0: d, L, H, a, n, w: 6 + a, r: 5.5 + a + 22, lip: d + 14, end: d + L, name });
 // reili jyrkänteen yli: suora linja nokalta alas, ylhäällä ilmassa kuin silta, lopussa tykki
 function silta(o, d, L, name, col) { const y0 = profile(d) + 1, P = d1 => profile(d1) + .9, N = 60, D = i => d + L * i / N, H = [[0, y0]]; for (let i = 1; i <= N; i++) { H.push([i, P(D(i)) + (i / N > .84 ? 3 * ((i / N - .84) / .16) ** 2 : 0)]); while (H.length > 2) { const [a, b, c] = H.slice(-3); if ((b[1] - a[1]) * (c[0] - a[0]) <= (c[1] - a[1]) * (b[0] - a[0])) H.splice(-2, 1); else break; } }
