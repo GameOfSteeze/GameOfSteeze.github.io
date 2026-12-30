@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { clamp, smooth } from './util.js';
 import { U } from './shared.js';
-import { REST as R, mir, olka, lahje } from './body.js';
+import { REST as R, mir, olka, lahje, levea } from './body.js';
 import { elavoita } from './elava.js';
 
 const memo = new Map(), done = new Map();
@@ -18,11 +18,11 @@ function rakenna(b, name) {
   const vec = s => { const a = new Int16Array(b, o, n * 3), f = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) f[i] = a[i] * 2 / 32767 / s; o += n * 6; return f; };
   const ruu = vec(1), pos = vec(1), D = []; for (let k = 0; k < H.k; k++) D.push(vec(8));
   const si = new Uint8Array(b, o, n * 4); o += n * 4; const sw = new Uint8Array(b, o, n * 4); o += n * 4; const S4 = new Int8Array(b, o, n * 4), sy = new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) sy[i * 4 + k] = S4[k * n + i]; o += n * 4; o += (4 - o % 4) % 4; const ix = new THREE.BufferAttribute(new Uint16Array(b, o, H.t * 3), 1);
-  if (name === 'huppu') for (let i = 0; i < n * 3; i += 3) { const k = smooth(1.55, 1.45, pos[i + 1]); pos[i] *= 1 + .16 * k; pos[i + 2] *= 1 + .12 * k; pos[i + 1] -= .035 * k; }   // helma takin kauluksen sisään
-  if (name[0] === 'p' && name.length === 2) for (let i = 0; i < n * 3; i += 3) pos[i] += lahje(name, pos[i], pos[i + 1]);
+  if (name === 'kommando' || name === 'tuubi') for (let i = 0; i < n * 3; i += 3) { const k = 1 - .22 * smooth(1.5, 1.45, pos[i + 1]); pos[i] *= k; pos[i + 2] = .01 + (pos[i + 2] - .01) * k; }   // helma pysyy hupun ja kauluksen sisällä
+  levea(name, pos); if (name[0] === 'p' && name.length === 2) for (let i = 0; i < n * 3; i += 3) pos[i] += lahje(name, pos[i], pos[i + 1]);
   // hartiat alas: rintakehää seuraava osa kankaasta laskee samaan linjaan olkaluun kanssa
-  for (let i = 0; i < n; i++) { let w = 0; for (let k = 0; k < 4; k++) if (si[i * 4 + k] < 3) w += sw[i * 4 + k] / 255; if (w > 0) pos[i * 3 + 1] += w * olka(pos[i * 3], pos[i * 3 + 1]); }
-  const g = new THREE.BufferGeometry(), nor = norm(pos, ix); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('ruu', new THREE.BufferAttribute(ruu, 3)); g.setAttribute('syv', new THREE.BufferAttribute(sy, 4, true)); if (name === 'huppu') for (let i = 0; i < sw.length; i += 4) for (let k = 0; k < 4; k++) if (si[i + k] === 2 && sw[i + k]) { let o = 0; while (o < 4 && si[i + o] !== 1) o++; if (o < 4) { const d = Math.round(sw[i + k] * .94); sw[i + k] -= d; sw[i + o] += d; } } g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true)); g.setIndex(ix); g.userData.nimi = name;
+  if (name !== 'huppu') for (let i = 0; i < n; i++) { let w = 0; for (let k = 0; k < 4; k++) if (si[i * 4 + k] < 3) w += sw[i * 4 + k] / 255; if (w > 0) pos[i * 3 + 1] += w * olka(pos[i * 3], pos[i * 3 + 1]); }
+  const g = new THREE.BufferGeometry(), nor = norm(pos, ix); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('ruu', new THREE.BufferAttribute(ruu, 3)); g.setAttribute('syv', new THREE.BufferAttribute(sy, 4, true)); g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true)); g.setIndex(ix); g.userData.nimi = name;
   if (!H.k) { g.computeBoundingSphere(); return g; }     // varusteet: ei laskoksia, syv = [osan numero, hämy, 0, 0]
   // alueet: housuissa vasen ja oikea lahje, takissa miehusta ja hihat
   const top = name[0] === 't', reg = top ? 3 : 2, M = [...Array(reg)].map(() => new Float32Array(n)); for (let i = 0; i < n; i++) { const x = ruu[i * 3], ax = Math.abs(x); if (top) { const Y = ruu[i * 3 + 1] - 1.405, a = smooth(-.01, .11, (ax - .215) * .707 - Y * .707) * smooth(-.15, -.1, (ax - .215) * .707 + Y * .707); M[0][i] = 1 - a; M[x < 0 ? 1 : 2][i] = a; } else { const a = smooth(-.035, .035, x); M[0][i] = 1 - a; M[1][i] = a; } }

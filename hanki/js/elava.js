@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { clamp, smooth } from './util.js';
 import { U } from './shared.js';
-import { REST as R, boneOrg, olka, OLKA, lahje } from './body.js';
+import { REST as R, boneOrg, olka, OLKA, lahje, levea } from './body.js';
 
 const memo = new Map();
 export const hae = n => { let p = memo.get(n); if (!p) { p = fetch(new URL(`../vaate/${n}.k.bin`, import.meta.url)).then(r => { if (!r.ok) throw new Error('kangas ' + r.status); return r.arrayBuffer(); }).then(b => pura(b, n)); p.catch(() => 0); memo.set(n, p); } return p; };
@@ -15,7 +15,7 @@ function pura(b, nimi) {
   if (D.ruu[1] !== undefined && Math.max(...D.ruu.filter((_, i) => i % 3 === 1)) < 1.3) for (let i = 0; i < H.h; i++) { const a = D.htri[i * 3] * 3, b = D.htri[i * 3 + 1] * 3, c = D.htri[i * 3 + 2] * 3, u = D.hbar[i * 3] / 16383, w = D.hbar[i * 3 + 1] / 16383, v = 1 - u - w, X = Math.abs(D.ruu[a] * v + D.ruu[b] * u + D.ruu[c] * w), Y = D.ruu[a + 1] * v + D.ruu[b + 1] * u + D.ruu[c + 1] * w, k = .92 * smooth(.085, .035, X) * smooth(.56, .66, Y) * smooth(.88, .8, Y); D.hbar[i * 3 + 2] = Math.max(D.hbar[i * 3 + 2], k * 16383); }
   // huppu niskassa seuraa selkää luiden mukana: harva kangas litistyisi kumarassa repaleiksi
   else for (let i = 0; i < H.h; i++) { const a = D.htri[i * 3] * 3, b = D.htri[i * 3 + 1] * 3, c = D.htri[i * 3 + 2] * 3, u = D.hbar[i * 3] / 16383, w = D.hbar[i * 3 + 1] / 16383, v = 1 - u - w, X = Math.abs(D.ruu[a] * v + D.ruu[b] * u + D.ruu[c] * w), Y = D.ruu[a + 1] * v + D.ruu[b + 1] * u + D.ruu[c + 1] * w, Z = D.ruu[a + 2] * v + D.ruu[b + 2] * u + D.ruu[c + 2] * w, al = (X - .215) * .707 - (Y - 1.405) * .707, k = Math.max(smooth(.2, .14, X) * smooth(1.33, 1.42, Y) * smooth(-.02, .05, Z), X > .24 ? .85 * smooth(.08, .2, al) * smooth(.42, .32, al) : 0); D.hbar[i * 3 + 2] = Math.max(D.hbar[i * 3 + 2], k * 16383); }
-  { const P = D.pos = D.pos.slice(); for (let i = 0; i < H.n; i++) { let w = 0; for (let k = 0; k < 4; k++) if (D.si[i * 4 + k] < 3) w += D.sw[i * 4 + k] / 255; if (w > 0) P[i * 3 + 1] += w * olka(P[i * 3], P[i * 3 + 1]); if (nimi[0] === 'p') P[i * 3] += lahje(nimi, P[i * 3], P[i * 3 + 1]); } }
+  { const P = D.pos = D.pos.slice(), P0 = D.pos.slice(); levea(nimi, P); if (nimi === 'p2' || nimi === 'p6') { const L = D.kl = D.kl.slice(), l = (Q, a, b) => Math.hypot(Q[a * 3] - Q[b * 3], Q[a * 3 + 1] - Q[b * 3 + 1], Q[a * 3 + 2] - Q[b * 3 + 2]); for (let i = 0; i < D.c; i++) { const a = D.ka[i * 2], b = D.ka[i * 2 + 1], o = l(P0, a, b); if (o > 1e-4) L[i] *= l(P, a, b) / o; } } for (let i = 0; i < H.n; i++) { let w = 0; for (let k = 0; k < 4; k++) if (D.si[i * 4 + k] < 3) w += D.sw[i * 4 + k] / 255; if (w > 0) P[i * 3 + 1] += w * olka(P[i * 3], P[i * 3 + 1]); if (nimi[0] === 'p') P[i * 3] += lahje(nimi, P[i * 3], P[i * 3 + 1]); } }
   const tr = new Float32Array(H.h * 3); for (let i = 0; i < tr.length; i++) tr[i] = D.htri[i]; D.att = { eTri: new THREE.BufferAttribute(tr, 3), eBar: new THREE.BufferAttribute(D.hbar, 3) }; for (let k = 0; k < 4; k++) D.att['eD' + k] = new THREE.BufferAttribute(D['d' + k], 4, true); return D;
 }
 // --- varjostin
@@ -32,7 +32,7 @@ export function varjo(uni, top) {
 }
 // --- vartalon muodot lepoasennossa: [luu, a, b, säde a, säde b, syvyyskerroin z, painoraja]
 const v3 = (x, y, z = 0) => [x, y, z], S2 = f => [-1, 1].flatMap(f), hp = s => v3(R.hip.x * s, R.hip.y, 0), kn = s => v3(R.kn.x * s, R.kn.y, R.kn.z), el = s => v3(R.el.x * s, R.el.y, R.el.z), wr = s => v3(R.wr.x * s, R.wr.y, R.wr.z);
-const HOUSU = { p0: [.108, .098, .096, .004], p1: [.124, .12, .116, .012], p2: [.142, .14, .134, .024], p3: [.13, .132, .134, .016], p4: [.134, .132, .126, .016], p6: [.142, .14, .134, .024] };
+const HOUSU = { p0: [.108, .098, .096, .004], p1: [.124, .12, .116, .012], p2: [.156, .156, .152, .032], p3: [.13, .132, .134, .016], p4: [.134, .132, .126, .016], p6: [.156, .156, .152, .032] };
 function muodot(n) {
   if (n[0] === 'p') { const [a, b, c, u] = HOUSU[n]; return [[0, v3(0, .9, -.004), v3(0, 1.06, -.004), .15, .143, 1.38], ...S2(s => [[0, v3(.066 * s, .925, .045), v3(.07 * s, .86, .05), .09, .082, 1]]), ...S2(s => [[9 + (s > 0), [R.hip.x * s + u * .5 * s, .9, 0], [R.kn.x * s + u * s, R.kn.y, R.kn.z], Math.max(.09, a * .62), Math.max(.066, b * .6), 1.22]]), ...S2(s => [[11 + (s > 0), [R.kn.x * s + u * s, R.kn.y, R.kn.z], v3(.143 * s, .13, .01), Math.max(.066, b * .6), Math.max(.082, c * .7), 1.18]])]; }
   const w = { t0: .004, t1: .008, t2: .02, t3: .012, t4: .022, t6: .012, t7: .01 }[n] || .008;
