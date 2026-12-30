@@ -260,8 +260,8 @@ export class Restaurant {
   // Piirtää näkymän materiaalit kerran pieninä erinä, valot paikoillaan, jotta oikea piirto ei enää pätkäise
   async warmUp(S, cam, wait, on = () => {}) {
     const r = this.renderer, rt = this.warmT ||= new THREE.WebGLRenderTarget(64, 64, { type: THREE.HalfFloatType }), seen = new Set(), L = []; S.traverseVisible(o => { if (!o.material || !o.geometry) return; const k = [].concat(o.material).map(m => m.uuid).join() + (o.isInstancedMesh ? 'i' : o.isSkinnedMesh ? 's' : '') + (o.receiveShadow ? 'r' : ''); if (seen.has(k)) return; seen.add(k); L.push(o); });
-    for (let i = 0; i < L.length; i += 3) {
-      if (this.on) return; const now = new Set(L.slice(i, i + 3)), off = []; S.traverseVisible(o => { if (o.material && !now.has(o)) off.push([o, o.layers.mask]); }); const cull = [...now].map(o => [o, o.frustumCulled]); for (const [o] of off) o.layers.mask = 0; for (const [o] of cull) o.frustumCulled = false;
+    for (let i = 0; i < L.length; i++) {
+      if (this.on) return; const now = new Set(L.slice(i, i + 1)), off = []; S.traverseVisible(o => { if (o.material && !now.has(o)) off.push([o, o.layers.mask]); }); const cull = [...now].map(o => [o, o.frustumCulled]); for (const [o] of off) o.layers.mask = 0; for (const [o] of cull) o.frustumCulled = false;
       const t = r.getRenderTarget(), m = r.toneMapping, sh = r.shadowMap.autoUpdate, nd = r.shadowMap.needsUpdate; r.shadowMap.autoUpdate = r.shadowMap.needsUpdate = false; r.toneMapping = THREE.NoToneMapping; r.setRenderTarget(rt); try { r.render(S, cam); } finally { r.setRenderTarget(t); r.toneMapping = m; r.shadowMap.autoUpdate = sh; r.shadowMap.needsUpdate = nd; for (const [o, k] of off) o.layers.mask = k; for (const [o, k] of cull) o.frustumCulled = k; }
       on(i / L.length); await wait();
     }

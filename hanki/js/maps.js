@@ -137,7 +137,7 @@ const H = (i, o, d) => haara(i, d) + o, M = (i, k, o, d, L, f, ...a) => rail(k, 
       // 5b Kelopolku
       M(1, 'tube', 0, 722, 11, u => [.55 + .35 * Math.sin(Math.PI * u), 0], 'Kelokisko', 1); kicker(haara(1, 768), 768, 5, 19, 'Latvahyppy', 5.5, 'tyrkky'); M(1, 'tube', -1, 806, 12, u => [.6 + .3 * Math.sin(Math.PI * 2 * u) ** 2, 0], 'Oksareili', 2); Hat(pillow, 1, 1, 842);
       // 6 Jääputous: silta sen yli, alla vapaa pudotus
-      at((x, d) => silta(13, d, 104, 'Jääsilta', 1), 0, 872);
+
       at(ryoppy, -11, 948, 3, 34, 'Ryöppy', 2); at(selka, 4, 984, 40, 1.8, 2, 1.5, 'Lumikäärme');
       // 7 Kapea mutka ja Loojis XL
       long(X(6, 1036), 1036, 54, -17, 'Lohikäärme', 'kaari'); T('box', -7, 1092, line(9, .45, .55), 'Mutkaboksi', 1);
@@ -170,7 +170,7 @@ const H = (i, o, d) => haara(i, d) + o, M = (i, k, o, d, L, f, ...a) => rail(k, 
       at(siirtymat, -14, 470, 1, 'Torniaskel', 0); C(17, 478, 18, 5, 2.6, 'Jäätykki', 1, [3.4, 15, 34]); at(vulkaani, -14, 560, 8, 2.5, 'Jääkraateri');
       K(10, 584, 8, 21, 'Tornihyppy', 10, 'tyrkky'); G('tube', -17, 724, 1.6, 11, 7, 34, 2.2, 2.4, 'Köysisilta', 0);
       // 4 Jääputous: kaksi siltaa ja vapaa pudotus
-      at((x, d) => silta(-15, d, 100, 'Putoussilta', 0), 0, 616); at((x, d) => silta(18, d, 92, 'Sinisilta', 2), 0, 618);
+
       // 5 Hirsikylän katu: kaiteet, portaat ja lato
       stairs(X(0, 770), 770, 2.6, 6, 12, 'Kirkonportaat', [-8, 0, 8], [0, 2, 1], 24); at(reili, -15, 812, 28, u => [.7 + .4 * Math.sin(Math.PI * 4 * u) ** 2], 'Kylän kaide', 0); T('box', 6, 826, arc(9, .5, 1), 'Torin penkki', 1);
       K(8, 872, 9, 22, 'Latohyppy', 10, 'nousu'); at(reili, 11, 934, 30, u => [.7 + .9 * Math.sin(Math.PI * u)], 'Lyhtykaari', 2); T('tube', -11, 950, saw(11, .5, 1.1), 'Aitareili', 1); T('box', 0, 972, line(9, .5, .6), 'Kaupan tiski', 3);
@@ -236,7 +236,7 @@ const H = (i, o, d) => haara(i, d) + o, M = (i, k, o, d, L, f, ...a) => rail(k, 
       at(punos, 10, 470, 24, 'Köysipunos'); at(reili, -10, 484, 30, u => [.7 + 1 * Math.sin(Math.PI * u)], 'Riippusilta', 1); K(3, 524, 9, 21, 'Solan suu', 10, 'iso');
       // 4 Temppelin piha ja jyrkänne
       T('box', -15, 586, line(9, .45, .55), 'Kivikäytävä', 1); T('tube', 15, 584, arc(9, .5, 1.2), 'Suitsuke', 2);
-      at((x, d) => silta(-18, d, 88, 'Temppelisilta', 1), 0, 640); C(18, 632, 18, 5, 2.6, 'Gongi', 1, [3.4, 15, 34]);
+ C(18, 632, 18, 5, 2.6, 'Gongi', 1, [3.4, 15, 34]);
       // 5 Kirsikkalaakso ja joki
       at(vulkaani, -13, 752, 8, 2.5, 'Kuuma lähde'); K(8, 762, 10, 22, 'Terälehti', 10, 'nousu'); T('tube', -2, 744, arc(12, .5, 1.2), 'Oksareili', 4);
       K(-1, 806, 12, 22, 'Joen yli', 11, 'kuilu'); at(reili, 12, 796, 40, u => [.7 + .5 * Math.sin(Math.PI * 3 * u) ** 2], 'Lyhtyreili', 3); at(reili, -12, 812, 34, u => [.7 + .8 * Math.sin(Math.PI * u)], 'Kirsikkakaari', 4);

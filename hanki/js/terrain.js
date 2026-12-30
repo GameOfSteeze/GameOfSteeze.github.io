@@ -15,7 +15,9 @@ export const SNOW_F = {
   key: 'snow', vHead: 'attribute vec4 aux; varying vec4 vAux;', vPos: 'vAux = aux;',
   fHead: ROCK_FN + `// kokonaisluvuilla: sini isoista luvuista pyöristyy näytönohjaimella muutamaan arvoon, ja kimallus asettuu raidoiksi
   float glitH(vec2 c) { uvec2 v = uvec2(ivec2(c)) * 1664525u + 1013904223u; v.x += v.y * 1664525u; v.y += v.x * 1664525u; v ^= v >> 16u; v.x += v.y * 1664525u; v.y += v.x * 1664525u; v ^= v >> 16u; return float(v.x >> 8u) / 16777216.; }
-  uniform sampler2D uCaveT; uniform float uCaveK, uCaveN; uniform float uStorm, uGlit, uWood; varying vec4 vAux; uniform sampler2D uVuoP, uVuoA, uVuoS; uniform float uVuoK; float gV, gVl, gVo, gVs, gVm, gFd; vec3 gN, gSc; float gRock, gSp;
+  uniform sampler2D uCaveT; uniform float uCaveK, uCaveN; uniform float uStorm, uGlit, uWood; varying vec4 vAux;
+#define GX (vAux.x * (1. - .94 * uStorm))
+ uniform sampler2D uVuoP, uVuoA, uVuoS; uniform float uVuoK; float gV, gVl, gVo, gVs, gVm, gFd; vec3 gN, gSc; float gRock, gSp;
   // jyrkällä seinällä kuvio luetaan seinän suunnasta, jottei se veny ylhäältä katsottuna
   vec4 sT(sampler2D t, vec3 p, vec3 n, float s, float o) { vec4 y = texture2D(t, p.xz * s + o); float k = smoothstep(.8, .62, n.y); if (k < .01) return y; vec2 w = pow(abs(n.xz), vec2(3.)); w /= w.x + w.y; vec4 a = texture2D(t, p.zy * s + o), b = texture2D(t, p.xy * s + o); return mix(y, vec4(a.r * w.x + b.r * w.y, .5 + (b.g - .5) * w.y - (a.b - .5) * w.x * sign(n.x) * .6, .5 + (a.g - .5) * w.x - (b.b - .5) * w.y * sign(n.z) * .6, a.a * w.x + b.a * w.y), k); }
   // sama kuvio ei toistu ruudukkona: paikallinen satunnainen siirto, kahden siirron väli häivytetään
@@ -35,7 +37,7 @@ export const SNOW_F = {
     if (gV > .002) gRock = mix(gRock, smoothstep(.44, .56, 1. - gVl + (rS - .5) * .8 + (rh3 - .5) * .55 + (nz2 - .5) * .12 + (rh - .5) * .4 * (1. - smoothstep(700., 3200., dist))), gV);
     // lumi
     vec3 n = wn; vec4 a = texture2D(uNoise, vWP.xz * .19), b = sT(uNoise, vWP, wn, .83, .3), c = texture2D(uNoise, vWP.xz * .037);
-    float near = 1. - smoothstep(20., 90., dist), loose = 1. - vAux.x;
+    float near = 1. - smoothstep(20., 90., dist), loose = 1. - GX;
     n.xz -= ((c.gb - .5) * mix(.16, .5, loose) + (a.gb - .5) * mix(.1, .34, loose) * (1. - smoothstep(60., 260., dist)) + (b.gb - .5) * mix(.16, .3, loose) * near);
     // valokuvattu lumipinta: rakeet ja painaumat läheltä, tuulen muovaama hanki kauempaa
     vec4 s1 = sV(uSnow, vWP, wn, .5, 0.), s2 = sV(uSnow, vWP, wn, .137, .3); float kv = smoothstep(.38, .64, texture2D(uNoise, vWP.xz * .0173 + .6).r * .7 + nz2 * .3); float s3 = texture2D(uSnow, vWP.xz * .0125 + s2.r * .02).a, nr1 = 1. - smoothstep(9., 40., dist); n.xz += (s1.gb - .5) * mix(.45, mix(.38, 1., kv), loose) * nr1 + (s2.gb - .5) * mix(.2, mix(.95, .4, kv), loose) * (1. - smoothstep(35., 150., dist));
@@ -43,15 +45,15 @@ export const SNOW_F = {
     n += (r0 * .75 * smoothstep(120., 500., dist) + r1 * .4 * smoothstep(50., 160., dist) * (1. - smoothstep(700., 2200., dist))) * loose;
     // rinnekoneen ura
     float lane = (vAux.w + (nz - .5) * 2.) / 5.4, li = floor(lane), lf = fract(lane); float hsh = fract(sin(li * 91.7) * 437.5);
-    float px = vAux.w + vWP.z * (hsh - .5) * .03 + (a.r - .5) * .05, fr = 52.4; float fade = (1. - smoothstep(16., 70., dist)) * vAux.x; fade *= 1. - smoothstep(.45, 1.5, fwidth(px) * fr * .5);
+    float px = vAux.w + vWP.z * (hsh - .5) * .03 + (a.r - .5) * .05, fr = 52.4; float fade = (1. - smoothstep(16., 70., dist)) * GX; fade *= 1. - smoothstep(.45, 1.5, fwidth(px) * fr * .5);
     float worn = smoothstep(.36, .62, texture2D(uNoise, vWP.xz * vec2(.05, .013)).r); fade *= mix(1., .45, worn);
-    float cd = cos(px * fr); n.x -= cd * .46 * fade; float gf = (1. - smoothstep(60., 220., dist)) * vAux.x;
+    float cd = cos(px * fr); n.x -= cd * .46 * fade; float gf = (1. - smoothstep(60., 220., dist)) * GX;
     float br = vWP.z * .9 + hsh * 7., bn = floor(br); n.z += (fract(sin(bn * 12.9 + li * 3.1) * 437.) - .5) * .05 * fade;   // jyrsimen rytmi
     float sd0 = (lf - .5) * 5.4, seam = exp(-27.04 * sd0 * sd0), cr = texture2D(uNoise, vWP.xz * vec2(1.1, .5)).r; n.x -= sd0 * 5.2 * seam * .42 * gf * (.8 + .4 * cr); n.xz -= (b.gb - .5) * seam * .5 * gf;
     float band = sin(px * 6.98) * .5 + .5; n.x -= cos(px * 6.98) * .035 * gf; float lt = (mod(li, 2.) < .5 ? 1. : -1.) * .03 + (hsh - .5) * .03;
     // suksien jäljet: parit, jotka kaartelevat rinnettä alas
     float trk = 0., tg = 0.; for (int j = 0; j < 4; j++) { float fj = float(j), o = -15. + fj * 9.6 + sin(vWP.z * .017 + fj * 2.) * 4., f0 = .085 + fj * .017, am = 2.1 + sin(fj * 4.) * .9, w0 = vAux.w - o - am * sin(vWP.z * f0 + fj * 1.7); float on = smoothstep(.4, .5, texture2D(uNoise, vec2(vWP.z * .0022 + fj * .31, .17 + fj * .23)).r); for (int k = 0; k < 2; k++) { float u = (w0 - (k == 0 ? -.17 : .17)) * 13.; float e = exp(-u * u) * on; trk += e; tg += u * e; } }
-    float tf = (1. - smoothstep(25., 85., dist)) * vAux.x * step(abs(vAux.y), .1); trk = min(trk, 1.) * tf; n.x += tg * .55 * tf;
+    float tf = (1. - smoothstep(25., 85., dist)) * GX * step(abs(vAux.y), .1); trk = min(trk, 1.) * tf; n.x += tg * .55 * tf;
     // kallio
     vec3 rn = wn; rn += (r0 * 2.1 * smoothstep(60., 400., dist) + r1 * 2.3 * (1. - .6 * smoothstep(300., 1400., dist)) + r2 * 1.1 * (1. - smoothstep(30., 180., dist)));
     gN = normalize(mix(n, rn, gRock));
@@ -106,7 +108,7 @@ export const LITE = (() => {
   sw('fColor', 'float rh, rt, rh2, rt2; vec3 r1 = triN(uRock, vWP, wn, .021, rh, rt), r2 = triN(uRock, vWP, wn, .16, rh2, rt2);\n    float rh3, rt3; vec3 r0 = triN(uRock, vWP, wn, .0042, rh3, rt3); float nz = texture2D(uNoise, vWP.xz * .011).r, nz2 = texture2D(uNoise, vWP.xz * .07).r;',
     'float nz = texture2D(uNoise, vWP.xz * .011).r, nz2 = texture2D(uNoise, vWP.xz * .07).r; float rh = .5, rt = .5, rh2 = .5, rt2 = .5, rh3 = .5, rt3 = .5, rS = .5; vec3 r0 = vec3(0.), r1 = vec3(0.), r2 = vec3(0.); gD = dist; bool rk = vAux.x < .995 || abs(vAux.z) > .001; if (rk) { gB = pow(abs(wn), vec3(2.)) + (nz2 - .5) * vec3(.3, 0., -.3); r1 = triN(uRock, vWP, wn, .021, rh, rt); r0 = triN(uRock, vWP, wn, .0042, rh3, rt3); if (dist < 300.) r2 = triN(uRock, vWP, wn, .16, rh2, rt2); rS = textureLod(uRock, gB.x > gB.y && gB.x > gB.z ? vWP.zy * vec2(.0075, .0032) : gB.y > gB.z ? vWP.xz * .0055 : vWP.xy * vec2(.0075, .0032), 3.4).r; }');
   sw('fColor', 'vec3 bS = pow(abs(wn), vec3(4.)); bS /= bS.x + bS.y + bS.z; float rS = texture2D(uRock, vWP.zy * vec2(.0075, .0032), 2.6).r * bS.x + texture2D(uRock, vWP.xz * .0055, 2.6).r * bS.y + texture2D(uRock, vWP.xy * vec2(.0075, .0032), 2.6).r * bS.z; ', '');
-  sw('fColor', 'float trk = 0., tg = 0.; for (int j', 'float trk = 0., tg = 0.; if (dist < 85. && vAux.x > .01) for (int j'); sw('fColor', 'texture2D(uNoise, vec2(vWP.z * .0022', 'textureLod(uNoise, vec2(vWP.z * .0022'); sw('fColor', '.17 + fj * .23)).r)', '.17 + fj * .23), 0.).r)');
+  sw('fColor', 'float trk = 0., tg = 0.; for (int j', 'float trk = 0., tg = 0.; if (dist < 85. && GX > .01) for (int j'); sw('fColor', 'texture2D(uNoise, vec2(vWP.z * .0022', 'textureLod(uNoise, vec2(vWP.z * .0022'); sw('fColor', '.17 + fj * .23)).r)', '.17 + fj * .23), 0.).r)');
   sw('fColor', 'if (dist < 70. && gRock', 'if (rk && dist < 50. && gRock');
   return S;
 })();
@@ -114,12 +116,12 @@ export const LITE = (() => {
 export const BARE = {
   key: 'snowB', vHead: SNOW_F.vHead, vPos: SNOW_F.vPos,
   fHead: SNOW_F.fHead.replace('int j = -2; j <= 2', 'int j = -1; j <= 1'),
-  fColor: `{ vec3 wn = normalize(vWN); float dist = length(vWP - cameraPosition); gV = 0.; gVl = 1.; gVo = 1.; gVs = 1.; gVm = 0.; gFd = 0.; if (uVuoK > .5) { vec2 vu = (vec2(vWP.x, -vWP.z) + vec2(7680., 3840.)) / 15360.; vec4 va = texture2D(uVuoA, vu); gV = smoothstep(.08, .4, va.g); if (gV > .002) { vec3 vp = texture2D(uVuoP, vu).rgb; gVl = vp.b; gVm = va.b * gV; gVo = mix(1., va.r, gV); gVs = mix(1., texture2D(uVuoS, (vu * 1024. + .5) / 1025.).r, gV); vec2 vn = vp.rg * 2. - 1.; wn = normalize(mix(wn, vec3(vn.x, sqrt(max(.02, 1. - dot(vn, vn))), vn.y), gV)); } } float nz = texture2D(uNoise, vWP.xz * .011).r; vec4 a = texture2D(uNoise, vWP.xz * .19); float loose = 1. - vAux.x, near = 1. - smoothstep(40., 200., dist);
+  fColor: `{ vec3 wn = normalize(vWN); float dist = length(vWP - cameraPosition); gV = 0.; gVl = 1.; gVo = 1.; gVs = 1.; gVm = 0.; gFd = 0.; if (uVuoK > .5) { vec2 vu = (vec2(vWP.x, -vWP.z) + vec2(7680., 3840.)) / 15360.; vec4 va = texture2D(uVuoA, vu); gV = smoothstep(.08, .4, va.g); if (gV > .002) { vec3 vp = texture2D(uVuoP, vu).rgb; gVl = vp.b; gVm = va.b * gV; gVo = mix(1., va.r, gV); gVs = mix(1., texture2D(uVuoS, (vu * 1024. + .5) / 1025.).r, gV); vec2 vn = vp.rg * 2. - 1.; wn = normalize(mix(wn, vec3(vn.x, sqrt(max(.02, 1. - dot(vn, vn))), vn.y), gV)); } } float nz = texture2D(uNoise, vWP.xz * .011).r; vec4 a = texture2D(uNoise, vWP.xz * .19); float loose = 1. - GX, near = 1. - smoothstep(40., 200., dist);
     gRock = 0.; vec3 rock = vec3(0.), rn = vec3(0.); if (vAux.x < .995 || abs(vAux.z) > .001) { float rh, rt, rs, r2; rn = triN(uRock, vWP, wn, dist < 90. ? .11 : .021, rh, rt); vec4 bn = texture2D(uNoise, vec2(vWP.x + vWP.z * .6, vWP.y * 1.3 + vWP.z * .4) * .017); rs = .5 + (bn.r - .5) * .8; r2 = bn.r; float steep = 1. - wn.y, th = .31 - (rs - .5) * .6 + (nz - .5) * .25;
       gRock = smoothstep(th, th + .06, steep) * loose * smoothstep(${W.HALF + 5}., ${W.HALF + 18}., abs(vAux.w) + max(0., -vWP.z - 1540.) + max(0., vWP.z)); gRock = max(gRock, smoothstep(.25, .6, -vAux.z + (nz - .5) * .5) * smoothstep(.36, .52, steep));
       rock = mix(uRkA * 8., uRkB * 3.6, clamp(mix(rt, r2, .5) * 1.1, 0., 1.)) * (.25 + 1.1 * rh) * (vAux.z < -.02 ? mix(1., .3, min(1., -vAux.z)) : 1.); }
     if (gV > .002) gRock = mix(gRock, smoothstep(.4, .6, 1. - gVl), gV);
-    vec3 n = wn; n.xz -= (a.gb - .5) * mix(.1, .34, loose) * near; float px = vAux.w + (a.r - .5) * .05, fd = (1. - smoothstep(10., 45., dist)) * vAux.x, gf = (1. - smoothstep(60., 220., dist)) * vAux.x; n.x -= cos(px * 26.2) * .3 * fd + cos(px * 6.98) * .04 * gf;
+    vec3 n = wn; n.xz -= (a.gb - .5) * mix(.1, .34, loose) * near; float px = vAux.w + (a.r - .5) * .05, fd = (1. - smoothstep(10., 45., dist)) * GX, gf = (1. - smoothstep(60., 220., dist)) * GX; n.x -= cos(px * 26.2) * .3 * fd + cos(px * 6.98) * .04 * gf;
     float lf = fract((vAux.w + nz * 2.) / 5.4) - .5; n.x -= lf * 28. * exp(-lf * lf * 790.) * .4 * gf;
     gN = normalize(mix(n, wn + rn * 1.8, gRock)); vec3 snow = vec3(.875, .9, .94) * (.965 + .05 * a.r + .03 * fd * sin(px * 26.2)); if (uLuo.y > 0. && uLuo.x > uLuo.y) rock = mix(rock, vec3(.12, .42, .66) * (.5 + 1. * nz), smoothstep(uLuo.y - 14., uLuo.y, -vWP.z) * smoothstep(uLuo.x + 26., uLuo.x + 12., -vWP.z) * smoothstep(120., 95., abs(vWP.x))); diffuseColor.rgb = mix(snow, rock, gRock);
     if (gVm > .01) { float fd = smoothstep(.36, .56, gVm + (a.r - .5) * .4); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.04, .065, .07), vec3(.26, .32, .38), a.r * .5), fd * .92); gRock = max(gRock, fd); gFd = fd; }

@@ -84,12 +84,15 @@ class Vaate {
   askel(body, dt, tuuli) {
     this.luut(body); this.suunnat(); const D = this.D, N = D.n, x = this.x, p = this.p, v = this.v, tg = this.tg, t0 = this.t0, w = this.w, e = this.M; q1.setFromRotationMatrix(e); a1.setFromMatrixPosition(e);
     const hyppy = a1.distanceTo(this.pp) > 2.5 + dt * 90, nyt = performance.now(), jatkuu = hyppy && nyt - (this.hT ?? -1e9) < 600; if (hyppy) this.hT = nyt; if (jatkuu) { this.pp.copy(a1); this.pv.set(0, 0, 0); this.ac.set(0, 0, 0); }   // hissin nopeutus: kangas on laskijan omassa kehyksessä, joten siirtymä ei vaadi uutta alkua
-    if (this.fresh > 0 || dt > .2 || hyppy && !jatkuu) { this.nollaa(); this.fresh--; this.pp.copy(a1); this.pq.copy(q1); this.ulos(); if (this.fresh > 0) return; dt = 1 / 60; for (let k = 0; k < 14; k++) this.sim(dt, a2.set(0, 0, 0), a3.set(0, 0, 0), true, 0); this.ulos(); this.tahdista(); this.g0 = this.tg.slice(); return; }
+    if (body.elLepo && this.fresh < 1) { this.lepo(); return; }
+    if (this.fresh > 0 || dt > .2 || hyppy && !jatkuu) { this.nollaa(); this.fresh--; this.pp.copy(a1); this.pq.copy(q1); this.ulos(); if (this.fresh > 0) return; dt = 1 / 60; for (let k = 0, n = body.elLepo ? 40 : 14; k < n; k++) this.sim(dt, a2.set(0, 0, 0), a3.set(0, 0, 0), true, 0); this.ulos(); this.tahdista(); this.g0 = this.tg.slice(); return; }
     // hitausvoimat juuren kehyksessä: osa kiihtyvyydestä ja pyörimisestä tuntuu kankaassa
     a2.copy(a1).sub(this.pp).divideScalar(dt); if (this.pv.lengthSq() === 0) this.pv.copy(a2); a3.copy(a2).sub(this.pv).divideScalar(dt).clampLength(0, 60); this.ac.lerp(a3, 1 - Math.exp(-30 * dt)); this.pv.copy(a2); this.pp.copy(a1);
     q2.copy(this.pq).invert().multiply(q1); if (q2.w < 0) q2.set(-q2.x, -q2.y, -q2.z, -q2.w); a3.set(q2.x, q2.y, q2.z).multiplyScalar(2 / dt).clampLength(0, 9); this.pq.copy(q1); this.om = (this.om || new THREE.Vector3()).copy(a3);
     const inv = q2.copy(q1).invert(); a2.multiplyScalar(-1).clampLength(0, 26).applyQuaternion(inv); a3.copy(this.ac).multiplyScalar(-.55).add(one.set(0, -9.81, 0)).applyQuaternion(inv); if (this.id) { this.lanka(dt, a2, a3); return; } this.sim(dt, a2, a3, false, tuuli); this.ulos();
   }
+  // sovitushuone: kangas on asettunut kerran ja seuraa siitä lähtien hahmoa sellaisenaan, joten mikään ei väpätä
+  lepo() { const x = this.x, tg = this.tg, g = this.g0 ||= tg.slice(), d = this.tex.image.data; for (let j = 0, k = 0; j < x.length; j += 3, k += 4) { d[k] = x[j] += tg[j] - g[j]; d[k + 1] = x[j + 1] += tg[j + 1] - g[j + 1]; d[k + 2] = x[j + 2] += tg[j + 2] - g[j + 2]; } g.set(tg); this.pp.setFromMatrixPosition(this.M); this.tex.needsUpdate = true; this.uni.uElM.value.copy(this.M); }
   // säikeen tila samaksi kuin täällä (alku, teleportti, asun vaihto)
   tahdista() {
     const T = saie(); if (!T) return; const D = this.D; if (!this.id) { this.id = ++nro; omat.set(this.id, this); T.postMessage({ id: this.id, uusi: { kl: this.kl, D: { n: D.n, c: D.c, ka: D.ka, kl: D.kl, kt: D.kt, md: D.md, pin: D.pin, tri: D.tri }, x: this.x, p: this.p, v: this.v, tg: this.tg, t0: this.t0, w: this.w, nor: this.nor, bs: this.bs, sh: this.sh, S0: this.S0, S1: this.S1, cn: this.cn, co: this.co, cl: this.cl } }); this.vara = [new Float32Array(D.n * 8), new Float32Array(D.n * 8)]; }

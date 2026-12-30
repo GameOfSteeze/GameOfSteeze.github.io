@@ -1,6 +1,6 @@
 // Aidot muodot rinteen rakenteille: tukit, lyhdyt, merikontit, riippukyltit ja lumikinokset.
 import * as THREE from 'three';
-import { noise } from './util.js';
+import { noise, clamp } from './util.js';
 import { box, cyl, mergeGeo } from './props.js';
 import { sheets } from './sheets.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI, Y = V(0, 1, 0);
@@ -53,6 +53,15 @@ export function signFrame(w, h, up, a, ends) {
     if (!big && up < 3) f.push(pipe(V(u * .94, up + h * .55, z), V(u * .94, gy - .3, z - .85 - up * .25), .026, 10)); f.push(cyl(R + .035, R + .05, .1, u * .94, gy + .1, z, 14)); s.push(mound(.34 + R, .2, u * 7 + w).translate(u * .94, gy - .03, z)); }
   if (big) { const z = -.07 - R - e0, d = .5, n = Math.round(w / .9), y0 = cy - h * .36, y1 = cy + h * .36; for (const y of [y0, y1]) for (const q of [z, z - d]) f.push(pipe(V(-w / 2, y, q), V(w / 2, y, q), .034, 9)); for (let i = 0; i < n; i++) { const x0 = -w / 2 + i * w / n, x1 = x0 + w / n, o = i % 2; f.push(pipe(V(x0, o ? y0 : y1, z - d), V(x1, o ? y1 : y0, z - d), .018, 7), pipe(V(x0, y1, o ? z : z - d), V(x1, y1, o ? z - d : z), .018, 7), pipe(V(x0, y0, o ? z : z - d), V(x1, y0, o ? z - d : z), .018, 7)); } }
   s.push(tilt(drift(w + .04, .13, .07, w + h).translate(0, h / 2 + .02, -.01))); return { frame: f.map(g => g.index ? g.toNonIndexed() : g), snow: s.map(g => g.index ? g.toNonIndexed() : g) };
+}
+// Puinen opaste: vaakalankut hieman eri pituisina, kuoritut hirsipylväät, naulat ja paksu lumi päällä. Sama mitoitus kuin signFrame
+export function woodSign(w, h, up, a, ends) {
+  const p = [], l = [], f = [], s = [], cy = up + h / 2, R = clamp(.075 + w * .009, .09, .17), tilt = g => g.rotateZ(a).translate(0, cy, 0), n = clamp(Math.round(h / .36), 2, 9), ph = h / n, sd = w * 7 + h * 3 + up;
+  for (let i = 0; i < n; i++) { const y = ((i + .5) / n - .5) * h, e0 = .3 * noise(i * 2.3, sd), e1 = .3 * noise(i * 3.1, sd + 5), W0 = w + .06 + e0 + e1, g = new THREE.BoxGeometry(W0, ph - .016, .06, Math.max(6, Math.round(w * 5)), 3, 1), P = g.attributes.position; for (let k = 0; k < P.count; k++) { const x = P.getX(k), Y0 = P.getY(k), q = Math.sign(Y0) * (.014 * noise(x * 1.1 + i * 7, Math.sign(Y0) * 3 + sd) + .006 * noise(x * 5, i + Y0)), en = Math.abs(x) > W0 / 2 - .01 ? .035 * noise(Y0 * 22 + i * 3, x) : 0; P.setXYZ(k, x - Math.sign(x) * en, Y0 - Math.abs(Y0) / (ph / 2) * Math.max(0, q) * Math.sign(Y0 * q || 1), P.getZ(k) + .008 * noise(x * .8, i * 3 + sd)); } g.computeVertexNormals(); p.push(tilt(g.rotateZ((noise(i, sd + 2) - .5) * .008).translate((e1 - e0) / 2, y, -.02 + .012 * (i % 2)))); }
+  for (const [u, gy] of ends) { const X = u * .82, top = cy + X * Math.sin(a) + h / 2 + .3, z = -.05 - R, H = top - gy + 1, g = new THREE.CylinderGeometry(R * .93, R * 1.1, H, 16, 14), P = g.attributes.position; for (let k = 0; k < P.count; k++) { const y = P.getY(k), A = Math.atan2(P.getZ(k), P.getX(k)), m = 1 + .1 * (noise(Math.cos(A) * 1.3 + sd, y * .9 + Math.sin(A)) - .5) + .05 * (noise(A * 3, y * 3.1) - .5); P.setX(k, P.getX(k) * m); P.setZ(k, P.getZ(k) * m); } g.computeVertexNormals(); l.push(g.translate(X, (top + gy - 1) / 2, z));
+    if (up < 3.2 && w > 3) l.push(pipe(V(X, up + h * .5, z), V(X, gy - .3, z - .95 - up * .25), R * .62, 10)); for (let i = 0; i < n; i++) for (const e of [-1, 1]) f.push(cyl(.017, .02, .02, 0, 0, 0, 8).rotateX(PI / 2).translate(X + e * R * .42, cy + ((i + .5) / n - .5) * h + X * Math.sin(a) + e * ph * .16, .022));
+    s.push(mound(.42 + R, .26, u * 7 + w).translate(X, gy - .03, z), drift(R * 2.5, R * 2.5, .2, u + w).translate(X, top - .02, z)); }
+  s.push(tilt(drift(w + .22, .2, .22, w + h).translate(0, h / 2 - .012, -.03))); const T = L => L.map(g => g.index ? g.toNonIndexed() : g); return { planks: T(p), logs: T(l), frame: T(f), snow: T(s) };
 }
 // pylvään juurelle kasautunut lumi
 export function mound(r, h, seed = 1) { const g = new THREE.CircleGeometry(1, 20, 0, 2 * PI), P = [], I = [], n = 20, m = 6; for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const t = j / m, A = i / n * 2 * PI, c = Math.cos(A), s = Math.sin(A), k = r * (1 + .5 * (noise(c + seed, s + seed * .7) - .5)) * (.12 + t * 1.5); P.push(c * k, h * Math.pow(Math.cos(t * PI / 2), 1.3) * (1 + .3 * (noise(c * 2 + seed, s * 2) - .5)) - .1 * t, s * k); } for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + n + 1; I.push(a, a + 1, b, a + 1, b + 1, b); } g.dispose(); const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); o.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); o.setIndex(I); o.computeVertexNormals(); return o; }

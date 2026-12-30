@@ -28,7 +28,7 @@ export class Fit2 {
       this.good = 0; if (++this.bad < 2) return; this.bad = 0; if (this.back) { this.back = false; this.tries++; } if (this.lock) return; const T = this.trim, g = this.o.gpu?.() ?? null; if (T >= 1 && g !== null && g < 700 / f) return;   // suoritin rajoittaa: tarkkuuden lasku ei auttaisi, joten kuva pysyy terävänä
       if (T === 3 && this.f0 && f < this.f0 * 1.08) { this.lock = true; this.set(1); return; }   // tarkkuus ei auttanut: suoritin rajoittaa, terävä kuva takaisin
       if (T === 1) this.f0 = f; if (T < (f < 30 ? 6 : 5)) this.set(T + 1);
-    } else { this.bad = 0; if (f < 56) { this.good = 0; return; } if (++this.good > 5 + this.tries * 12 && this.trim && this.tries < 4 && !this.lock) { this.good = 0; this.back = true; this.set(this.trim - 1); } }
+    } else { this.bad = 0; if (f < 56) { this.good = 0; return; } if (++this.good > 2 + this.tries * 12 && this.trim && this.tries < 4 && !this.lock) { this.good = 0; this.back = true; this.set(this.trim - 1); } }
   }
   set(n) { this.trim = n; this.wait = .8; this.o.level(n, SCALES[n]); }
 }
