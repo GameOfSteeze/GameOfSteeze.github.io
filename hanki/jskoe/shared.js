@@ -5,7 +5,7 @@ import { photo, base, texQuality } from './tex.js';
 
 export const U = {
   uTime: { value: 0 }, uTaipu: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(1e6, 0, 0, 0)) }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uFogCol: { value: new THREE.Color() }, uFogSun: { value: new THREE.Color() }, uFogD: { value: .0001 },
-  uMist: { value: new THREE.Vector4(-350, 90, .0002, 0) }, uAmbA: { value: new THREE.Vector3(1, 1, 1) }, uAmbB: { value: new THREE.Vector3(1, 1, 1) }, uLuo: { value: new THREE.Vector4(0, -1, 0, 0) }, uKV: { value: [...Array(16)].map(() => new THREE.Vector4(0, 0, 1e6, 0)) }, uRevo: { value: 0 }, uKG: { value: new THREE.Vector3(0, 14, 0) }, uKC: { value: [...Array(16)].map(() => new THREE.Vector3(1, 1, 1)) }, uLask: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(0, -1e4, 0)) }, uNight: { value: 0 }, uNoise: { value: null }, uRock: { value: null }, uSnow: { value: null }, uShade: { value: new THREE.Color() }, uLampCol: { value: new THREE.Color(1, .9, .8) }, uHead: { value: new THREE.Vector3() }, uFill: { value: 0 }, uStorm: { value: 0 }, uLX: { value: new Float32Array(24).fill(1e4) }, uRkA: { value: new THREE.Color('#201f22') }, uRkB: { value: new THREE.Color('#5c5650') }, uGlit: { value: 1 }, uCaveT: { value: null }, uCaveK: { value: 0 }, uCaveN: { value: 1 }, uHaze: { value: 1 }, uWood: { value: 0 }, uVuoP: { value: null }, uVuoA: { value: null }, uVuoS: { value: null }, uVuoK: { value: 0 },
+  uMist: { value: new THREE.Vector4(-350, 90, .0002, 0) }, uAmbA: { value: new THREE.Vector3(1, 1, 1) }, uAmbB: { value: new THREE.Vector3(1, 1, 1) }, uLuo: { value: new THREE.Vector4(0, -1, 0, 0) }, uKV: { value: [...Array(16)].map(() => new THREE.Vector4(0, 0, 1e6, 0)) }, uRevo: { value: 0 }, uKG: { value: new THREE.Vector3(0, 14, 0) }, uKA: { value: [...Array(16)].map(() => new THREE.Vector3(0, 1, 0)) }, uKC: { value: [...Array(16)].map(() => new THREE.Vector3(1, 1, 1)) }, uLask: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(0, -1e4, 0)) }, uNight: { value: 0 }, uNoise: { value: null }, uRock: { value: null }, uSnow: { value: null }, uShade: { value: new THREE.Color() }, uLampCol: { value: new THREE.Color(1, .9, .8) }, uHead: { value: new THREE.Vector3() }, uFill: { value: 0 }, uStorm: { value: 0 }, uLX: { value: new Float32Array(24).fill(1e4) }, uRkA: { value: new THREE.Color('#201f22') }, uRkB: { value: new THREE.Color('#5c5650') }, uGlit: { value: 1 }, uCaveT: { value: null }, uCaveK: { value: 0 }, uCaveN: { value: 1 }, uHaze: { value: 1 }, uWood: { value: 0 }, uVuoP: { value: null }, uVuoA: { value: null }, uVuoS: { value: null }, uVuoK: { value: 0 },
 };
 export const FOG_FN = `
 uniform vec3 uFogCol, uFogSun, uSun; uniform float uFogD, uHaze; uniform vec4 uMist;
@@ -21,18 +21,18 @@ vec3 airlight(vec3 col, vec3 wp, vec3 cam){
 }`;
 // Luolan kattovalot: kirkkaat kohdevalot, joista tulee hajavalo, kiilto ja laskijan varjo. gKat = hajavalo, gKas = kiilto
 const KATTO = `
-uniform vec4 uKV[16]; uniform vec3 uKC[16], uLask[4], uKG; vec3 gKat = vec3(0.), gKas = vec3(0.); float gLu = 0.;
+uniform vec4 uKV[16]; uniform vec3 uKC[16], uKA[16], uLask[4], uKG; vec3 gKat = vec3(0.), gKas = vec3(0.); float gLu = 0.;
 void kattovalo(vec3 p, vec3 n, vec3 v, float gl){
   gl = .5 + 1.2 * gl * gl; float k0 = floor((-p.z - uKG.x) / uKG.y + .5);
-  for (int j = -2; j <= 2; j++) { float fi = k0 + float(j); if (fi < 0. || fi >= uKG.z) continue; int i = int(fi); vec3 L = uKV[i].xyz - p; if (L.y < 1.) continue; float r2 = dot(L, L), r = sqrt(r2); vec3 l = L / r; float e = uKV[i].w * smoothstep(.82, .98, l.y) * smoothstep(2.5, 1.4, abs(L.z) / uKG.y) / (1. + r2 * .004); if (e < .004) continue;
+  for (int j = -2; j <= 2; j++) { float fi = k0 + float(j); if (fi < 0. || fi >= uKG.z) continue; int i = int(fi); vec3 L = uKV[i].xyz - p; if (L.y < 1.) continue; float r2 = dot(L, L), r = sqrt(r2); vec3 l = L / r; float e = uKV[i].w * smoothstep(.82, .98, dot(l, uKA[i])) * smoothstep(2.5, 1.4, abs(L.z) / uKG.y) / (1. + r2 * .004); if (e < .004) continue;
 for (int q = 0; q < 4; q++) { vec3 c = uLask[q] - p; if (c.y < .62 || dot(c.xz, c.xz) > 9.) continue; vec3 k = vec3(l.x, l.y * .42, l.z); c.y *= .42; float t = dot(c, k) / dot(k, k); if (t > 0.) e *= mix(.06, 1., smoothstep(.24, .5 + .02 * t, length(c - k * t))); }
     gKat += uKC[i] * e * max(dot(n, l), 0.); float s = max(dot(n, normalize(l + v)), 0.); gKas += uKC[i] * e * (pow(s, 18.) * .16 + pow(s, 140.) * .9) * gl; }
 }
 `;
 // Muut pinnat kuin lumi: kolme lähintä valoa ilman varjoja. Kevyt, koska tämä käännetään jokaiseen materiaaliin
 const KATTO2 = `
-uniform vec4 uKV[16]; uniform vec3 uKC[16], uKG; vec3 gKat = vec3(0.), gKas = vec3(0.); float gLu = 0.;
-void kv1(float fi, vec3 p, vec3 n, vec3 v, float gl){ int i = int(clamp(fi, 0., 15.)); vec3 L = uKV[i].xyz - p; float r2 = dot(L, L); vec3 l = L * inversesqrt(r2); float e = step(0., fi) * step(fi, uKG.z - .5) * uKV[i].w * smoothstep(.82, .98, l.y) * smoothstep(1.5, .9, abs(L.z) / uKG.y) / (1. + r2 * .004), s = max(dot(n, normalize(l + v)), 0.); s *= s; s *= s; s *= s; gKat += uKC[i] * e * max(dot(n, l), 0.); gKas += uKC[i] * e * (s * s * .2 + s * s * s * s * s * s * gl) * gl; }
+uniform vec4 uKV[16]; uniform vec3 uKC[16], uKA[16], uKG; vec3 gKat = vec3(0.), gKas = vec3(0.); float gLu = 0.;
+void kv1(float fi, vec3 p, vec3 n, vec3 v, float gl){ int i = int(clamp(fi, 0., 15.)); vec3 L = uKV[i].xyz - p; float r2 = dot(L, L); vec3 l = L * inversesqrt(r2); float e = step(0., fi) * step(fi, uKG.z - .5) * uKV[i].w * smoothstep(.82, .98, dot(l, uKA[i])) * smoothstep(1.5, .9, abs(L.z) / uKG.y) / (1. + r2 * .004), s = max(dot(n, normalize(l + v)), 0.); s *= s; s *= s; s *= s; gKat += uKC[i] * e * max(dot(n, l), 0.); gKas += uKC[i] * e * (s * s * .2 + s * s * s * s * s * s * gl) * gl; }
 void kattovalo(vec3 p, vec3 n, vec3 v, float gl){ float k = floor((-p.z - uKG.x) / uKG.y + .5); gl = .3 + gl; kv1(k - 1., p, n, v, gl); kv1(k, p, n, v, gl); kv1(k + 1., p, n, v, gl); }
 `;
 // Lisää materiaaliin sumun ja halutut omat palat.
