@@ -4,7 +4,7 @@ import { keyText, setLang } from './binds.js'; import { Vinkit } from './vinkit.
 import { INFO } from './bossinfo.js';
 import { Portal } from './portal.js';
 import { Varjo } from './varjo.js';
-import { Fit, Fit2 } from './fit.js'; import { Nippu } from './nippu.js'; import { Mittari, Ajastin } from './mittari.js'; const VERSIO = 'v128';
+import { Fit, Fit2 } from './fit.js'; import { Nippu } from './nippu.js'; import { Mittari, Ajastin } from './mittari.js'; const VERSIO = 'v129';
 import { Pad, padText } from './pad.js';
 import * as THREE from 'three';
 import * as W from './world.js';
@@ -59,6 +59,7 @@ import { Auto } from './drive.js';
 import { wearChain } from './jewel.js';
 import { wearHat, Party } from './pila.js';
 import { jacketF } from './body.js';
+import { alkuMuoto } from './alku.js';
 import { AUTOS, tough } from './autos.js';
 import { Pilot } from './heli.js';
 import { Fleet } from './fleet.js';
@@ -336,7 +337,7 @@ async function boot() {
   const stu = new Studio(renderer, q), kit = () => [body.group, ...gear.skis, ...gear.poles]; let stuCat = '';
   const suit = () => { faceOn(body, 0, false); wear(); if (ui.cat === 'who') { const l = opt.look; dress(body, gear, STYLES.head[l.head]?.k === 'beanie' ? l : { ...l, head: STYLES.head.findIndex(h => h.k === 'beanie') }); faceOn(body, seedOf(l)); } };
   function studio(dt) {
-    const want = state === 'menu' && ui.page === 'wear' && !busy; if (want !== stu.on) { if (want) { stu.el0 = body.elavana; stu.lu = [body.lumi.x, body.lumi.y]; stu.enter(kit()); body.elLepo = true; elNollaa(body); turn = 0; stuCat = ''; } else { stu.leave(); if (stu.lu) body.lumi.set(...stu.lu); body.elOhi = body.elLepo = false; elNollaa(body); body.tuk.value = 0; body.elavana = stu.el0; if (inn) wearIn(); else { faceOn(body, 0, false); wear(); } renderer.shadowMap.needsUpdate = true; return false; } } if (!want) return false;
+    const want = state === 'menu' && ui.page === 'wear' && !busy; alkuMuoto(body, state === 'menu' && !ui.started && !want && !stu.on && !opt.look.uni && !inn); an.hart = body.hart || 0; an.alku = !!body.alku; if (want !== stu.on) { if (want) { stu.el0 = body.elavana; stu.lu = [body.lumi.x, body.lumi.y]; stu.enter(kit()); body.elLepo = true; elNollaa(body); turn = 0; stuCat = ''; } else { stu.leave(); if (stu.lu) body.lumi.set(...stu.lu); body.elOhi = body.elLepo = false; elNollaa(body); body.tuk.value = 0; body.elavana = stu.el0; if (inn) wearIn(); else { faceOn(body, 0, false); wear(); } renderer.shadowMap.needsUpdate = true; return false; } } if (!want) return false;
     if (stuCat !== ui.cat) { const a = stuCat === 'who' || ui.cat === 'who' || !stuCat; stuCat = ui.cat; turn = 0; body.tuk.value = ui.cat === 'boot' ? 1 : 0; body.elavana = stu.el0 && ui.cat !== 'boot'; if (a) suit(); } body.lumi.set(0, 0); for (const o of kit()) o.visible = true; body.elOhi = false; applyFrame(stu.frame(dt), body, gear); body.elOhi = true; faceSync(body); stu.aim(ui.cat, turn, ui.freeRect(), dt); return true;
   }
   // ensimmäinen pelikerta: terävä kantti tökkää, ja kantit viilataan itse. Kerran, eikä jahdin tai pomon aikana

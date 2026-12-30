@@ -18,7 +18,10 @@ export function levea(n, P) { if (n !== 'p2' && n !== 'p6') return; for (let i =
 export const mir = (v, s) => new THREE.Vector3(v.x * s, v.y, v.z);
 // Olkapää rintakehän suhteen: rentona alhaalla, jolloin hartialinja laskee kaulalta alaviistoon ja kaula näkyy. OLKA = pudotus metreinä.
 export const OLKA = .044, olka = (x, y) => -OLKA * smooth(.10, .205, Math.abs(x)) * smooth(1.12, 1.36, y);
-export const SHJ = s => mir(REST.sh, s).sub(REST.neck).add(new THREE.Vector3(-s * .012, -OLKA, 0));
+export const HART = { ylos: .03, ulos: .022 };      // alkuruudun hartiat: ylemmäs ja leveämmälle (alku.js)
+export const SHJ = (s, k = 0) => mir(REST.sh, s).sub(REST.neck).add(new THREE.Vector3(s * (HART.ulos * k - .012), HART.ylos * k - OLKA, 0));
+// Leuka kapenee alaspäin: poskilta leuankärkeen ja leuan alta kaulalle. Palauttaa [leveyskerroin, siirto taakse]
+export const leuka = (y, z) => { const al = 1 - smooth(1.535, 1.475, y), t = smooth(1.63, 1.535, y) * (.12 + .88 * al), f = smooth(.035, -.095, z); return [1 - t * (.24 + .32 * f), .036 * smooth(1.54, 1.505, y) * (.25 + .75 * al) * f]; };      // kaulalla (al) kangas on taas kaulan levyinen
 export const LEN = { ua: REST.sh.distanceTo(REST.el), fa: REST.el.distanceTo(REST.wr), th: REST.hip.distanceTo(REST.kn), sh: REST.kn.distanceTo(REST.an) };
 // luut: 0 lantio, 1 rinta, 2 pää, 3-4 olkavarret, 5-6 kyynärvarret, 7-8 kädet, 9-10 reidet, 11-12 sääret, 13-14 jalat (vasen, oikea)
 const seg = [[S(.98), S(.9)], [S(1.12), S(1.42)], [S(1.52), S(1.72)]];
@@ -136,8 +139,10 @@ function gloveF(x, y, z) {
 const HC = 1.655;
 // leukaluu korvan alta leuankärkeen, leuankärki ja huulten kohouma
 function leukaF(x, y, z, o = 0) { const a = Math.abs(x); let d = ell(x, y - 1.556, z + .084, .031 + o, .024 + o, .025 + o); d = smin(d, cone(a, y, z, S(1.602, .058, -.004), S(1.56, .019, -.08), .016 + o, .018 + o), .03); return smin(d, ell(x, y - 1.587, z + .094, .024 + o, .013 + o, .013 + o), .016); }
-function faceF(x, y, z) { let d = ell(x, y - 1.628, z + .008, .076, .108, .094); d = smin(d, cone(x, y, z, S(1.45, 0, .015), S(1.56, 0, .01), .056, .054), .04); d = smin(d, leukaF(x, y, z), .022); d = smin(d, cone(x, y, z, S(1.632, 0, -.098), S(1.612, 0, -.104), .008, .011), .018); return d; }
-function buffF(x, y, z) { let d = ell(x, y - 1.592, z + .012, .083, .09, .106); d = smin(d, leukaF(x, y, z, .007), .02); d = smin(d, cone(x, y, z, S(1.46, 0, .012), S(1.54, 0, .005), .073, .066), .04); d += .0035 * Math.sin(y * 170 + 4 * noise(x * 20, z * 20)); return Math.max(d, y - 1.622 - smooth(-.02, .05, z) * .05); }
+function face0(x, y, z) { let d = ell(x, y - 1.628, z + .008, .076, .108, .094); d = smin(d, cone(x, y, z, S(1.45, 0, .015), S(1.56, 0, .01), .056, .054), .04); d = smin(d, leukaF(x, y, z), .022); d = smin(d, cone(x, y, z, S(1.632, 0, -.098), S(1.612, 0, -.104), .008, .011), .018); return d; }
+const kapea = F => (x, y, z) => { const [k, s] = leuka(y, z); return F(x / k, y, z - s) * k; };
+const buffF = kapea(buff0), balaF = kapea(bala0), earsF = kapea(ears0), faceF = kapea(face0);
+function buff0(x, y, z) { let d = ell(x, y - 1.592, z + .012, .083, .09, .106); d = smin(d, leukaF(x, y, z, .007), .02); d = smin(d, cone(x, y, z, S(1.46, 0, .012), S(1.54, 0, .005), .073, .066), .04); d += .0035 * Math.sin(y * 170 + 4 * noise(x * 20, z * 20)); return Math.max(d, y - 1.622 - smooth(-.02, .05, z) * .05); }
 // Kypärä: syvä kuori, etureuna lasien yläreunassa, pitkulaiset ilma-aukot ja leukahihna (tarkka malli: vaate/kypara.bin)
 const HR = [.1155, .136, .1485];
 const VENT = [[-.024, -.04], [.024, -.04], [-.06, -.018], [.06, -.018], [-.024, .052], [.024, .052], [-.06, .04], [.06, .04]];
@@ -149,10 +154,10 @@ function helmetF(x, y, z) {
   return d;
 }
 const HIHNA = [[[.1, 1.69, -.036], [.0985, 1.592, -.014]], [[.1, 1.678, .052], [.0985, 1.592, -.014]], [[.0985, 1.592, -.014], [.0905, 1.528, -.043]], [[.0905, 1.528, -.043], [.066, 1.502, -.067]], [[.066, 1.502, -.067], [0, 1.49, -.08]]].map(l => l.map(p => new THREE.Vector3(...p)));
-function earsF(x, y, z) { let d = 9; for (const [a, b] of HIHNA) d = Math.min(d, cone(Math.abs(x), y, z, a, b, .005, .005)); return d; }
+function ears0(x, y, z) { let d = 9; for (const [a, b] of HIHNA) d = Math.min(d, cone(Math.abs(x), y, z, a, b, .005, .005)); return d; }
 function beanieF(x, y, z) { let d = ell(x, y - HC - .03, z - .006, .1, .118, .119); const r = Math.sin(Math.atan2(x, z) * 34) * .0016; d += r; const cuff = Math.max(ell(x, y - HC - .03, z - .006, .108, .126, .127) + r, Math.abs(y - 1.697 + z * .45) - .034); d = Math.min(Math.max(d, 1.7 - z * .45 - y), cuff); return d; }
 function bucketF(x, y, z) { const q = y - 1.712 + z * .08, rr = Math.hypot(x, z * .93 - .006), cr = Math.max(ell(x, y - HC - .045, z - .006, .117, .125, .126), -q, q - .108), br = Math.max(Math.abs(rr - .126 - (.016 - q) * .5) - .0055, Math.abs(q + .02) - .036); return smin(cr, br, .03) + .0005 * Math.sin(q * 520) * (q < .03 ? 1 : 0) + .002 * noise(x * 12, z * 12); }
-function balaF(x, y, z) { let d = ell(x, y - 1.645, z - .002, .097, .135, .116); d = smin(d, leukaF(x, y, z, .008), .02); d = smin(d, cone(x, y, z, S(1.45, 0, .012), S(1.56, 0, .008), .078, .07), .05); return d + .0022 * Math.sin(y * 150 + 3 * noise(x * 20, z * 20)); }
+function bala0(x, y, z) { let d = ell(x, y - 1.645, z - .002, .097, .135, .116); d = smin(d, leukaF(x, y, z, .008), .02); d = smin(d, cone(x, y, z, S(1.45, 0, .012), S(1.56, 0, .008), .078, .07), .05); return d + .0022 * Math.sin(y * 150 + 3 * noise(x * 20, z * 20)); }
 // Lasit: kehyksetön iso linssi, joka kaartuu kasvojen ympäri, ohut kehys takana ja leveä kuminauha
 const GY = 1.6515, gog = (x, y, z, w, h) => { const ax = Math.abs(x), nose = .021 * smooth(.034, .006, ax) * (y < GY ? 1 : 0); return Math.max(ax - w, Math.abs(y - GY) - h + nose + .016 * smooth(w - .03, w, ax)); }, glr = (x, z) => Math.hypot(x, z - .007);
 function goggleF(x, y, z) { return Math.max(gog(x, y, z, .1, .049), z, Math.abs(glr(x, z) - .132) - .022); }
