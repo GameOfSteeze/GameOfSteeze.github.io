@@ -278,7 +278,7 @@ export class Rider {
   land(u, head) {
     const n = WN(this.pos.x, -this.pos.z, new V3(), .3), v = this.vel, vn = -v.dot(n), tilt = Math.acos(clamp(u.dot(n), -1, 1)), e = this.slipAngle(this.fwd, v), sp = v.len();
     const small = this.airT < .28;
-    if (!small && !this.flow && !this.iron && (head || tilt > .95 || (Math.abs(e) > 1.05 && sp > 6) || vn > (this.d > W.BIG?.d && this.d < W.BIG.d + 220 || this.fromDeck ? 40 : this.kova && n.y > .97 ? 21 : 27))) { this.crash(tilt > .95 || head ? 'asento' : vn > 20.9 ? 'liian kova' : 'poikittain'); return; }
+    if (!small && !this.flow && !this.iron && (head || tilt > .95 || (Math.abs(e) > 1.05 && sp > 6) || vn > (this.d > W.BIG?.d && this.d < W.BIG.d + 220 || this.fromDeck ? 40 : 27))) { this.crash(tilt > .95 || head ? 'asento' : vn > 27 ? 'liian kova' : 'poikittain'); return; }
     const q = this.flow || this.iron ? 1 : clamp(1 - Math.max(0, tilt - .22) * 1.1 - Math.max(0, Math.abs(e) - .2) * 1.1 - Math.max(0, vn - 17) * .08);
     this.mode = 'ground'; this.pos.y = WH(this.pos.x, -this.pos.z);
     const f = this.fwd; this.yaw = Math.atan2(-f.x, -f.z); this.yawRate = 0; v.add(n, vn);
@@ -340,7 +340,7 @@ export class Rider {
     if (rel || end) {
       const info = { t: 'railEnd', name: r.name, dist: this.railDist, full: this.railS > r.len * .9, side: this.railMaxSide > .8, on: this.railOn, up: this.railUp, kick: r.kick, turn: Math.round((this.railYaw - this.railY0) / (Math.PI / 2)) * 90 };
       const ld = rel ? this.load : 0; this.yawRate = 0; this.events.push(info);
-      if (rel) { this.vel.add(up, (2.3 + 1.9 * ld) * TUNE.pop); this.events.push({ t: 'pop', p: ld }); if (r.cable && this.time < this.sideE) { this.sideE = 0; this.vel.add(side, this.sideGo * 4.2); this.offR = r; this.offT = this.time + 3; } }   // vain hissivaijerilta pääsee sivulle: suunta kunnolla pohjassa ja hyppy
+      if (rel) { this.vel.add(up, (2.3 + 1.9 * ld) * TUNE.pop); this.events.push({ t: 'pop', p: ld, rail: 1 }); if (r.cable && this.time < this.sideE) { this.sideE = 0; this.vel.add(side, this.sideGo * 4.2); this.offR = r; this.offT = this.time + 3; } }   // vain hissivaijerilta pääsee sivulle: suunta kunnolla pohjassa ja hyppy
       else this.vel.y += .35;
       { const f = Math.hypot(this.vel.x, this.vel.z), y0 = -W.slopeOf(this.d) * f, mx = r.kick ? 3 : 1.7; if (!r.cable) this.vel.y = Math.min(this.vel.y, y0 + mx + (rel ? 1.6 + 1.4 * ld : 0)); }     // reilin pää ei viskaa taivaalle: nousu rajataan rinteeseen nähden
       this.perfect = !!(r.kick && rel && this.railS > r.len - this.railV * .2);
@@ -364,7 +364,6 @@ export class Rider {
     if (tl < sp * .3) { tx = -nz; tz = nx; tl = 1; const w = Math.abs(tz) > .25 ? -tz : tx * (this.steer || 0) + 1e-3 * (tx * (W.cx(-this.pos.z) - this.pos.x)); if (w < 0) { tx = -tx; tz = -tz; } }
     const keep = sp * (1 - .3 * k * k * k), out = Math.min(1.6, vn * .16); v.x = tx / tl * keep + nx * out; v.z = tz / tl * keep + nz * out;
     const da = wrapPi(Math.atan2(-v.x, -v.z) - a0); if (g) this.yaw += da; else { this.q = qNorm(qMul(qAxis(new V3(0, 1, 0), da), this.q)); this.takeDir = new V3(v.x, 0, v.z).norm(); this.takeRight = new V3(-this.takeDir.z, 0, this.takeDir.x); this.fwd = qRot(this.q, 0, 0, -1); }
-    if (this.kova && vn > 12.5 && !this.flow && !this.iron && this.mode !== 'crash') { this.crash('törmäys', c.o); return true; }      // iskun voima ratkaisee: kova suora osuma kaataa
     if (vn > 1.5 && !(this.hitT > this.time)) { this.hitT = this.time + .3; this.events.push({ t: 'brush', v: vn, o: c.o }); } return false;
   }
   // räjähdys heittää ilmaan, ei kaada
