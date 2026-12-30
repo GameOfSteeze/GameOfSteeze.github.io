@@ -14,7 +14,7 @@ import { makeTextures, U, setBare } from './shared.js';
 import { Sky, TIMES } from './sky.js';
 import { makeTerrain } from './terrain.js';
 import { makeProps, ctx0, loadRocks } from './props.js';
-import { makeBody, makeSkis } from './body.js';
+import { makeBody, makeSkis, vaatteet } from './body.js';
 import { Animator, applyFrame, skisOnBack, FR } from './anim.js';
 import { makeTracks, makeSpray, makeSnowfall } from './fx.js';
 import { Powder } from './hanki.js';
@@ -300,7 +300,7 @@ async function boot() {
     P.p = (async () => {
       heatAll(); await pause();
       if (rest.scene && rest.map !== id) rest.dispose(); for (let i = 0; i < 11 && live(); i++) { await loadMan('g' + i).catch(() => 0); on(.25 * i / 11); await pause(); } if (live()) { heatAll(); await pause(); }
-      while (live() && rest.more(P.fast ? 24 : 3)) { on(.25 + .35 * rest.part); await pause(); }
+      if (!q.bare) await vaatteet(pause); while (live() && rest.more(P.fast ? 24 : 3)) { on(.25 + .35 * rest.part); await pause(); }
       if (live() && rest.scene) { const c = new THREE.PerspectiveCamera(70, 1.7, .1, 60); c.position.set(6, 2.4, 5); c.lookAt(-3, 1, -2); c.updateMatrixWorld(); await rest.heat(c, pause, k => on(.6 + .35 * k)); if (live()) for (const o of [...kit(), ...bots.map(b => b.body?.group || b.all).filter(Boolean)]) { samoin(() => { try { renderer.compile(o, c, rest.scene); } catch { /* piirto kääntää sen itse */ } }); await pause(); } if (live() && !inn) await rest.warmUp(scene, windowCam(), pause); } P.ok = live(); on(1); if (live() && !stu.on) samoin(() => stu.warm(kit()));
     })().catch(e => { console.warn('ravintola', e); P.ok = live(); }); return P.p;
   }
