@@ -7,6 +7,7 @@ import { strap, SKI } from './hihna.js';
 import { SHJ, REST as R, LEN, mir, boneOrg, NB } from './body.js';
 import { clamp, lerp, smooth, damp, wrapPi, noise } from './util.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), X = V(1), Y = V(0, 1), Z = V(0, 0, 1);
+const MB = new THREE.Matrix4();
 const aa = (ax, a) => Q().setFromAxisAngle(ax, a);
 export const FR = 7 + 7 + 7 + 6 * 5 + 28 + 4;    // yhden tallennetun ruudun koko
 // Kaksiosainen raaja (käsi tai jalka)
@@ -51,7 +52,7 @@ export class Animator {
     this.spr('pitch', r.mode === 'lift' ? sit ? -.06 : .1 : air ? lerp(lerp(bal * .85, .2, s.grab), .42, landing) + s.grab * (G0.bend ?? .4) * (1 - .45 * am) : gr ? bal - .1 * s.sw + .2 * this.tk + .05 * noise(this.t * .5, 15) + sk * (.12 + .3 * (1 - poleT)) - .12 * r.brake + .1 * s.sw + nose * .2 - tail * .42 : bal * .9, 9.5, .55, dt); k('lead', s.lean, 7);
     this.foot = damp(this.foot ?? 1, s.lean > .2 ? -1 : s.lean < -.2 ? 1 : (this.foot ?? 1) < 0 ? -1 : 1, 4, dt);      // toinen suksi aina hieman edellä
     const G = GRABS[this.lastG], gs = this.gside, gm = s.grab;
-    this.s.tw ??= 0; this.spr('tw', g && !r.armed ? smooth(.22, .85, r.grabT) * (1 - landing) : 0, 9, .62, dt); const tw = clamp(s.tw || 0, 0, 1.1) * gm, tk0 = G.same ? 0 : 1;      // tweak: grabia pohjassa pitämällä sukset viedään sivulle ja ylös
+    this.s.tw ??= 0; this.spr('tw', g && !r.armed ? (G.X ? lerp(smooth(0, .16, r.grabT), 1, smooth(.2, .7, r.grabT)) : smooth(.22, .85, r.grabT)) * (1 - landing) : 0, G.X ? 14 : 9, G.X ? .8 : .62, dt); const tw = clamp(s.tw || 0, 0, 1.1) * gm, tk0 = G.same ? 0 : 1;      // tweak: grabia pohjassa pitämällä sukset viedään sivulle ja ylös
     // Kehon kehikko: origo jalkojen välissä
     const bq = Q().set(r.q.x, r.q.y, r.q.z, r.q.w), o = V(r.pos.x, r.pos.y, r.pos.z), j = this.j, leanQ = aa(Z, -s.lean), br = 1 - .25 * gm;
     const toW = v => v.applyQuaternion(bq).add(o);
@@ -70,11 +71,14 @@ export class Animator {
       const sd = i ? 1 : -1, inside = s.lean * sd > 0 ? Math.abs(s.lean) : 0, isG = (G.same ? sd === gs : sd !== gs) ? 1 : 0;
       const f = V(sd * s.stance, 0, -inside * .16 + (idle ? sd * .03 : gr ? sd * .045 * (1 - s.sw) * this.foot : 0)).applyAxisAngle(Y, brYaw);
       let yaw = brYaw + (gr && sp < 6 && inp && inp.y < -.3 && r.brake < .3 ? 0 : 0), roll = -s.lean * 1.35 + (gr ? r.brake * r.brakeSide * -.0 : 0), pit = 0;
-      if (s.air > .01) f.y += rise; if (air) { f.y += gm * (isG ? G.up : G.up2); f.z += gm * (isG ? G.dz : G.dz2); f.x += gm * gs * (isG ? G.dx : G.dx2); if (am > .01) { const w = gm * am * (isG ? 1 : .7) * (G.z > .5 ? .15 : 1); f.y += .17 * w; f.x += gs * .17 * w; f.z -= .05 * w; } yaw += (gs * (isG ? G.yaw : G.yaw2)) * gm + sd * -.03; if (tw > .01) { const w = isG ? 1 : .9; f.x += gs * G.tx * tw * w; f.y += G.ty * tw * w; f.z += G.tz * tw * w; yaw += gs * (G.ta - (isG ? G.yaw : G.yaw2) * (tk0 ? .8 : 0)) * tw; } f.z += sd * .06 * this.foot * (1 - gm); pit = (isG ? G.pitch : G.pitch2) * gm + G.tp * tw + Math.sin(this.t * 5 + i) * .03 * (1 - landing); roll += -gm * gs * ((isG ? G.tilt : G.tilt2) - .3 * am) + sd * .05; }
+      if (s.air > .01) f.y += rise; if (air) { f.y += gm * (isG ? G.up : G.up2); f.z += gm * (isG ? G.dz : G.dz2); f.x += gm * gs * (isG ? G.dx : G.dx2); if (am > .01) { const w = gm * am * (isG ? 1 : .7) * (G.z > .5 ? .15 : 1); f.y += .17 * w; f.x += gs * .17 * w; f.z -= .05 * w; } yaw += (gs * (isG ? G.yaw : G.yaw2)) * gm + sd * -.03; if (tw > .01 && !G.X) { const w = isG ? 1 : .9; f.x += gs * G.tx * tw * w; f.y += G.ty * tw * w; f.z += G.tz * tw * w; yaw += gs * (G.ta - (isG ? G.yaw : G.yaw2) * (tk0 ? G.tk ?? .8 : 0)) * tw; } f.z += sd * .06 * this.foot * (1 - gm); pit = (isG ? G.pitch : G.pitch2) * gm + G.tp * tw + Math.sin(this.t * 5 + i) * .03 * (1 - landing); roll += -gm * gs * ((isG ? G.tilt : G.tilt2) - .3 * am) + sd * .05; }
       // saksiasento poikittain reilillä: etummaisen suksen kärki nousee, takimmaisen laskee
       if (rail && side > .05) { const ld = sd * s.side > 0; pit += (ld ? .2 : -.17) * side * (r.rail?.kind === 'box' ? .25 : .7); yaw += (ld ? -.05 : .07) * s.side; f.z += (ld ? -.035 : .045) * side; }
       let lift = 0; if (sk > .01) { const w = sway * sd, kick = Math.max(0, -w), side0 = smooth(-1, .4, -w); yaw += -sd * (.3 + .06 * kick) * sk; f.x += sd * (.06 + .2 * kick) * sk; f.z += (.2 * kick - .06 * side0) * sk; lift = kick * kick * .13 * sk; roll += sd * -.16 * kick * sk; pit += -.12 * kick * sk; }
-      const sq = aa(Y, yaw).multiply(aa(Z, roll)).multiply(aa(X, pit)); if (tw > .01 && G.ts) { const u = pl.clone().sub(f).normalize(), up = V(0, 1, 0).applyQuaternion(sq); sq.premultiply(Q().slerp(Q().setFromUnitVectors(up, u), G.ts * tw)); } j.sq[i].copy(bq).multiply(sq); const sw = toW(f.clone());
+      const sq = aa(Y, yaw).multiply(aa(Z, roll)).multiply(aa(X, pit)); if (tw > .01 && G.ts && !G.X) { const u = pl.clone().sub(f).normalize(), up = V(0, 1, 0).applyQuaternion(sq); sq.premultiply(Q().slerp(Q().setFromUnitVectors(up, u), G.ts * tw)); } if (tw > .01 && G.X) {      // ristikkäinen tweak: sukset samassa tasossa kohtisuoraan jalkoihin, kärjet ristissä käden puolelle ylös
+        const X = G.X, c = V(gs * X.c[0], X.c[1], X.c[2]).add(pl), u = pl.clone().sub(c).normalize(), m = V(gs * X.m[0], X.m[1], X.m[2]); m.addScaledVector(u, -m.dot(u)).normalize(); const b = V().crossVectors(m, u); if (b.x < 0) b.negate(); const dr = m.clone().multiplyScalar(Math.cos(X.a)).addScaledVector(b, -sd * Math.sin(X.a)), z = dr.clone().negate(), x = V().crossVectors(u, z);
+        c.addScaledVector(b, sd * X.b).addScaledVector(u, isG ? X.s : 0); const tq = Q().setFromRotationMatrix(MB.makeBasis(x, u, z)), t1 = Math.min(tw, 1); f.lerp(c, t1); sq.slerp(tq, t1); }
+      j.sq[i].copy(bq).multiply(sq); const sw = toW(f.clone());
       if (gr) { // suksi lepää lumella koko pituudeltaan: korkeus ja kallistus luetaan kärjen, keskikohdan ja kannan alta
         const fw = V(0, 0, -.62).applyQuaternion(j.sq[i]), hf = W.surf(sw.x + fw.x, -(sw.z + fw.z), sw.y), hb = W.surf(sw.x - fw.x, -(sw.z - fw.z), sw.y), hm = Math.max(W.surf(sw.x, -sw.z, sw.y), (hf + hb) / 2);
         const y0 = this['fy' + i], y1 = hm - r.pos.y, y = y0 === undefined || Math.abs(y0 - y1) > .5 ? y1 : damp(y0, y1, 22, dt); this['fy' + i] = y; sw.y = r.pos.y + clamp(Math.max(y, y1 - .02), -.35, .35) + .004 + Math.abs(Math.sin(roll)) * .035 + lift;
@@ -87,10 +91,13 @@ export class Animator {
     // Grabissa suksi tuodaan käden ulottuville. Vartalo ei veny, vaan polvet nousevat rintaan.
     const gf = (G.same ? gs : -gs) > 0 ? 1 : 0, gripP = () => V((gf ? 1 : -1) * G.x * .05, .03, G.z).applyQuaternion(j.sq[gf]).add(j.sp[gf]);
     if (gm > .02) {
-      const sh = j.neck.clone().add(SHJ(gs).applyQuaternion(j.cq)); for (let n = 0; n < 3; n++) { const d = sh.clone().sub(gripP()), L = d.length(), need = L - (LEN.ua + LEN.fa) * lerp(.93, .8, am); if (need > 0) { d.multiplyScalar(need / L * gm); for (let i = 0; i < 2; i++) { const w = i === gf ? 1 : G.pull; j.sp[i].addScaledVector(d, w); j.an[i].addScaledVector(d, w); } }
+      const sh = j.neck.clone().add(SHJ(gs).applyQuaternion(j.cq)); for (let n = 0; n < 3; n++) { const d = sh.clone().sub(gripP()), L = d.length(), need = L - (LEN.ua + LEN.fa) * lerp(.93, .8, am); if (need > 0) { d.multiplyScalar(need / L * gm); for (let i = 0; i < 2; i++) { const w = i === gf ? 1 : G.X ? lerp(G.pull, 1, Math.min(1, tw)) : G.pull; j.sp[i].addScaledVector(d, w); j.an[i].addScaledVector(d, w); } }
         for (let i = 0; i < 2; i++) { const hp = j.pelvis.clone().add(mir(R.hip, i ? 1 : -1).sub(R.pelvis).applyQuaternion(j.pq)), e = j.an[i].clone().sub(hp), l = e.length(); if (l < .47) { e.multiplyScalar((.47 - l) / (l || 1) * gm); j.an[i].add(e); j.sp[i].add(e); } } }
     }
     for (let i = 0; i < 2; i++) { const sd = i ? 1 : -1, hip = j.pelvis.clone().add(mir(R.hip, sd).sub(R.pelvis).applyQuaternion(j.pq)); const pole = V(sd * (.0 + .2 * side) + s.lean * .22 - gm * gs * (sd === gs ? .06 : .0), .12, -1).applyQuaternion(aa(Y, brYaw * .7)).applyQuaternion(bq); const e = V(); ik(hip, j.an[i], LEN.th, LEN.sh, pole, j.kn[i], e);
+      if (gm > .02) for (let n = 0; n < 4; n++) {      // polvi ei painu rintakehän sisään, vaan kääntyy sen viereen
+        const ax = j.neck.clone().sub(j.pelvis), t = clamp(j.kn[i].clone().sub(j.pelvis).dot(ax) / ax.lengthSq(), 0, 1); if (t < .22) break; const w = j.kn[i].clone().sub(j.pelvis).addScaledVector(ax, -t), D = .27 * smooth(.15, .45, t); if (w.length() >= D) break;
+        w.normalize().addScaledVector(V(sd, 0, -.35).applyQuaternion(j.cq), .8).normalize(); pole.normalize().addScaledVector(w, .7 * gm); ik(hip, j.an[i], LEN.th, LEN.sh, pole, j.kn[i], e); }
       if (e.distanceTo(j.an[i]) > .002) { const dl = e.clone().sub(j.an[i]); if (!gr && !rail) { j.an[i].add(dl); j.sp[i].add(dl); } else j.an[i].copy(e); } }
     // Kädet: jousi antaa painon ja viiveen
     const loose = noise(this.t * .9, 3), spd = Math.min(sp / 16, 1);
