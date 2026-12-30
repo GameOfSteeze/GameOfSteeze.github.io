@@ -37,10 +37,19 @@ export class Powder {
     this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.receiveShadow = true; this.mesh.matrixAutoUpdate = false; this.mesh.visible = false; scene.add(this.mesh); this.mesh.renderOrder = -1;
   }
   // paljonko puuteria on tässä kohdassa, 0 - 1
-  amount(x, d) {
-    if (d < 6 || d > W.LEN - 30) return 0; const l = W.lat(x, d), gl = W.glade(x, d), off = Math.max(smooth(W.HALF - 1.5, W.HALF + 4, l), gl > -5 ? smooth(-.4, 1.4, gl) : 0); const my = U.uStorm.value > .5 ? .5 + .22 * noise(x * .045 + 3, d * .06) : 0; if (off < .01 && !my) return 0; let k = Math.max(off * (1 - W.groomed(x, d)), my); if (k < .01) return 0;
+  amount(x, d) { const E = W.LEN - 45; if (d < E) return this.rinne(x, d); if (d > W.LEN + 150) return 0; const t = smooth(E, E + 18, d), a = t < 1 ? this.rinne(x, d) : 0; return a + (this.pohja(x, d) - a) * t; }
+  // loppualue: puuteria kaikkialla paitsi laskun jatkeella, hissin portilla, mökin polulla ja pihassa, järven jäällä ja kylän torilla
+  pohja(x, d) {
+    const L = W.LODGE, g = W.LIFTGATE; if (!L || L.jarvi && W.jarvenK(x, d) < .3 || L.tori && !L.vuori && Math.abs(x - L.x0 - 4) < 54 && d > W.LEN + 10) return 0;
+    let m = d < g + 8 ? Math.abs(x - W.cx(d)) - 8 : Math.hypot(x - W.cx(g + 8), d - g - 8) - 8; const X = L.x + L.fx * 9, D = L.d + L.fd * 9, seg = (ax, ad, bx, bd, r) => { const vx = bx - ax, vd = bd - ad, u = Math.max(0, Math.min(1, ((x - ax) * vx + (d - ad) * vd) / (vx * vx + vd * vd || 1))); m = Math.min(m, Math.hypot(x - ax - vx * u, d - ad - vd * u) - r); };
+    const a = W.LEN - 40; seg(W.cx(a), a, X, D, 4.5); m = Math.min(m, Math.hypot(x - X, d - D) - 12); m += 2.4 * (noise(x * .21, d * .19) - .5); let k = smooth(0, 5, m); if (k < .01 || W.onFeature(x, d) > .06) return 0;
+    for (const o of this.flat()) { const u = Math.max(Math.abs(x - o[0]) - o[2], Math.abs(d - o[1]) - o[3]); if (u < 4) k *= smooth(0, 4, u); } if (k < .01) return 0;
+    return k * smooth(.74, .86, W.normal(x, d, this.nv ||= new THREE.Vector3(), .8).y) * (.72 + .28 * noise(x * .11, d * .09)) * smooth(W.LEN + 150, W.LEN + 120, d);
+  }
+  rinne(x, d) {
+    if (d < 6) return 0; const l = W.lat(x, d), gl = W.glade(x, d), off = Math.max(smooth(W.HALF - 1.5, W.HALF + 4, l), gl > -5 ? smooth(-.4, 1.4, gl) : 0); const my = U.uStorm.value > .5 ? .5 + .22 * noise(x * .045 + 3, d * .06) : 0; if (off < .01 && !my) return 0; let k = Math.max(off * (1 - W.groomed(x, d)), my); if (k < .01) return 0;
     if (W.onFeature(x, d) > .06) return 0; for (const o of this.flat()) { const u = Math.max(Math.abs(x - o[0]) - o[2], Math.abs(d - o[1]) - o[3]); if (u < 4) k *= smooth(0, 4, u); } if (k < .01) return 0;
-    const n = W.normal(x, d, this.nv ||= new THREE.Vector3(), .8).y; k *= smooth(.74, .86, n); return k * (.72 + .28 * noise(x * .11, d * .09)) * smooth(6, 16, d) * smooth(W.LEN - 30, W.LEN - 45, d);
+    const n = W.normal(x, d, this.nv ||= new THREE.Vector3(), .8).y; k *= smooth(.74, .86, n); return k * (.72 + .28 * noise(x * .11, d * .09)) * smooth(6, 16, d);
   }
   // talojen, kauppojen, asemien ja hyppyreiden kohdalla ei puuteria
   flat() { if (this.fl) return this.fl; const L = []; for (const o of W.obstacles) if (o.hw) { const a = Math.abs(Math.cos(o.ry || 0)), b = Math.abs(Math.sin(o.ry || 0)); L.push([o.x, o.d, o.hw * a + o.hl * b, o.hw * b + o.hl * a]); } for (const s of [W.LODGE, W.SHOP, W.STORE]) if (s) L.push([s.x, s.d, 9, 9]); for (const f of W.features) if (f.type === 'kicker' && f.cable) L.push([f.x, (f.d0 + f.end) / 2, f.w / 2 + 1, (f.end - f.d0) / 2]); return this.fl = L; }
