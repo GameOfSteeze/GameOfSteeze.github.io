@@ -17026,7 +17026,7 @@ class WebGLRenderer {
 
 			const frontFaceCW = ( object.isMesh && object.matrixWorld.determinantAffine() < 0 );
 
-			const program = setProgram( camera, scene, geometry, material, object );
+			const program = setProgram( camera, scene, geometry, material, object ); if ( program === null ) return;
 
 			state.setMaterial( material, frontFaceCW );
 
@@ -18409,6 +18409,9 @@ class WebGLRenderer {
 			let refreshProgram = false;
 			let refreshMaterial = false;
 			let refreshLights = false;
+
+			// Hanki: kesken oleva varjostin ei pysäytä peliä, malli piirtyy heti kun käännös on valmis
+			if ( _this.ohita && ! program.isReady() ) { _this.ohitettu ++; return null; }
 
 			const p_uniforms = program.getUniforms(),
 				m_uniforms = materialProperties.uniforms;
