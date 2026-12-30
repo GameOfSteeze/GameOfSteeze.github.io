@@ -147,7 +147,7 @@ export class Animator {
     const loose = [0, 1].map(i => ({ p: j.sp[i].clone(), v: v.clone().multiplyScalar(.75).add(V((i ? 1 : -1) * (1 + Math.random() * 2), 2 + Math.random() * 2.5, 0)), q: j.sq[i].clone(), w: V((Math.random() - .5) * 9, (Math.random() - .5) * 8, (Math.random() - .5) * 7) }));
     this.rag = { p, v: vel, E, rad, loose, off: v.length() > 8 };
   }
-  gy(x, d) { return this.flat != null ? this.flat : W.height(x, d); }
+  gy(x, d) { return this.flat != null ? this.flat : this.ala && W.RAILO && d > W.RAILO.d0 && d < W.RAILO.d1 ? W.pohja(x, d) : W.height(x, d); }
   gn(x, d, o) { if (this.flat == null) return W.normal(x, d, o); o.x = o.z = 0; o.y = 1; return o; }
   // valmis ruutu takaisin nivelpisteiksi, jotta räsynukke voi lähteä mistä asennosta tahansa
   load(F) { const j = this.j; let i = 0; const v = a => { a.set(F[i++], F[i++], F[i++]); }, q = a => { a.set(F[i++], F[i++], F[i++], F[i++]).normalize(); }; v(j.pelvis); q(j.pq); v(j.neck); q(j.cq); v(j.head); q(j.hq); for (const n of ['el', 'wr', 'hd', 'kn', 'an']) j[n].forEach(v); for (let k = 0; k < 2; k++) { v(j.sp[k]); q(j.sq[k]); } for (let k = 0; k < 2; k++) { v(j.pp[k]); q(j.pq2[k]); } return this; }

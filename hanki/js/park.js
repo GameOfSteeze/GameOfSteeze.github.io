@@ -28,7 +28,7 @@ export function makePark({ mesh, inst, steel, black, upd, nightE, shade, q, merg
   const top = std({ color: '#eceae5', roughness: .22, side: THREE.DoubleSide }, { ...uvp, key: 'boxtop2', fHead: 'varying vec2 vPu;', fColor: 'float sc = texture2D(uNoise, vec2(vPu.y * 3., vPu.x * .16)).r, s2 = texture2D(uNoise, vec2(vPu.y * 11., vPu.x * .5)).r; diffuseColor.rgb *= .62 + .5 * smoothstep(.3, .62, sc * .7 + s2 * .35); diffuseColor.rgb *= 1. - .6 * smoothstep(.02, .005, abs(fract(vPu.x / 2.44) - .5) * 2.44);', fEmis: nightE + shade });
   const logoM = std({ map: logo.a, transparent: true, alphaTest: .35, color: '#f3f1ec', roughness: .5, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }, { key: 'decal', fColor: '{ float w = texture2D(uNoise, vWP.zy * vec2(.5, 1.7) + vWP.x).r; diffuseColor.a *= smoothstep(.22, .34, w); }', fEmis: nightE + shade });
 
-  const at = (r, s) => { const p = W.railAt(r, clamp(s, 0, r.len), {}), l = Math.hypot(p.tx, p.tz) || 1; p.sx = -p.tz / l; p.sz = p.tx / l; p.g = W.height(p.x, -p.z); return p; };
+  const at = (r, s) => { const p = W.railAt(r, clamp(s, 0, r.len), {}), l = Math.hypot(p.tx, p.tz) || 1; p.sx = -p.tz / l; p.sz = p.tx / l; p.g = (r.alla ? W.pohja : W.height)(p.x, -p.z); return p; };
   const G = { panel: [new Buf(), new Buf()], top: new Buf(), logo: new Buf(), tube: COL.map(() => []), leg: [], galv: [], crate: new Buf(), berm: new Buf(), pile: [] };
   const path = r => { const n = Math.max(2, Math.ceil(r.len / .9)), a = []; for (let i = 0; i <= n; i++) a.push([r.len * i / n, at(r, r.len * i / n)]); return a; };
   // kylki: seinämä reilin alta lumeen

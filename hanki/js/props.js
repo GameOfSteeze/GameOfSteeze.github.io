@@ -1,4 +1,5 @@
 // Puut, kivet, reilit, valot, hissi ja muu rinteen kalusto. Kaikki muodot luodaan koodissa.
+import { makeRailo } from './railo.js';
 import { SPOTS } from './terrain.js';
 import { goodsOutside } from './tavarat.js';
 import { Placed } from './models.js';
@@ -203,5 +204,6 @@ export function makeProps(scene, renderer, q) {
   const regrow = () => { mend(); for (const f of cutT) f(); cutT.length = 0; lastT.x = cullD = 1e9; };
   goodsOutside({ group, q, upd, busy, em: nightE + shade, snowCap, mesh });
   const lod = q.bare ? null : new Lod(group, q); let niput = null;
-  return { group, lod, niputa() { niput ||= new Niput(group); }, sync() { (niput ||= new Niput(group)).sync(); }, get niput() { return niput; }, fell, regrow, brush, netHit, mend, dispose() { scene.remove(group); lod?.dispose(); rts.forEach(t => t.dispose()); kinds.forEach(k => k.tex.dispose()); group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); for (const m of [o.material].flat()) if (m) { m.map?.dispose?.(); m.emissiveMap?.dispose?.(); m.dispose?.(); } }); }, update(t, dt, p) { for (const f of upd) f(t, dt, p); const n = U.uNight.value; lampM.emissiveIntensity = n ? 5 : .15; glow.visible = n > 0; const near = W.lamps.map(l => [Math.abs(l.d + p.z), l]).sort((a, b) => a[0] - b[0]); spots.forEach((s, i) => { const l = near[i][1]; s.position.set(l.x - l.side * 4, l.y + 9.6, -l.d); s.intensity = n * 130; }); } };
+  const railo = makeRailo({ scene, q, nightE, shade });
+  return { group, lod, railo, niputa() { niput ||= new Niput(group); }, sync() { (niput ||= new Niput(group)).sync(); }, get niput() { return niput; }, fell, regrow, brush, netHit, mend, dispose() { railo?.dispose(); scene.remove(group); lod?.dispose(); rts.forEach(t => t.dispose()); kinds.forEach(k => k.tex.dispose()); group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); for (const m of [o.material].flat()) if (m) { m.map?.dispose?.(); m.emissiveMap?.dispose?.(); m.dispose?.(); } }); }, update(t, dt, p) { for (const f of upd) f(t, dt, p); const n = U.uNight.value; lampM.emissiveIntensity = n ? 5 : .15; glow.visible = n > 0; const near = W.lamps.map(l => [Math.abs(l.d + p.z), l]).sort((a, b) => a[0] - b[0]); spots.forEach((s, i) => { const l = near[i][1]; s.position.set(l.x - l.side * 4, l.y + 9.6, -l.d); s.intensity = n * 130; }); } };
 }
