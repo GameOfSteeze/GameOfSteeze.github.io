@@ -37,5 +37,5 @@ export class Studio {
     zero.forEach((k, i) => { f[k].value = keep[i]; }); f.sun.value.z = s; [U.uFogD.value, U.uMist.value.z, U.uNight.value, U.uStorm.value] = o; U.uShade.value.setHex(o[4]); f.sat.value = g[0]; f.lo.value.setHex(g[1]); f.hi.value.setHex(g[2]);
   }
   // varjostimet valmiiksi taustalla, jotta valikko aukeaa heti
-  warm(parts) { this.build(); try { for (const o of parts) this.r.compileAsync(o, this.cam, this.scene).catch(() => 0); } catch { /* vanha selain: varjostimet käännetään avattaessa */ } }
+  warm(parts) { this.build(); try { this.r.compileAsync(this.scene, this.cam).catch(() => 0); for (const o of parts) this.r.compileAsync(o, this.cam, this.scene).catch(() => 0); } catch { /* vanha selain: varjostimet käännetään avattaessa */ } }
 }
