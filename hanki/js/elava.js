@@ -24,14 +24,14 @@ function pura(b, nimi, emo) {
   const tr = new Float32Array(H.h * 3); for (let i = 0; i < tr.length; i++) tr[i] = D.htri[i]; D.att = { eTri: new THREE.BufferAttribute(tr, 3), eBar: new THREE.BufferAttribute(D.hbar, 3) }; for (let k = 0; k < 4; k++) D.att['eD' + k] = new THREE.BufferAttribute(D['d' + k], 4, true); return D;
 }
 // --- varjostin
-export const elHead = 'attribute vec3 eTri; attribute vec3 eBar; attribute vec4 eD0, eD1, eD2, eD3; uniform sampler2D uElT; uniform float uEl; uniform mat4 uElM; uniform vec4 uElW[3];\n';
-export const elPos = (top, nor = true) => `if (uEl > .5) { ivec3 ti = ivec3(eTri + .5); vec2 br = eBar.xy / 16383.; float ek = eBar.z / 16383.; vec3 vanha = transformed; vec3 bb = vec3(1. - br.x - br.y, br.x, br.y);
+export const elHead = 'attribute vec3 eTri; attribute vec3 eBar; attribute vec4 eD0, eD1, eD2, eD3; uniform sampler2D uElT; uniform float uEl; uniform mat4 uElM; uniform vec4 uElW[3]; uniform float uElH;\n';
+export const elPos = (top, nor = true) => `if (uEl > .5) { ivec3 ti = ivec3(eTri + .5); vec2 br = eBar.xy / 16383.; float ek = eBar.z / 16383. * uElH; vec3 vanha = transformed; vec3 bb = vec3(1. - br.x - br.y, br.x, br.y);
   vec3 pa = texelFetch(uElT, ivec2(ti.x, 0), 0).xyz, pb = texelFetch(uElT, ivec2(ti.y, 0), 0).xyz, pc = texelFetch(uElT, ivec2(ti.z, 0), 0).xyz; vec3 en = normalize(bb.x * texelFetch(uElT, ivec2(ti.x, 1), 0).xyz + bb.y * texelFetch(uElT, ivec2(ti.y, 1), 0).xyz + bb.z * texelFetch(uElT, ivec2(ti.z, 1), 0).xyz);
   ${top ? 'vec2 eh = vec2(abs(ruu.x) - .215, ruu.y - 1.405) * .707; float ea = smoothstep(-.01, .11, eh.x - eh.y) * smoothstep(-.15, -.1, eh.x + eh.y); vec4 ew = mix(uElW[0], ruu.x < 0. ? uElW[1] : uElW[2], ea);' : 'vec4 ew = mix(uElW[0], uElW[1], smoothstep(-.035, .035, ruu.x));'}
   vec4 ed = eD0 * ew.x + eD1 * ew.y + eD2 * ew.z + eD3 * ew.w; vec3 e1 = pb - pa, et = normalize(e1 - en * dot(e1, en) + vec3(1e-6)), eb = cross(en, et);
   transformed = (uElM * vec4(bb.x * pa + bb.y * pb + bb.z * pc + en * ed.w * .1, 1.)).xyz; transformed = mix(transformed, vanha, ek); mvPosition = viewMatrix * vec4(transformed, 1.); gl_Position = projectionMatrix * mvPosition;
   ${nor ? 'vec3 eN = mat3(uElM) * (et * ed.x + eb * ed.y + en * ed.z); vNormal = normalize(mix(normalize((viewMatrix * vec4(eN, 0.)).xyz), normalize(vNormal), ek)); vWP = transformed; vWN = normalize((vec4(vNormal, 0.) * viewMatrix).xyz);' : ''} }\n`;
-export const elUni = () => ({ uEl: { value: 0 }, uElT: { value: null }, uElM: { value: new THREE.Matrix4() }, uElW: { value: [new THREE.Vector4(1, 0, 0, 0), new THREE.Vector4(1, 0, 0, 0), new THREE.Vector4(1, 0, 0, 0)] } });
+export const elUni = () => ({ uEl: { value: 0 }, uElH: { value: 1 }, uElT: { value: null }, uElM: { value: new THREE.Matrix4() }, uElW: { value: [new THREE.Vector4(1, 0, 0, 0), new THREE.Vector4(1, 0, 0, 0), new THREE.Vector4(1, 0, 0, 0)] } });
 export function varjo(uni, top) {
   const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); m.onBeforeCompile = s => { Object.assign(s.uniforms, uni); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 ruu;\n' + elHead).replace('#include <project_vertex>', '#include <project_vertex>\n' + elPos(top, false)); }; m.customProgramCacheKey = () => 'elv' + top; return m;
 }
@@ -49,7 +49,7 @@ let tyo = null, nro = 0; const omat = new Map(), haku = new URLSearchParams(glob
 const saie = () => { if (tyo !== null) return tyo; if (haku.has('dev') && !haku.has('lanka')) return tyo = false; try { tyo = new Worker(new URL('./kangastyo.js', import.meta.url), { type: 'module' }); tyo.onmessage = ({ data: m }) => omat.get(m.id)?.tulos(m); tyo.onerror = () => { tyo = false; for (const v of omat.values()) v.id = 0; omat.clear(); }; } catch { tyo = false; } return tyo; };
 class Vaate {
   constructor(n, D, top, uni) {
-    this.n = n; this.D = D; this.top = top; this.uni = uni; const N = D.n; this.x = new Float32Array(N * 3); this.p = new Float32Array(N * 3); this.v = new Float32Array(N * 3); this.tg = new Float32Array(N * 3); this.t0 = new Float32Array(N * 3); this.nor = new Float32Array(N * 3); this.w = new Float32Array(N); for (let i = 0; i < N; i++) this.w[i] = D.pin[i] > .99 ? 0 : 1;
+    this.n = n; this.D = D; this.top = top; this.uni = uni; const N = D.n; this.x = new Float32Array(N * 3); this.p = new Float32Array(N * 3); this.v = new Float32Array(N * 3); this.tg = new Float32Array(N * 3); this.t0 = new Float32Array(N * 3); this.nor = new Float32Array(N * 3); this.P = D.pos; this.kl = D.kl; this.su = 0; this.w = new Float32Array(N); for (let i = 0; i < N; i++) this.w[i] = D.pin[i] > .99 ? 0 : 1;
     this.tex = new THREE.DataTexture(new Float32Array(N * 8), N, 2, THREE.RGBAFormat, THREE.FloatType); this.tex.minFilter = this.tex.magFilter = THREE.NearestFilter; this.root = top ? 1 : 0; this.bs = new Float32Array(N); for (let i = 0; i < N; i++) this.bs[i] = top ? .026 : .03 + .025 * smooth(.8, .4, D.ruu[i * 3 + 1]); this.B = new Float32Array(15 * 12); this.sh = muodot(n); this.fresh = 2; if (!top && !D.md2) { D.md2 = 1; for (let i = 0; i < N; i++) D.md[i] = Math.min(D.md[i], .145 - .095 * smooth(.5, .2, D.ruu[i * 3 + 1])); } if (top && !D.md2) { D.md2 = 1; for (let i = 0; i < N; i++) if (Math.abs(D.ruu[i * 3]) < .3 - .2 * smooth(1.2, 1.4, D.ruu[i * 3 + 1])) D.md[i] = Math.min(D.md[i], .075); for (let i = 0; i < N; i++) { const X = Math.abs(D.ruu[i * 3]), Y = D.ruu[i * 3 + 1], k = D.ruu[i * 3 + 2] > -.02 ? smooth(1.24, 1.34, Y) * smooth(.27, .19, X) : 0; D.md[i] *= 1 - .8 * k; } }  this.pq = new THREE.Quaternion(); this.pp = new THREE.Vector3(); this.pv = new THREE.Vector3(); this.g = new THREE.Vector3(); this.ac = new THREE.Vector3();
     // mitkä muodot voivat osua mihinkin pisteeseen: lepoasennon etäisyys ja oma puoli
     const L = [], O = [0]; for (let i = 0; i < N; i++) { const X = D.ruu[i * 3], Y = D.ruu[i * 3 + 1], Z = D.ruu[i * 3 + 2], arm = top && (Math.abs(X) - .215) - (Y - 1.405) > .12 && Math.abs(X) + Y > 1.44; this.sh.forEach((s, k) => { const b = s[0], sd = b > 2 ? (b % 2 ? -1 : 1) : 0; let ok; if (top) ok = b < 3 ? (!arm || Math.abs(X) < .36) && !(b === 0 && Y > 1.16) && !(b === 1 && Y < .9) : b < 7 ? X * sd > .12 && Y > .0 && (arm || Y > 1.25) : !arm && Y < 1.12 && X * sd > -.09; else ok = b === 0 ? Y > .72 : b < 11 ? Y > .3 && X * sd > (Y > .7 ? -.09 : 0) : Y < .66 && X * sd > 0; if (ok) L.push(k); }); O.push(L.length); } this.cl = Uint8Array.from(L); this.co = Uint32Array.from(O);
@@ -59,9 +59,18 @@ class Vaate {
   luut(body) {
     const Bn = body.bones, B = this.B; m1.copy(Bn[this.root].matrixWorld); this.M = m1.clone(); m1.invert(); for (let k = 0; k < 15; k++) { const o = boneOrg(k); m2.multiplyMatrices(m1, Bn[k].matrixWorld); const e = m2.elements, j = k * 12; for (let r = 0; r < 3; r++) { B[j + r * 4] = e[r]; B[j + r * 4 + 1] = e[4 + r]; B[j + r * 4 + 2] = e[8 + r]; B[j + r * 4 + 3] = e[12 + r] - e[r] * o.x - e[4 + r] * o.y - e[8 + r] * o.z; } }
     // tavoitepisteet: tavallinen luiden mukaan taivutus
-    const D = this.D, tg = this.tg, P = D.pos; this.t0.set(tg); for (let i = 0, N = D.n; i < N; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; let X = 0, Y = 0, Z = 0; for (let c = 0; c < 4; c++) { const w = D.sw[i * 4 + c] / 255; if (!w) continue; const j = D.si[i * 4 + c] * 12; X += w * (B[j] * x + B[j + 1] * y + B[j + 2] * z + B[j + 3]); Y += w * (B[j + 4] * x + B[j + 5] * y + B[j + 6] * z + B[j + 7]); Z += w * (B[j + 8] * x + B[j + 9] * y + B[j + 10] * z + B[j + 11]); } tg[i * 3] = X; tg[i * 3 + 1] = Y; tg[i * 3 + 2] = Z; }
+    const D = this.D, tg = this.tg, P = this.P; this.t0.set(tg); for (let i = 0, N = D.n; i < N; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; let X = 0, Y = 0, Z = 0; for (let c = 0; c < 4; c++) { const w = D.sw[i * 4 + c] / 255; if (!w) continue; const j = D.si[i * 4 + c] * 12; X += w * (B[j] * x + B[j + 1] * y + B[j + 2] * z + B[j + 3]); Y += w * (B[j + 4] * x + B[j + 5] * y + B[j + 6] * z + B[j + 7]); Z += w * (B[j + 8] * x + B[j + 9] * y + B[j + 10] * z + B[j + 11]); } tg[i * 3] = X; tg[i * 3 + 1] = Y; tg[i * 3 + 2] = Z; }
     if (this.root === 0) this.lonkka();
     this.S0.set(this.S1); this.sh.forEach((s, k) => { const j = s[0] * 12, o = k * 24, T = this.S1; for (let c = 0; c < 2; c++) { const q = s[1 + c]; for (let r = 0; r < 3; r++) T[o + c * 3 + r] = B[j + r * 4] * q[0] + B[j + r * 4 + 1] * q[1] + B[j + r * 4 + 2] * q[2] + B[j + r * 4 + 3]; } for (let r = 0; r < 3; r++) T[o + 6 + r] = B[j + r * 4 + 2]; });
+  }
+  // Jalan (ilman suksia) lahje roikkuu suorana monon päälle: polvi ja sääri kapenevat, suu avautuu ja liika pituus jää pois
+  suoraan(k) {
+    if (this.top || k === this.su) return; const D = this.D, N = D.n; this.su = k; if (!k) { this.P = D.pos; this.kl = D.kl; } else {
+      if (!D.P1) { const A = D.pos, B = D.P1 = A.slice(), K = D.kl1 = D.kl.slice(), sy = i => smooth(.8, .5, D.ruu[i * 3 + 1]), l = (Q, a, b) => Math.hypot(Q[a * 3] - Q[b * 3], Q[a * 3 + 1] - Q[b * 3 + 1], Q[a * 3 + 2] - Q[b * 3 + 2]);
+        for (let i = 0; i < N; i++) { const y = D.ruu[i * 3 + 1], q = sy(i), s = Math.sign(A[i * 3]) || 1, c = .142, f = 1 - q * (.17 - .13 * smooth(.32, .18, y)), o = q * smooth(.3, .17, y); if (q <= 0) continue; B[i * 3] = s * (c + (A[i * 3] * s - c) * f); B[i * 3 + 2] = .02 + (A[i * 3 + 2] - .02) * f; B[i * 3 + 1] -= .03 * o; }
+        for (let c = 0; c < D.c; c++) { const a = D.ka[c * 2], b = D.ka[c * 2 + 1], o = l(A, a, b); if (o > 1e-4) K[c] *= l(B, a, b) / o * (1 - .07 * Math.min(sy(a), sy(b))); } }
+      if (k === 1) { this.P = D.P1; this.kl = D.kl1; } else { const m = (a, b) => { const o = new Float32Array(a.length); for (let i = 0; i < o.length; i++) o[i] = a[i] + (b[i] - a[i]) * k; return o; }; this.P = m(D.pos, D.P1); this.kl = m(D.kl, D.kl1); } }
+    if (this.id && tyo) tyo.postMessage({ id: this.id, kl: this.kl });
   }
   // syvässä koukussa luiden mukainen tavoite taittuu lonkassa korvakkeeksi: tasoitetaan se naapureiden mukaan
   lonkka() {
@@ -82,7 +91,7 @@ class Vaate {
   }
   // säikeen tila samaksi kuin täällä (alku, teleportti, asun vaihto)
   tahdista() {
-    const T = saie(); if (!T) return; const D = this.D; if (!this.id) { this.id = ++nro; omat.set(this.id, this); T.postMessage({ id: this.id, uusi: { D: { n: D.n, c: D.c, ka: D.ka, kl: D.kl, kt: D.kt, md: D.md, pin: D.pin, tri: D.tri }, x: this.x, p: this.p, v: this.v, tg: this.tg, t0: this.t0, w: this.w, nor: this.nor, bs: this.bs, sh: this.sh, S0: this.S0, S1: this.S1, cn: this.cn, co: this.co, cl: this.cl } }); this.vara = [new Float32Array(D.n * 8), new Float32Array(D.n * 8)]; }
+    const T = saie(); if (!T) return; const D = this.D; if (!this.id) { this.id = ++nro; omat.set(this.id, this); T.postMessage({ id: this.id, uusi: { kl: this.kl, D: { n: D.n, c: D.c, ka: D.ka, kl: D.kl, kt: D.kt, md: D.md, pin: D.pin, tri: D.tri }, x: this.x, p: this.p, v: this.v, tg: this.tg, t0: this.t0, w: this.w, nor: this.nor, bs: this.bs, sh: this.sh, S0: this.S0, S1: this.S1, cn: this.cn, co: this.co, cl: this.cl } }); this.vara = [new Float32Array(D.n * 8), new Float32Array(D.n * 8)]; }
     this.era = (this.era || 0) + 1; this.odota = 0; this.kert = 0; if (this.R) this.vara.push(this.R.d); this.R = null; T.postMessage({ id: this.id, tila: { x: this.x, v: this.v, nor: this.nor, tg: this.tg, S1: this.S1 } });
   }
   pois() { if (this.id) { omat.delete(this.id); if (tyo) tyo.postMessage({ id: this.id, pois: 1 }); this.id = 0; } }
@@ -105,6 +114,7 @@ export function elavoita(body) {
     body['elH_' + kind] = n; if (g.attributes.position.count !== c.D.h) { u.uEl.value = 0; continue; } if (!g.attributes.eTri) for (const k in c.D.att) g.setAttribute(k, c.D.att[k]);
     // laskosten painot: samat kuin valmiilla asennoilla
     const I = m.morphTargetInfluences, W = u.uElW.value, r = g.userData.kangas; for (let k = 0; k < r; k++) { const a = I[k] || 0, b = I[r + k] || 0, d = I[r * 2 + k] || 0; W[k].set(Math.max(0, 1 - a - b - d), a, b, d); }
+    if (kind === 'pants') { const j = body.jalan ? 1 : 0, s = c.fresh > 0 ? j : Math.max(0, Math.min(1, c.su + Math.sign(j - c.su) * Math.max(dt, 0) * 4)); if (s !== c.su) c.suoraan(Math.abs(s - j) < .01 ? j : s); u.uElH.value = 1 - c.su; }
     if (dt > 0 || c.fresh > 0) c.askel(body, Math.min(Math.max(dt, .001), .5), 1); else u.uElM.value.copy(body.bones[c.root].matrixWorld); u.uEl.value = 1; any = 1;
   }
   // hidas prosessori: jos kangas vie liikaa aikaa pitkään, palataan valmiisiin laskoksiin

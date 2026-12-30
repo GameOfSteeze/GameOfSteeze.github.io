@@ -3,7 +3,7 @@ import { keyText, setLang } from './binds.js';
 import { INFO } from './bossinfo.js';
 import { Portal } from './portal.js';
 import { Varjo } from './varjo.js';
-import { Fit, Fit2 } from './fit.js'; import { Nippu } from './nippu.js'; import { Mittari } from './mittari.js'; const VERSIO = 'v117';
+import { Fit, Fit2 } from './fit.js'; import { Nippu } from './nippu.js'; import { Mittari } from './mittari.js'; const VERSIO = 'v118';
 import { Pad, padText } from './pad.js';
 import * as THREE from 'three';
 import * as W from './world.js';
@@ -334,7 +334,7 @@ async function boot() {
     if (caught) { if (wk || flying || lf || inn || wild.silbon) { caught = 0; return; } if (((caught += dt) > 2.6 || r.mode !== 'crash') && !busy) { caught = 0; wild.trig = false; fade = 1; tun.enter(sc => { fade = 1; popOff = true; getUp(); if (sc != null) { const n = 40 + Math.round(sc * 6) * 10; rest.fun.pay(n); snd.bank(); ui.toast(ui.t('edgeok') + ' +' + n + ' €'); } renderer.shadowMap.needsUpdate = true; }); } return; }
     if (edgeDone || params.has('dev') && !params.has('kantit') || wild.heat > 0 || wild.silbon || wk || flying || lf || inn) return; edgeT += dt; if (edgeT > 14 && r.mode === 'ground' && r.speed > 9 && r.speed < 24 && r.d < W.LEN - 60) { caught = .001; edged(); goal({ kind: 'edge' }); r.crash('kantti'); }
   }
-  const wearIn = () => { wear(); faceOn(body, seedOf(opt.look)); snd.fem = !!opt.look.who; };
+  const wearIn = () => { wear(); faceOn(body, seedOf(opt.look), true, false, true); snd.fem = !!opt.look.who; };
   // pomotaistelussa kartta, siirtyminen ja paluu alkuun ovat pois käytöstä
   const barred = () => { if (!wild.silbon) return false; ui.toast(story.t('nomap')); snd.tick(); return true; };
   // ovesta ulos: hissi vie saman tien huipulle, paitsi jos poliisit ovat jo perässä
@@ -549,6 +549,7 @@ async function boot() {
       const sh = !inn && !door && shopNear(); if (sh !== wasShop) { wasShop = sh; if (!lf && !door) setHint(sh ? ui.t(ui.isTouch ? 'r_shop_t' : 'r_shop') : ''); if (!sh && ui.ordering) ui.ordering(null); } if (wk && sh && popEdge && !ui.ordering) shop(); const nearT = !inn && !door && !sh && !lf && !flying && towerNear(); if (nearT !== wasTower) { wasTower = nearT; if (!wk?.tw && !r.deck) setHint(nearT ? ui.t(ui.isTouch ? 'r_tower_t' : 'r_tower') : ''); }
       const end = r.d - W.LEN; const lane = !W.LODGE.vuori || (D0.x < W.cx(D0.d) ? r.pos.x > W.cx(r.d) - W.hw(r.d) - 3 : r.pos.x < W.cx(r.d) + W.hw(r.d) + 3); parkT = door || wk ? 0 : end > 4 && r.speed < 1.5 && r.mode === 'ground' ? parkT + dt : 0; const toLift = !W.LODGE.vuori && end > 12 && end < 60 && (W.cx(r.d) - r.pos.x) * W.LODGE.s > 20; if (!inn && (r.mode === 'ground' ? r.d > W.LIFTGATE && lane || toLift || parkT > (lane ? 1.6 : 7) : wk && toLift)) board(); }
     else if (state === 'menu') { if (warmN > 0 && (warmT -= dt) < 0) { warmT = .25; quality(q); warmN = warm(); if (!warmN && !q.bare) ahead(); } if (r.mode === 'ground' && r.speed < .5) r.comp *= .9; }
+    body.jalan = !!(inn || wk);
     if (inn) { F = lastF = innF || rest.me.pose(0); gear.loose = false; orbit.t += dt; if (state === 'play') { if (orbit.t > 3 && !drag) { orbit.x = damp(wrapPi(orbit.x), 0, rest.me.v > .5 ? 1.2 : 0, dt); orbit.y = damp(orbit.y, 0, rest.me.v > .5 ? 1.2 : 0, dt); } } rest.camera(cam, state === 'play' ? dt : 0, orbit, zoom); fov = rest.fov || 60; snd.frame({ speed: 0, slip: 0, edge: 0, brake: 0 }, 0); }
     else if (state === 'replay') { const [f, v] = replayFrame(dt); F = f; gear.loose = false; replayCam(f, v, dt, time); focus = { x: f[0], y: f[1], z: f[2] }; snd.frame(r, 0); }
     else if (flying) { F = pilot.pose(); gear.loose = false; if (state === 'play') flyCam(dt); snd.frame({ speed: 0, slip: 0, edge: 0, brake: 0 }, .3); }

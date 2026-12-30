@@ -6,7 +6,7 @@ import { boneOrg } from './body.js';
 import { valmis, lataa } from './kangas.js';
 import { haeR } from './elava.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), BACK = .046, TILT = .1;
-export const SKI = { z: .212, y: -.16, x: .064, tilt: TILT };      // suksien keskikohta rintakehän luusta
+export const SKI = { z: .212, y: .07, x: .064, tilt: TILT };      // suksien keskikohta rintakehän luusta
 let M; const mats = () => M ||= { web: std({ color: '#17181b', roughness: .85 }, { key: 'hihna', vHead: 'varying vec2 vS;', vPos: 'vS = uv;', fHead: 'varying vec2 vS;', fColor: 'diffuseColor.rgb *= .78 + .3 * step(.5, fract(vS.x * 160.)) * step(.12, vS.y) * step(vS.y, .88) + .25 * smoothstep(.03, .0, abs(abs(vS.y - .5) - .4));' }), pad: std({ color: '#222428', roughness: .9 }, { key: 'pl' }), clip: std({ color: '#0c0d0e', roughness: .35 }, { key: 'pl' }) };
 // takin pinta: pisin matka säteen suunnassa niistä pisteistä, jotka kuuluvat vartaloon
 function skin(g) { const P = g.attributes.position, I = g.attributes.skinIndex, S = g.attributes.skinWeight, L = []; for (let i = 0; i < P.count; i++) { let w = 0; for (let k = 0; k < 4; k++) { const b = I.array[i * 4 + k]; if (b < 2) w += S.getComponent(i, k); } if (w > .55 && P.getY(i) > 1) L.push(P.getX(i), P.getY(i), P.getZ(i)); } return L; }
