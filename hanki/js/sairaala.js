@@ -92,7 +92,7 @@ export class Ward {
     } this.gown = n === this.men.length;
   }
   // varjostimet ja mallit valmiiksi, kun vaara alkaa
-  warm() { if (this.hot) return; this.hot = true; const go = () => { this.build(); for (const id of ['sp0', 'sp1']) man(id).catch(() => 0); try { this.r.compileAsync(this.scene, this.cam).catch(() => 0); } catch { /* vanha selain */ } }; (self.requestIdleCallback || setTimeout)(go, { timeout: 4000 }); }
+  warm() { if (this.hot) return; this.hot = true; const go = () => { this.build(); for (const id of ['sp0', 'sp1']) man(id).catch(() => 0); try { this.r.samoin(() => this.r.compileAsync(this.scene, this.cam).catch(() => 0)); } catch { /* vanha selain */ } }; (self.requestIdleCallback || setTimeout)(go, { timeout: 4000 }); }
   enter(cause, cb) {
     const k = SAY[cause] ? cause : 'luoti'; this.build(); this.cause = k; this.cb = cb; this.on = true; this.vis = this.kit().map(o => o.visible); this.home = this.kit().map(o => o.parent); this.parts = this.kit(); this.inn(true); for (const o of this.parts) o.visible = false; this.parts[0].visible = true; this.scene.add(this.parts[0]);
     const L = SAY[k][this.fi ? 0 : 1]; this.line = L[Math.floor(Math.random() * L.length)]; this.t0 = this.seen.has(k) || this.seen.size > 2 ? 3.1 : 0; this.t = this.t0; this.seen.add(k); this.end = 3.1 + 5.6; this.beat = 0; this.stage(k); this.xray(k); this.said = false; this.w.t = 3; this.e.hidden = false; this.e.querySelector('p').textContent = ''; this.e.querySelector('button').textContent = this.fi ? 'Ohita' : 'Skip'; document.body.classList.add('tuning'); addEventListener('keydown', this.kd, true); this.snd.layer?.('viila', 0); this.step(0);
