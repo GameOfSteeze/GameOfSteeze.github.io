@@ -6769,6 +6769,14 @@ function WebGLProgram( renderer, cacheKey, parameters, bindingStates ) {
 	}
 
 	const vertexGlsl = versionString + prefixVertex + vertexShader;
+	// Hanki: suoja mustia viivoja vastaan. pow() negatiivisesta luvusta ja muut kelvottomat arvot eivät pääse kuvaan
+	if ( parameters.isRawShaderMaterial !== true && parameters.glslVersion !== GLSL3 && ! globalThis.__eiSuojaa ) {
+
+		const mi = fragmentShader.lastIndexOf( 'void main' );
+		if ( mi >= 0 && /gl_FragColor/.test( fragmentShader ) ) fragmentShader = 'float powS( float a, float b ) { return pow( max( a, 0. ), b ); } vec2 powS( vec2 a, vec2 b ) { return pow( max( a, 0. ), b ); } vec3 powS( vec3 a, vec3 b ) { return pow( max( a, 0. ), b ); } vec4 powS( vec4 a, vec4 b ) { return pow( max( a, 0. ), b ); }\n' + ( fragmentShader.slice( 0, mi ) + fragmentShader.slice( mi ).replace( /void\s+main\s*\(\s*(void)?\s*\)/, 'void mainH()' ) ).replace( /\bpow\s*\(/g, 'powS(' ) + '\nvoid main() { mainH(); gl_FragColor = min( max( gl_FragColor, 0. ), 6.0e4 ); }\n';
+
+	}
+
 	const fragmentGlsl = versionString + prefixFragment + fragmentShader;
 
 	// log( '*VERTEX*', vertexGlsl );
