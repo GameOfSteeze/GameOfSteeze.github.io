@@ -21,7 +21,7 @@ export function louhos({ ctx, W, C, L, P, holes, shellM, gems = [], short = 0 })
   const near = [], free = (x, d, m) => !busy(x, d, m) && !W.offNear(x, d, 2) && !near.some(p => Math.hypot(p[0] - x, p[1] - d) < p[2] + m) && Math.hypot(x - W.LODGE.x, d - W.LODGE.d) > 30 && !lift(x, m + 5);
 
   // --- hirsiteline: kaksi jalkaparia, vinotuet ja vaakasiteet. y0 maasta y1:een ---
-  const teline = (x, d, y1, wx = 2.6, wz = 2.2, step = 4.2) => { const y0 = Math.min(Y(x - wx, d - wz), Y(x + wx, d + wz), Y(x, d)) - .8, H = y1 - y0, n = Math.max(1, Math.round(H / step)), at = (sx, sz, t) => V(x + sx * wx * (1 - .34 * t), y0 + H * t, -d + sz * wz * (1 - .2 * t));
+  const teline = (x, d, y1, wx = 2.6, wz = 2.2, step = 4.2) => { const y0 = Math.min(...[-1, 0, 1].flatMap(i => [-1, 0, 1].map(j => Y(x + i * wx * 1.15, d + j * wz * 1.15)))) - .9, H = y1 - y0, n = Math.max(1, Math.round(H / step)), at = (sx, sz, t) => V(x + sx * wx * (1 - .34 * t), y0 + H * t, -d + sz * wz * (1 - .2 * t));
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) hirsi(d, at(sx, sz, 0), at(sx, sz, 1), .24);
     for (let i = 0; i <= n; i++) { const t = i / n; if (i) { for (const s of [-1, 1]) { hirsi(d, at(-1, s, t), at(1, s, t), .16); hirsi(d, at(s, -1, t), at(s, 1, t), .15); } } if (i < n) { const u = (i + 1) / n; for (const s of [-1, 1]) { hirsi(d, at(-1, s, t + .02), at(1, s, u - .02), .11); hirsi(d, at(1, s, t + .02), at(-1, s, u - .02), .11); if (i % 2) hirsi(d, at(s, -1, t + .02), at(s, 1, u - .02), .1); else hirsi(d, at(s, 1, t + .02), at(s, -1, u - .02), .1); } } }
     for (const [sx, sz] of [[0, 0]]) W.addObstacle({ x: x + sx, d: d + sz, y: y0, r: Math.max(wx, wz) * .95, h: 16 }); near.push([x, d, 5]); return at; };

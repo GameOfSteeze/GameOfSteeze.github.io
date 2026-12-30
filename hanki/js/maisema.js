@@ -21,12 +21,18 @@ function fall(w, at, out, seed, nu, nv, K = 1) {
 }
 export function maisema(ctx) {
   if (!W.MAP.rosot) return; const { mesh, nightE, shade, q } = ctx, k = q.low ? .5 : 1;
-  const ice = std({ color: '#ffffff', roughness: .16, metalness: 0, envMapIntensity: 1.3, side: THREE.DoubleSide }, { key: 'jaaputous', vHead: 'varying vec2 vQ;', vPos: 'vQ = uv;', fHead: 'varying vec2 vQ;', fColor: `{ float a = texture2D(uNoise, vec2(vQ.x * .9, vQ.y * .05)).r, b = texture2D(uNoise, vec2(vQ.x * 4.1, vQ.y * .16 + .3)).r, c = texture2D(uNoise, vWP.xy * .35 + vWP.z * .3).r;
-      float t = smoothstep(.32, .68, a * .6 + b * .4); diffuseColor.rgb = mix(vec3(.12, .4, .56), vec3(.58, .79, .9), t); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.9, .94, .97), smoothstep(.5, .72, b * .55 + c * .45) * .8 + .5 * smoothstep(.55, .95, vWN.y)); }`,
-    fRough: '{ float r2 = texture2D(uNoise, vWP.xy * .8 + vWP.z).r; roughnessFactor = mix(.06, .5, smoothstep(.35, .7, r2)); }',
-    fEmis: nightE + shade + 'totalEmissiveRadiance += diffuseColor.rgb * vec3(.01, .05, .075) * (1. + 2.5 * pow(max(1. - abs(dot(normalize(cameraPosition - vWP), normalize(vWN))), 0.), 2.)) * (1. - .55 * uNight);' });
+  const ice = std({ color: '#ffffff', roughness: .16, metalness: 0, envMapIntensity: 1.3, side: THREE.DoubleSide }, { key: 'jaaputous', vHead: 'varying vec2 vQ;', vPos: 'vQ = uv;', fHead: 'varying vec2 vQ;', fColor: `float jSn; vec3 jN; {   // vQ on kuuden metrin yksiköissä: valumat noin viisi kertaa leveyttään pidempiä, väliin halkeamia ja lunta hyllyillä
+      vec2 q = vQ, wp = texture2D(uNoise, q * .13).gb - .5; q += wp * vec2(.22, .5); float ds = length(vWP - cameraPosition), lh = 1. - smoothstep(14., 60., ds);
+      vec4 a = texture2D(uNoise, q * vec2(.62, .12)), b = texture2D(uNoise, q * vec2(2.1, .47) + .3), c = texture2D(uNoise, q * 1.15 + wp), f = texture2D(uNoise, q * vec2(5.3, 3.1)), e = texture2D(uNoise, q * .31 + .7);
+      float t = a.r * .55 + b.r * .3 + c.r * .15, dp = smoothstep(.3, .66, t); vec3 ice = mix(vec3(.03, .2, .33), vec3(.2, .52, .68), dp); ice = mix(ice, vec3(.6, .79, .87), smoothstep(.55, .74, t + (f.r - .5) * .16));
+      float ck = 1. - smoothstep(.0, .035, abs(c.r - .5 + (f.r - .5) * .12)); ice = mix(ice, vec3(.74, .87, .93), ck * .5 * (.35 + .65 * lh)); ice *= .86 + .28 * f.r;
+      float up = normalize(vWN).y; jSn = smoothstep(.45, .56, up * .62 + e.r * .42 + (c.r - .5) * .34 + (f.r - .5) * .16 * lh); diffuseColor.rgb = mix(ice, vec3(.86, .89, .94) * (.93 + .14 * f.r), jSn);
+      jN = vec3((b.g - .5) * .9 + (f.g - .5) * .14 * lh, (c.b - .5) * .35 + (f.b - .5) * .12 * lh, (c.g - .5) * .3) * mix(1., .35, jSn); }`,
+    fNormal: 'normal = normalize(normal + (viewMatrix * vec4(jN, 0.)).xyz);',
+    fRough: '{ float r2 = texture2D(uNoise, vQ * 1.7).r; roughnessFactor = mix(mix(.2, .5, smoothstep(.35, .7, r2)), .85, jSn); }',
+    fEmis: nightE + shade + 'totalEmissiveRadiance += (1. - jSn) * diffuseColor.rgb * vec3(.02, .10, .14) * (1. + 2.5 * pow(max(1. - abs(dot(normalize(cameraPosition - vWP), normalize(vWN))), 0.), 2.)) * (1. - .55 * uNight);' });
   const wall = (d0, w, s, a, b, seed) => mesh(fall(w, (u, v) => { const d = d0 + (u - .5) * w; return [W.cx(d) + s * (W.hw(d) + b + (a - b) * Math.pow(1 - v, 1.3)), d]; }, [-s, 0], seed, Math.round(w * 5 * k), Math.round(64 * k)), ice);
-  if (W.MAP.id === 'kaira') { wall(492, 15, -1, 22, -2.5, 1.3); wall(697, 14, 1, 17, -2.5, 4.1); wall(694, 15, -1, 22, -2.5, 7.7); }
+  // vanhan radan seinien jääputoukset jäivät uudella radalla makaamaan loivalle hangelle, joten ne lähtivät
   const B = W.BIG, w = 74; if (B) mesh(fall(w, (u, v) => { const x = W.cx(B.d) - 3 + (u - .5) * w; return [x, B.d - .6 + (B.a + 21 + 7 * noise(x / 8, 3.3)) * Math.pow(v, .95)]; }, [0, -1], 2.2, Math.round(w * 4 * k), Math.round(56 * k), .3), ice);
 }
 

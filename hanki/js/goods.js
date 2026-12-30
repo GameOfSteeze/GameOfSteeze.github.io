@@ -41,6 +41,7 @@ export const GAGS = [
   { id: 'sateenkaari', eur: 25000, smoke: 2, fi: 'Sateenkaarivana', en: 'Rainbow trail', dfi: 'Savu vaihtaa väriä koko laskun ajan.', den: 'The smoke changes colour all the way down.' },
   { id: 'disko', eur: 40000, hat: 3, fi: 'Diskopallo', en: 'Disco ball', dfi: 'Oikeita peililaattoja pään ympärillä. Et näe mitään.', den: 'Real mirror tiles around your head. You see nothing.' },
   { id: 'kruunu', eur: 200000, hat: 4, fi: 'Rinteen kruunu', en: 'Crown of the slope', dfi: 'Kultaa, rubiineja ja samettia. Kaikki tietävät, kuka johtaa.', den: 'Gold, rubies and velvet. Everyone knows who rules.' },
+  { id: 'flash', eur: 50000, n: 3, fi: 'Flashbang', en: 'Flashbang', dfi: 'Kolme kappaletta. Sokaisee kaikki, jotka katsovat kohti, myös kaverit ja sinut itsesi.', den: 'Three of them. Blinds everyone looking at it, friends and you included.' },
 ];
 export const HOUSES = [
   { id: 'kioski', eur: 40000, rent: 700, fi: 'Grillikioski', en: 'Grill kiosk', dfi: 'Makkaraa rinteen reunalla. Pieni mutta varma tulo.', den: 'Sausages by the slope. Small but steady income.' },

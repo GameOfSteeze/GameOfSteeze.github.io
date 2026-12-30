@@ -3,6 +3,8 @@
 // on(e, G) palauttaa, montako askelta tapahtuma vie eteenpäin; -1 nollaa laskurin
 import * as THREE from 'three';
 const own = i => c => c.wild.own.has(i), armed = c => c.wild.own.size > 0, kill = f => (e, G) => e.kind === 'kill' && f(e, G) ? 1 : 0, air = f => (e, G) => e.kind === 'air' && f(e, G) ? 1 : 0;
+// palkkio kasvaa jokaisesta voitetusta pomosta, jotta keikat kannattavat vielä lopussakin
+const RISE = [1, 1.6, 2.5, 4, 6, 9, 12, 16, 20];
 export const GIGS = [
   { id: 'tanssi', lv: 1, eur: 90, n: 12, sec: 1, inn: 1, fi: ['Tanssijalka', 'Tanssi ravintolassa 12 sekuntia'], en: ['Dancing feet', 'Dance in the restaurant for 12 seconds'], tick: (dt, G) => G.wild.inn() && G.rest.me.dcT ? dt : 0 },
   { id: 'nyrkki', lv: 1, eur: 120, n: 1, inn: 1, fi: ['Kovat nyrkit', 'Lyö voimamittariin vähintään 700'], en: ['Iron fists', 'Score at least 700 on the punch machine'], on: e => e.kind === 'box' && e.f >= 700 ? 1 : 0 },
@@ -60,7 +62,7 @@ export class Gigs {
   constructor(o) { this.v = new THREE.Vector3(); Object.defineProperties(this, Object.getOwnPropertyDescriptors(o)); this.time = 0; this.mem = 0; const a = this.store.get('keikka', null); this.act = a && by(a.id) ? a : null; this.e = document.createElement('div'); this.e.className = 'gig'; this.e.hidden = true; document.body.append(this.e); this.key = ''; this.atTop = false; }
   T(k) { return SAY[k][this.opt.lang === 'fi' ? 0 : 1]; }
   say(k) { this.ui.toast(this.T(k)); }
-  fee(g) { return Math.round(g.eur * this.rate() / 10) * 10; }
+  fee(g) { const k = g.eur * this.rate() * RISE[Math.max(0, Math.min(RISE.length - 1, this.store.get('sil', 0)))], s = k < 1000 ? 10 : k < 10000 ? 100 : 500; return Math.round(k / s) * s; }
   // kolme tarjousta: yksi kustakin vaikeudesta, vain sellaisia, joihin varusteet riittävät
   offers() {
     const ok = g => !g.can || g.can(this), last = this.store.get('keikat', []); let L = (this.L || this.store.get('tarjous', [])).map(by).filter(g => g && ok(g)); if (L.length < 3) { L = [1, 2, 3].map(lv => { const c = GIGS.filter(g => g.lv === lv && ok(g)), f = c.filter(g => !last.includes(g.id)), p = f.length ? f : c; return p[Math.floor(Math.random() * p.length)]; }); this.L = L.map(g => g.id); this.store.set('tarjous', this.L); } return L;

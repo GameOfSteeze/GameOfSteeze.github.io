@@ -4,14 +4,17 @@ import { std, canvasTex } from './shared.js';
 import { mergeGeo, box, cyl } from './props.js';
 import { makeDrink, HOUSE } from './drinks.js';
 import { gagItem } from './pila.js';
+import { flashMesh } from './vilku.js';
 export const ITEMS = {
   olut: { fi: 'Olut', en: 'Beer', w: .22, dfi: 'Nousee vähän päähän', den: 'Goes a little to your head' }, shotti: { fi: 'Minttushotti', en: 'Mint shot', w: .4, dfi: 'Menee suoraan jalkoihin', den: 'Goes straight to your legs' }, koka: { fi: 'Kokaiini', en: 'Cocaine', dfi: 'Elämä 250 ja tuplatemput 75 s', den: 'Health 250 and bigger tricks for 75 s' },
   raketti: { fi: 'Raketti', en: 'Rocket', fw: 1, dfi: 'Tähtää ja laukaise', den: 'Aim and launch' }, pata: { fi: 'Ilotulitepata', en: 'Firework battery', fw: 1, dfi: 'Laske maahan ja mene kauemmas', den: 'Set it down and step back' },
+  flash: { fi: 'Flashbang', en: 'Flashbang', thr: 1, dfi: 'Heitä ja katso muualle', den: 'Throw it and look away' },
   pullo: { fi: 'Pullo', en: 'Bottle', thr: 36, dfi: 'Heitä jotakuta', den: 'Throw it at someone' }, lumi: { fi: 'Lumipallo', en: 'Snowball', thr: 3, dfi: 'Heitä kaveria', den: 'Throw it at a friend' },
   evas: { fi: 'Eväsburgeri', en: 'Burger to go', heal: 60, dfi: 'Parantaa 60 elämää', den: 'Heals 60' }, kaakao: { fi: 'Kuuma kaakao', en: 'Hot cocoa', heal: 35, dfi: 'Parantaa 35 elämää', den: 'Heals 35' },
   ea: { fi: 'Ensiapulaukku', en: 'First aid kit', heal: 200, dfi: 'Parantaa kerralla täyteen', den: 'Heals you to full' }, keitto: { fi: 'Mummon keitto', en: "Granny's soup", heal: 200, top: 175, dfi: 'Elämä täyteen ja 75 päälle', den: 'Full health and 75 on top' },
 };
 let M; export function itemMesh(id) {
+  if (id === 'flash') return flashMesh();
   if (id === 'raketti' || id === 'pata') { const g = new THREE.Group(), o = gagItem(id); o.scale.setScalar(id === 'pata' ? .5 : 1); g.add(o); return g; }
   if (id === 'koka') { const m = M ||= {}; m.bag ||= std({ color: '#1d2a33', roughness: .12, transparent: true, opacity: .5, side: THREE.DoubleSide }, { key: 'gun' }); m.pow ||= std({ color: '#f7f6f2', roughness: .95, emissive: '#55544f' }, { key: 'gun' }); m.zip ||= std({ color: '#c80d15', roughness: .5 }, { key: 'gun' }); const g = new THREE.Group(), s = new THREE.SphereGeometry(.03, 18, 12).scale(1, .72, .32).translate(0, -.012, 0); m.lb ||= std({ color: '#16181b', roughness: .6 }, { key: 'gun' }); const fr = mergeGeo([box(.005, .1, .017, -.038, .008, 0), box(.005, .1, .017, .038, .008, 0), box(.081, .005, .017, 0, -.04, 0), box(.05, .016, .0165, 0, .026, 0)]); g.add(new THREE.Mesh(fr, m.lb), new THREE.Mesh(s, m.pow), new THREE.Mesh(box(.074, .092, .014, 0, .008, 0), m.bag), new THREE.Mesh(box(.084, .014, .02, 0, .054, 0), m.zip)); return g; }
   if (id === 'pullo') { const m = M ||= {}; m.glass ||= std({ color: '#1f4a24', roughness: .08, metalness: .1, transparent: true, opacity: .82 }, { key: 'pl4' }); m.lab ||= std({ color: '#efe7d2', roughness: .8 }, { key: 'gun' }); m.red ||= std({ color: '#a80d15', roughness: .6 }, { key: 'gun' }); const g = new THREE.Group(), L = new THREE.LatheGeometry([[0, -.115], [.03, -.115], [.033, -.108], [.033, .02], [.03, .042], [.014, .075], [.0125, .11], [.0145, .112], [.0145, .122], [0, .122]].map(p => new THREE.Vector2(...p)), 30), a = new THREE.Mesh(L, m.glass); a.castShadow = true; g.add(a, new THREE.Mesh(new THREE.CylinderGeometry(.0338, .0338, .062, 30, 1, true).translate(0, -.045, 0), m.lab), new THREE.Mesh(new THREE.CylinderGeometry(.0342, .0342, .018, 30, 1, true).translate(0, -.045, 0), m.red)); return g; }

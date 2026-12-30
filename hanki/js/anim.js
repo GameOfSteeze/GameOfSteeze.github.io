@@ -3,6 +3,7 @@ import { taivuta } from './kangas.js';
 import * as THREE from 'three';
 import * as W from './world.js';
 import { GRABS } from './grabs.js';
+import { strap, SKI } from './hihna.js';
 import { SHJ, REST as R, LEN, mir, boneOrg, NB } from './body.js';
 import { clamp, lerp, smooth, damp, wrapPi, noise } from './util.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), X = V(1), Y = V(0, 1), Z = V(0, 0, 1);
@@ -161,9 +162,9 @@ export class Animator {
 // Siirtää ruudun luihin ja välineisiin
 const qa = Q(), qb = Q(), qc = Q(), v1 = V(), v2 = V(), one = V(1, 1, 1);
 const fist = (u, z) => Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(u, V().crossVectors(z, u), z));
-// sukset selässä kävellessä: ristissä repun tapaan
-const BA = [-1, 1].map(s => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), s * .17).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2)));
-export function skisOnBack(F, gear) { const c = Q().set(F[10], F[11], F[12], F[13]).normalize(); for (let s = 0; s < 2; s++) { gear.skis[s].position.set((s ? 1 : -1) * .03, -.2, .21 + s * .05).applyQuaternion(c).add(V(F[7], F[8], F[9])); gear.skis[s].quaternion.copy(c).multiply(BA[s]); } for (const p of gear.poles) p.visible = false; }
+// sukset selässä kävellessä: rinnakkain kantolevyä vasten, remmit ympäri
+const BA = [-1, 1].map(() => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), SKI.tilt).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2)));
+export function skisOnBack(F, gear, body) { const c = Q().set(F[10], F[11], F[12], F[13]).normalize(), z = strap(body, true); for (let s = 0; s < 2; s++) { const x = (s ? 1 : -1) * SKI.x; gear.skis[s].position.set(x * Math.cos(SKI.tilt), SKI.y + x * Math.sin(SKI.tilt), z + .004).applyQuaternion(c).add(V(F[7], F[8], F[9])); gear.skis[s].quaternion.copy(c).multiply(BA[s]); } for (const p of gear.poles) p.visible = false; }
 export function applyFrame(o, body, gear) {
   let i = 0; const v = () => V(o[i++], o[i++], o[i++]), q = () => Q().set(o[i++], o[i++], o[i++], o[i++]).normalize();
   const P = v(), pq = q(), N = v(), cq = q(), H = v(), hq = q(), pr = () => [v(), v()], el = pr(), wr = pr(), hd = pr(), kn = pr(), an = pr(); const B = body.bones;
@@ -178,7 +179,7 @@ export function applyFrame(o, body, gear) {
     const t = limb(9 + s, hp, kn[s].clone().sub(hp).normalize(), pq, mir(R.kn, sd).sub(mir(R.hip, sd)).normalize()); limb(11 + s, kn[s], an[s].clone().sub(kn[s]).normalize(), t, mir(R.an, sd).sub(mir(R.kn, sd)).normalize());
     set(13 + s, an[s], gear.loose ? t : sq[s]); gear.skis[s].position.copy(sp[s]); gear.skis[s].quaternion.copy(sq[s]); }
   for (let s = 0; s < 2; s++) { v(); gear.poles[s].position.copy(grip[s]); gear.poles[s].quaternion.copy(q()); }
-  if (body.chain) { body.chain.matrix.copy(B[1].matrixWorld); body.chain.matrixWorldNeedsUpdate = true; } if (body.hat) { body.hat.matrix.copy(B[2].matrixWorld); body.hat.matrixWorldNeedsUpdate = true; }
+  if (body.hihna) body.hihna.visible = false; if (body.chain) { body.chain.matrix.copy(B[1].matrixWorld); body.chain.matrixWorldNeedsUpdate = true; } if (body.hat) { body.hat.matrix.copy(B[2].matrixWorld); body.hat.matrixWorldNeedsUpdate = true; }
   taivuta(body); body.lastF = o; body.av?.pose(o, body.grip, body); gear.flex[0].value.set(o[i], o[i + 1]); gear.flex[1].value.set(o[i + 2], o[i + 3]);
   return P;
 }
