@@ -105,7 +105,7 @@ async function boot() {
   for (const k in U) { const v = U[k].value; if (v !== null && !v?.isTexture) U[k].jaettu = true; }   // yhteiset arvot lähetetään ohjelmaa kohden kerran piirtokierroksella (three.module.js: jaettu)
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(64, 1, .12, 14000), post = new Post(renderer, q); if (q.shadow > renderer.capabilities.maxTextureSize) q.shadow = 4096;
   await document.fonts?.load('900 40px "Archivo Black"').catch(() => 0);
-  ui.load(.1); await wait(); await Promise.all([makeTextures(q), loadLogos(), loadRocks()]); ui.load(.25); await wait(); const sky = new Sky(scene, renderer, q), varjo = q.bare ? null : new Varjo(renderer, !!q.dyn); varjo?.bind(scene, sky.sun); sky.set(opt.time); ui.load(.32); await wait();
+  ui.load(.1); await wait(); await Promise.all([makeTextures(q), loadLogos(), loadRocks()]); ui.load(.25); await wait(); const sky = new Sky(scene, renderer, q), varjo = q.bare ? null : new Varjo(renderer, !!q.dyn); varjo?.bind(scene, sky.sun); post.valo = { scene, sun: sky.sun, get aika() { return sky.t?.cave ? null : opt.time; }, get pilvi() { return opt.time === 'sumu' ? null : W.MAP.pilvi; } }; sky.set(opt.time); ui.load(.32); await wait();
   let terrain = makeTerrain(scene, q); ui.load(.6); await wait(); let props = makeProps(scene, renderer, q); ui.load(.8); await wait();
   detail(q); const body = makeBody(q); body.elavana = !!(q.cull >= 800 && !q.fit && params.get('elava') !== '0'); scene.add(body.group); const gear = makeSkis(STYLES.ski[opt.look.ski].c); scene.add(...gear.skis, ...gear.poles); ui.load(.92); await wait();
   const hanki = new Powder(scene, q), tracks = makeTracks(scene), spray = makeSpray(scene, q.spray), snow = makeSnowfall(scene, q.snow);

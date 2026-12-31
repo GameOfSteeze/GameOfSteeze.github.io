@@ -75,9 +75,11 @@ export const SNOW_F = {
     float pn = texture2D(uNoise, vWP.xz * 1.7).r * .6 + texture2D(uNoise, vWP.xz * 6.).r * .4; diffuseColor.rgb = mix(diffuseColor.rgb, vAux.y > 0. ? vec3(.93, .33, .05) : vec3(.02, .3, .72), smoothstep(.25, .6, abs(vAux.y) - pn * .55) * .85);
     gSp = 0.; gSc = vec3(1.); if (dist < 110. && gRock < .9) { vec3 vd = normalize(cameraPosition - vWP); float lv = max(0., log2(dist / 5.)), l0 = floor(lv), lk = lv - l0;
       float gK = uLuo.y > uLuo.x && -vWP.z > uLuo.x + 6. && -vWP.z < uLuo.y - 6. ? 1.7 : uGlit;
-      for (int i = 0; i < 2; i++) { float sc = 95. / exp2(l0 + float(i)); vec2 q = vWP.xz * sc, cell = floor(q); float h1 = glitH(cell), h2 = fract(h1 * 517.3 + dot(vd, vec3(17., 9., 13.)) * 1.6), h3 = fract(h1 * 91.7); vec2 o = fract(q) - .5 - (vec2(h3, fract(h1 * 37.1)) - .5) * .5;
-        float g = step(1. - .03 * gK, h1) * smoothstep(.9, 1., h2) * smoothstep(.5, .1, length(o)) * (i == 0 ? 1. - lk : lk); gSp += g * (.6 + 1.6 * h3 * h3); gSc = mix(gSc, .55 + .9 * clamp(abs(fract(h3 * 7. + vec3(0., .67, .33)) * 6. - 3.) - 1., 0., 1.), step(.01, g) * .45); }
-      gSp *= gK * (1. - gRock) * (1. - smoothstep(50., 110., dist)); }
+      // jokaisella rakeella on oma kallistus: se välähtää vain, kun se peilaa auringon silmään. Vastavaloon kimallus tihenee itsestään auringon sillaksi.
+      vec3 hv = normalize(uSun + vd); vec2 hs = hv.xz / max(hv.y, .08) - gN.xz / max(gN.y, .3) * .8; float hl = length(hs); hs *= min(1., 1.1 / max(hl, .001));
+      for (int i = 0; i < 2; i++) for (int k = 0; k < 2; k++) { float sc = (k == 0 ? 120. : 67.) / exp2(l0 + float(i)); vec2 q = vWP.xz * sc + float(k) * 37.3, cell = floor(q); float h1 = glitH(cell), h2 = fract(h1 * 517.3), h3 = fract(h1 * 91.7), h4 = fract(h1 * 1733.1); vec2 o = fract(q) - .5 - (vec2(h3, fract(h1 * 37.1)) - .5) * .5;
+        vec2 ft = sqrt(-2. * log(max(h1, .002))) * .33 * vec2(cos(h2 * 6.283), sin(h2 * 6.283)); float g = smoothstep(.085, .03, length(ft - hs)) * smoothstep(.5, .12, length(o)) * (i == 0 ? 1. - lk : lk); gSp += g * (.6 + 5. * h4 * h4 * h4); gSc = mix(gSc, .55 + .9 * clamp(abs(fract(h3 * 7. + vec3(0., .67, .33)) * 6. - 3.) - 1., 0., 1.), step(.01, g) * .35); }
+      gSp *= gK * (1. - .7 * uNight) * (1. - gRock) * (1. - smoothstep(50., 110., dist)); }
   }`,
   fNormal: 'normal = normalize((viewMatrix * vec4(gN, 0.)).xyz);',
   fRough: 'roughnessFactor = mix(.78, .92, gRock);',
@@ -93,8 +95,8 @@ export const SNOW_F = {
       vec3 am = reflectedLight.indirectDiffuse * (1. - .76 * gLu), tn = mix(vec3(.84, .88, 1.05), vec3(1.2, 1.13, 1.02), smoothstep(.6, 1.4, sf)); float al = dot(am, vec3(.25, .6, .15)); outgoingLight += (1. - gRock) * (mix(am, vec3(al) * vec3(.93, .99, 1.12), .62 * sk) * (1. + .14 * sk) * mix(vec3(1.), sf * tn, .35 + .65 * sk) - am); outgoingLight *= 1. + cv * .3 * nd * (1. - gRock) * mix(vec3(1.), vec3(1.12, 1., .86), .8); }
     /*K*/{ // auringon vana hangella: rakeet peilaavat matalaa valoa, ja vastavalossa pinta hehkuu läpi
       vec3 vd = normalize(vWP - cameraPosition); float ds = length(vWP - cameraPosition), nl = max(dot(gN, uSun), 0.), sh = smoothstep(.0, .5, lum / (nl + .12)) * (1. - gRock) * (1. - gLu) * smoothstep(-.01, .06, uSun.y); vec4 gr = texture2D(uNoise, vWP.xz * 1.7), g2 = texture2D(uNoise, vWP.xz * .31); vec3 gm = normalize(gN + vec3(gr.g - .5, 0., gr.b - .5) * .5 * (1. - smoothstep(30., 160., ds)) + vec3(g2.g - .5, 0., g2.b - .5) * .35), hv = normalize(uSun - vd);
-      float nh = max(dot(gm, hv), 0.), fr = .03 + .97 * pow(max(1. - max(dot(hv, uSun), 0.), 0.), 5.); outgoingLight += uFogSun * sh * (pow(nh, 46.) * fr * 5.5 * (.35 + 1.3 * smoothstep(.35, .75, gr.r)) * (1. - .75 * uNight) + pow(max(dot(vd, uSun), 0.), 10.) * .16 * (.6 + .8 * gr.r) * (1. - uNight));
-      { float tw = dot(normalize(vd.xz + 1e-4), normalize(uSun.xz)); outgoingLight *= mix(vec3(1.), mix(vec3(.8, .87, 1.0), vec3(.97, .93, .89), smoothstep(-.7, .95, tw)), (1. - gRock) * (1. - uNight) * (1. - uStorm) * (1. - gLu)); }
+      float nh = max(dot(gm, hv), 0.), fr = .03 + .97 * pow(max(1. - max(dot(hv, uSun), 0.), 0.), 5.); outgoingLight += uFogSun * sh * ((pow(nh, 46.) * 7. + pow(nh, 14.) * 2.2) * fr * (.35 + 1.3 * smoothstep(.35, .75, gr.r)) * (1. - .75 * uNight) + pow(max(dot(vd, uSun), 0.), 10.) * .16 * (.6 + .8 * gr.r) * (1. - uNight));
+      { float tw = dot(normalize(vd.xz + 1e-4), normalize(uSun.xz)); outgoingLight *= mix(vec3(1.), mix(vec3(.8, .87, 1.0), mix(vec3(.97, .93, .89), vec3(1.1, 1.07, 1.03), smoothstep(.17, .3, uSun.y)), smoothstep(-.7, .95, tw)), (1. - gRock) * (1. - uNight) * (1. - uStorm) * (1. - gLu)); }
       // pilvien varjot vaeltavat kaukaisilla rinteillä
       if (ds > 140. && uStorm < .5) { float cs = smoothstep(.47, .6, texture2D(uNoise, vWP.xz * .00031 + vec2(uTime * .0011, uTime * .0004)).r * .75 + texture2D(uNoise, vWP.xz * .0011 + uTime * .0013).r * .25) * smoothstep(140., 520., ds) * (1. - uNight); outgoingLight -= reflectedLight.directDiffuse * .62 * cs * gVs * (1. - gLu); }
       // tyynelläkin säällä tuulenpuuskat kuljettavat ohutta lumivirtaa pintaa pitkin
