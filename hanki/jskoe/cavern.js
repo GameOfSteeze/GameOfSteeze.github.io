@@ -9,13 +9,13 @@ import { aukot, sisalla, TILT } from './aukot.js';
 
 const TAU = Math.PI * 2, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 // sulamisveden kovertamat simpukkapinnat: r = korkeus (harjat 1), g/b = kallistus, a = harjan terävyys
-let SC = null; function scallops(low) {
+let SC = null; export function scallops(low) {
   if (SC) return SC; const N = low ? 256 : 512, K = 9, R = rng(77), P = [...Array(K * K)].map((_, i) => [(i % K + .5 + (R() - .5) * .95) / K, ((i / K | 0) + .5 + (R() - .5) * .95) / K, .8 + R() * .5]), D = new Uint8Array(N * N * 4), o = [];
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = x / N, v = y / N, a = Math.floor(u * K), b = Math.floor(v * K); let f1 = 9, f2 = 9, gx = 0, gy = 0; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const p = P[((b + j + K) % K) * K + (a + i + K) % K]; let dx = u - p[0], dy = v - p[1]; dx -= Math.round(dx); dy -= Math.round(dy); const q = (dx * dx * .75 + dy * dy * 1.25) * K * K * p[2]; if (q < f1) { f2 = f1; f1 = q; gx = dx * K * 1.5; gy = dy * K * 2.5; } else if (q < f2) f2 = q; }
     const i = (y * N + x) * 4, e = 1 - clamp((f2 - f1) * 1.6); D[i] = clamp(f1 * 1.15) * 255; D[i + 1] = clamp(.5 + gx * .42) * 255; D[i + 2] = clamp(.5 + gy * .42) * 255; D[i + 3] = e * e * 255; }
   const t = SC = new THREE.DataTexture(D, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
 }
-const TRI = `vec4 triS(sampler2D t, vec3 p, vec3 n, float s, out vec3 g){ vec3 b = pow(abs(n), vec3(4.)); b /= b.x + b.y + b.z; vec4 X = texture2D(t, p.zy * s), Y = texture2D(t, p.xz * s), Z = texture2D(t, p.xy * s); g = vec3(0.); g.zy += (X.gb - .5) * b.x; g.xz += (Y.gb - .5) * b.y; g.xy += (Z.gb - .5) * b.z; return X * b.x + Y * b.y + Z * b.z; }`;
+export const TRI = `vec4 triS(sampler2D t, vec3 p, vec3 n, float s, out vec3 g){ vec3 b = pow(abs(n), vec3(4.)); b /= b.x + b.y + b.z; vec4 X = texture2D(t, p.zy * s), Y = texture2D(t, p.xz * s), Z = texture2D(t, p.xy * s); g = vec3(0.); g.zy += (X.gb - .5) * b.x; g.xz += (Y.gb - .5) * b.y; g.xy += (Z.gb - .5) * b.z; return X * b.x + Y * b.y + Z * b.z; }`;
 // jää: syvänsininen massa, ohuet harjat syaanina, tuhkaraidat, ilmakuplat ja märkä kiilto. lit = laskettu läpivalo, th = ohuus
 const ICE = {
   vHead: 'attribute vec4 lit; varying vec4 vLit;', vPos: 'vLit = lit;', fHead: '#define SISAPINTA\nvarying vec4 vLit; uniform sampler2D uScal; vec3 gN; float gH, gA;' + TRI,

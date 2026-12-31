@@ -1,5 +1,5 @@
 // Rinteen muoto ja suorituspaikat. d = matka alamäkeen (d = -z), x = oikealle.
-import { pikkuvuori, huippu } from './vuoret.js';
+import { pikkuvuori, huippu, asetaVuoret } from './vuoret.js';
 import { clamp, lerp, smooth, noise, ridged } from './util.js';
 import { MAPS } from './maps.js';
 
@@ -436,7 +436,7 @@ const setTunnels = () => { for (const [type, o, d, L, w, name] of MAP.tun || [])
 export const inTunnel = (x, d, m = 0) => tunnels.find(t => d > t.d - m && d < t.d + t.L && Math.abs(x - t.x) < t.w / 2 + .3);
 // Vaihtaa mapin: kaikki taulukot täytetään uudelleen, joten muut moduulit näkevät uuden rinteen suoraan.
 export function loadMap(id) {
-  STORE = null; MAP = MAPS.find(m => m.id === id) || MAPS[0]; LEN = MAP.len; BIG = null; RAILO = null; if (MAP.big) { const [at, k, a, L] = MAP.big; BIG = { d: MAP.uusi ? at : MAP.D(at) + 60, k, a, L }; } for (const a of [features, rails, obstacles, lamps, tunnels, cables]) a.length = 0; offs.length = 0; offB.clear(); bins.clear(); obBins.clear();
+  STORE = null; MAP = MAPS.find(m => m.id === id) || MAPS[0]; asetaVuoret(MAP.vuoret); LEN = MAP.len; BIG = null; RAILO = null; if (MAP.big) { const [at, k, a, L] = MAP.big; BIG = { d: MAP.uusi ? at : MAP.D(at) + 60, k, a, L }; } for (const a of [features, rails, obstacles, lamps, tunnels, cables]) a.length = 0; offs.length = 0; offB.clear(); bins.clear(); obBins.clear();
   let y = 0; for (let i = 0; i <= PN; i++) { prof[i] = y; y -= slopeAt(P0 + i + .5); } const o = prof[-P0]; for (let i = 0; i <= PN; i++) prof[i] -= o; lane(); if (MAP.railo) RAILO = { ...MAP.railo, x: cx(MAP.railo.d0), g: 0, k: 0, t: 0, n: 0 }; { let e = 0; for (let d = 20; d < LEN; d++) e = Math.max(e, CX[d] + HW[d]); LIFTX = e + 17; } LIFTBOT = LEN + (MAP.loppu?.hissi ?? 20); LIFTGATE = LEN + (MAP.loppu?.portti ?? 36); if (MAP.loppu) { const [o, m, t] = MAP.loppu.mokki, d = LEN + m; LODGE = { s: -1, d, x: cx(LEN - 40) + o + 4, w: 11, l: 15, fx: Math.sin(t), fd: -Math.cos(t), y0: MAP.loppu.jarvi ? profile(d) + .1 : profile(LEN + 40) + .3, vuori: 1, x0: cx(LEN - 40), jarvi: MAP.loppu.jarvi ? 1 : 0, tori: MAP.loppu.tyyppi === 'tori' ? 1 : 0 }; } else LODGE = null;
   TAKA = LEN + Math.max(58, LODGE?.jarvi || LODGE?.tori ? MAP.loppu.mokki[1] - 2 : 0); SEA = MAP.look.sea ? profile(LEN + 60) - 16 : -1e4;
   const CF = LIFTS[MAP.id] === 'ilmarata' ? null : cableSpot(); if (!CF) track = null;

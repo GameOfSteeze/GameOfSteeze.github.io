@@ -10,6 +10,7 @@ import { vuoriverkko } from './vuoret.js';
 import { vuoripinta, vuoriaurinko } from './vuoripinta.js';
 import { smooth, clamp } from './util.js';
 
+export const LYHTY = `vec3 lyhty(vec3 p, vec3 n){ float s = 0., k = floor((-p.z - 12.) / 14. + .5); for (int j = -1; j <= 1; j++) { float i = k + float(j); if (i < 0. || i > 127.) continue; vec3 L = texelFetch(uLyT, ivec2(int(i), 0), 0).xyz - p; float r2 = dot(L, L); if (r2 > 190.) continue; vec3 l = L / sqrt(r2); s += max(dot(n, l) * .85 + .15, 0.) / (1.5 + r2) * smoothstep(190., 40., r2) * (1. + .1 * sin(uTime * 9. + i * 2.) * sin(uTime * 5.3 + i)); } return vec3(1., .43, .11) * s * 38. * uLyK; }`;
 export const SPOTS = {};
 export const SNOW_F = {
   key: 'snow', vHead: 'attribute vec4 aux; varying vec4 vAux;', vPos: 'vAux = aux;',
@@ -20,7 +21,7 @@ export const SNOW_F = {
   float glitH(vec2 c) { uvec2 v = uvec2(ivec2(c)) * 1664525u + 1013904223u; v.x += v.y * 1664525u; v.y += v.x * 1664525u; v ^= v >> 16u; v.x += v.y * 1664525u; v.y += v.x * 1664525u; v ^= v >> 16u; return float(v.x >> 8u) / 16777216.; }
   uniform sampler2D uCaveT; uniform float uCaveK, uCaveN; uniform float uStorm, uGlit, uWood, uHp; uniform highp sampler2D uLyT;
   // rinteen lyhdyt: lämmin valo osuu lumen omiin muotoihin, liekki lepattaa
-  vec3 lyhty(vec3 p, vec3 n){ float s = 0., k = floor((-p.z - 12.) / 14. + .5); for (int j = -1; j <= 1; j++) { float i = k + float(j); if (i < 0. || i > 127.) continue; vec3 L = texelFetch(uLyT, ivec2(int(i), 0), 0).xyz - p; float r2 = dot(L, L); if (r2 > 190.) continue; vec3 l = L / sqrt(r2); s += max(dot(n, l) * .85 + .15, 0.) / (1.5 + r2) * smoothstep(190., 40., r2) * (1. + .1 * sin(uTime * 9. + i * 2.) * sin(uTime * 5.3 + i)); } return vec3(1., .43, .11) * s * 38. * uLyK; } varying vec4 vAux;
+  ${LYHTY} varying vec4 vAux;
 #define GX (vAux.x * (1. - mix(.94, .6, uHp) * uStorm))
  uniform sampler2D uVuoP, uVuoA, uVuoS; uniform float uVuoK; float gV, gVl, gVo, gVs, gVm, gFd; vec3 gN, gSc; float gRock, gSp;
   // jyrkällä seinällä kuvio luetaan seinän suunnasta, jottei se veny ylhäältä katsottuna
@@ -33,7 +34,7 @@ export const SNOW_F = {
       float cone = smoothstep(.12, .62, l.y); s += uLampCol * max(dot(n, l), 0.) * cone * 84. / (r2 + 75.) * (1. - smoothstep(16., 40., sqrt(r2))); }
     return s; }`,
   fColor: `if (railossa(vWP)) discard; {
-    vec3 wn = normalize(vWN); float dist = length(vWP - cameraPosition); gV = 0.; gVl = 1.; gVo = 1.; gVs = 1.; gVm = 0.; gFd = 0.; if (uVuoK > .5) { vec2 vu = (vec2(vWP.x, -vWP.z) + vec2(7680., 3840.)) / 15360.; vec4 va = texture2D(uVuoA, vu); gV = smoothstep(.08, .4, va.g); if (gV > .002) { vec3 vp = texture2D(uVuoP, vu).rgb; gVl = vp.b; gVm = va.b * gV; gVo = mix(1., va.r, gV); gVs = mix(1., texture2D(uVuoS, (vu * 1024. + .5) / 1025.).r, gV); vec2 vn = vp.rg * 2. - 1.; wn = normalize(mix(wn, vec3(vn.x, sqrt(max(.02, 1. - dot(vn, vn))), vn.y), gV)); } }
+    vec3 wn = normalize(vWN); float dist = length(vWP - cameraPosition); gV = 0.; gVl = 1.; gVo = 1.; gVs = 1.; gVm = 0.; gFd = 0.; if (uVuoK > .5) { vec2 vu = (vec2(vWP.x, -vWP.z) + vec2(7680., 3840.)) / 15360.; vec2 vq = vec2(mix(vu.x, 1. - vu.x, uVuoM.x), vu.y); vec4 va = texture2D(uVuoA, vq); gV = smoothstep(.08, .4, va.g); if (gV > .002) { vec3 vp = texture2D(uVuoP, vq).rgb; gVl = vp.b; gVm = va.b * gV; gVo = mix(1., va.r, gV); gVs = mix(1., texture2D(uVuoS, (vu * 1024. + .5) / 1025.).r, gV); vec2 vn = vp.rg * 2. - 1.; vec3 vm = vec3(vn.x * (1. - 2. * uVuoM.x), sqrt(max(.02, 1. - dot(vn, vn))), vn.y); if (vWP.y > -250.) vm.xz *= uVuoM.y; wn = normalize(mix(wn, vm, gV)); } }
     float rh, rt, rh2, rt2; vec3 r1 = triN(uRock, vWP, wn, .021, rh, rt), r2 = triN(uRock, vWP, wn, .16, rh2, rt2);
     float rh3, rt3; vec3 r0 = triN(uRock, vWP, wn, .0042, rh3, rt3); float nz = texture2D(uNoise, vWP.xz * .011).r, nz2 = texture2D(uNoise, vWP.xz * .07).r; if (uHp > .5 && wn.y < .8) { nz = sT(uNoise, vWP, wn, .011, 0.).r; nz2 = sT(uNoise, vWP, wn, .07, 0.).r; }   // jyrkänteellä kuvio luetaan seinän suunnasta, jotta lumi ei veny kammaksi
     vec3 bS = pow(abs(wn), vec3(4.)); bS /= bS.x + bS.y + bS.z; float rS = texture2D(uRock, vWP.zy * vec2(.0075, .0032), 2.6).r * bS.x + texture2D(uRock, vWP.xz * .0055, 2.6).r * bS.y + texture2D(uRock, vWP.xy * vec2(.0075, .0032), 2.6).r * bS.z; float steep = 1. - wn.y; float th = .31 - (rS - .5) * .75 + (nz - .5) * .2 + (nz2 - .5) * .1 - (rh - .5) * .1 * (1. - .6 * smoothstep(300., 2500., dist));
@@ -124,7 +125,7 @@ export const LITE = (() => {
 export const BARE = {
   key: 'snowB', vHead: SNOW_F.vHead, vPos: SNOW_F.vPos,
   fHead: SNOW_F.fHead.replace('int j = -2; j <= 2', 'int j = -1; j <= 1'),
-  fColor: `if (railossa(vWP)) discard; { vec3 wn = normalize(vWN); float dist = length(vWP - cameraPosition); gV = 0.; gVl = 1.; gVo = 1.; gVs = 1.; gVm = 0.; gFd = 0.; if (uVuoK > .5) { vec2 vu = (vec2(vWP.x, -vWP.z) + vec2(7680., 3840.)) / 15360.; vec4 va = texture2D(uVuoA, vu); gV = smoothstep(.08, .4, va.g); if (gV > .002) { vec3 vp = texture2D(uVuoP, vu).rgb; gVl = vp.b; gVm = va.b * gV; gVo = mix(1., va.r, gV); gVs = mix(1., texture2D(uVuoS, (vu * 1024. + .5) / 1025.).r, gV); vec2 vn = vp.rg * 2. - 1.; wn = normalize(mix(wn, vec3(vn.x, sqrt(max(.02, 1. - dot(vn, vn))), vn.y), gV)); } } float nz = texture2D(uNoise, vWP.xz * .011).r; vec4 a = texture2D(uNoise, vWP.xz * .19); float loose = 1. - GX, near = 1. - smoothstep(40., 200., dist);
+  fColor: `if (railossa(vWP)) discard; { vec3 wn = normalize(vWN); float dist = length(vWP - cameraPosition); gV = 0.; gVl = 1.; gVo = 1.; gVs = 1.; gVm = 0.; gFd = 0.; if (uVuoK > .5) { vec2 vu = (vec2(vWP.x, -vWP.z) + vec2(7680., 3840.)) / 15360.; vec2 vq = vec2(mix(vu.x, 1. - vu.x, uVuoM.x), vu.y); vec4 va = texture2D(uVuoA, vq); gV = smoothstep(.08, .4, va.g); if (gV > .002) { vec3 vp = texture2D(uVuoP, vq).rgb; gVl = vp.b; gVm = va.b * gV; gVo = mix(1., va.r, gV); gVs = mix(1., texture2D(uVuoS, (vu * 1024. + .5) / 1025.).r, gV); vec2 vn = vp.rg * 2. - 1.; vec3 vm = vec3(vn.x * (1. - 2. * uVuoM.x), sqrt(max(.02, 1. - dot(vn, vn))), vn.y); if (vWP.y > -250.) vm.xz *= uVuoM.y; wn = normalize(mix(wn, vm, gV)); } } float nz = texture2D(uNoise, vWP.xz * .011).r; vec4 a = texture2D(uNoise, vWP.xz * .19); float loose = 1. - GX, near = 1. - smoothstep(40., 200., dist);
     gRock = 0.; vec3 rock = vec3(0.), rn = vec3(0.); if (vAux.x < .995 || abs(vAux.z) > .001) { float rh, rt, rs, r2; rn = triN(uRock, vWP, wn, dist < 90. ? .11 : .021, rh, rt); vec4 bn = texture2D(uNoise, vec2(vWP.x + vWP.z * .6, vWP.y * 1.3 + vWP.z * .4) * .017); rs = .5 + (bn.r - .5) * .8; r2 = bn.r; float steep = 1. - wn.y, th = .31 - (rs - .5) * .6 + (nz - .5) * .25;
       gRock = smoothstep(th, th + .06, steep) * loose * smoothstep(${W.HALF + 5}., ${W.HALF + 18}., abs(vAux.w) + max(0., -vWP.z - 1540.) + max(0., vWP.z)); gRock = max(gRock, smoothstep(.25, .6, -vAux.z + (nz - .5) * .5) * smoothstep(.36, .52, steep));
       rock = mix(uRkA * 8., uRkB * 3.6, clamp(mix(rt, r2, .5) * 1.1, 0., 1.)) * (.25 + 1.1 * rh) * (vAux.z < -.02 ? mix(1., .3, min(1., -vAux.z)) : 1.); }
@@ -179,7 +180,7 @@ export function makeTerrain(scene, q) {
   const inA = (x, d) => x > X0 && x < X1 && d > D0 && d < D1, B = [-912, 912, -768, 2448], inB = (x, d) => x > B[0] + 48 && x < B[1] - 48 && d > B[2] + 48 && d < B[3] - 48;
   if (W.MAP.look.cave) ; else if (q.low) add(patchGeo(B[0], B[2], 114, 201, 16, W.height, 60, inA)); else add(patchGeo(B[0], B[2], 228, 402, 8, W.height, 60, inA)); if (W.MAP.tetonit) { const t = vuoriverkko(q.bare ? 3 : q.low || q.fit ? 1.6 : 1.1, B, inB), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(t.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(t.nor, 3)); g.setAttribute('aux', new THREE.BufferAttribute(t.aux, 4)); g.setIndex(t.idx); g.computeBoundingSphere(); add(g); }
   else if (!W.MAP.look.cave) add(patchGeo(-7680, -3840, q.bare ? 160 : 320, q.bare ? 147 : 294, q.bare ? 96 : 48, (x, d) => W.macroRaw(x, d, 5), 0, inB));
-  vuoripinta(!!W.MAP.tetonit); if (!q.bare) { new Lod(group, q, true); new Niput(group); }
+  vuoripinta(!!W.MAP.tetonit, W.MAP.vuoret); if (!q.bare) { new Lod(group, q, true); new Niput(group); }
   const L0 = q.lod0, L1 = q.lod1; let queue = [];
   return {
     mat, group, dispose() { scene.remove(group); group.traverse(o => o.geometry?.dispose()); },
