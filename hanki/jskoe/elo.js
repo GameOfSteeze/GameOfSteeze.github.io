@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { std } from './shared.js';
 import * as W from './world.js';
 import { damp, clamp } from './util.js';
-const KARTAT = ['kaira', 'neulat'], N = 9;
+const KARTAT = ['kaira', 'neulat', 'betoni'], N = 9;
 // korppi: vartalo pyörähdyskappaleena, viuhkapyrstö ja siivet, joiden kärjessä on erilliset sulat. +z on nokka, siiven kärkiväli 1,25 m
 function korppi() {
   const P = [], I = [], S = []; const v = (x, y, z, s = 0) => { P.push(x, y, z); S.push(s); return P.length / 3 - 1; };

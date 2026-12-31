@@ -38,7 +38,7 @@ export function makeHouses({ mesh, inst, steel, black, snowCap, upd, nightE, sha
   const ribs = (w, h, n) => { const g = new THREE.PlaneGeometry(w, h, n * 4, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const u = (p.getX(i) / w + .5) * n % 1; p.setZ(i, p.getZ(i) + (u > .2 && u < .7 ? .036 : 0)); } g.computeVertexNormals(); return g; };
   const pole = (r, h, x, y, z) => new THREE.CylinderGeometry(r, r, h, 6).translate(x, y, z), bar = (r, l, x, y, z, a) => { const g = new THREE.CylinderGeometry(r, r, l, 6); return (a ? g.rotateX(Math.PI / 2) : g.rotateZ(Math.PI / 2)).translate(x, y, z); };
   const stuff = [];
-  const glassM = std({ color: '#0b1014', roughness: .07, metalness: .0, envMapIntensity: 1.5 }, { key: 'room', vHead: 'varying vec2 vQ; varying vec3 vT, vNn, vH; varying vec2 vSz;', vPos: `vQ = uv - .5;
+  const glassM = std({ color: '#0b1014', roughness: .07, metalness: .0, envMapIntensity: 1.5 }, { key: 'room' + (W.MAP.id === 'betoni' ? 'K' : ''), vHead: 'varying vec2 vQ; varying vec3 vT, vNn, vH; varying vec2 vSz;', vPos: `vQ = uv - .5;
       #ifdef USE_INSTANCING
         vT = normalize(instanceMatrix[0].xyz); vNn = normalize(instanceMatrix[2].xyz); vSz = vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz)); vec3 o = instanceMatrix[3].xyz; vH = fract(sin(vec3(dot(o, vec3(12.98, 78.2, 37.7)), dot(o, vec3(39.3, 11.1, 83.1)), dot(o, vec3(73.1, 52.2, 9.1)))) * 4375.85);
       #endif`, fHead: 'varying vec2 vQ; varying vec3 vT, vNn, vH; varying vec2 vSz;',
@@ -48,10 +48,10 @@ export function makeHouses({ mesh, inst, steel, black, snowCap, upd, nightE, sha
       if (t == t3.z) { vec2 pic = abs(p.xy - vec2(vH.x * 1.6 - .8, .3)); c = mix(c, vec3(vH.z, .3 + vH.y * .4, .35), step(pic.x, .42) * step(pic.y, .3)); c = mix(c, vec3(.2, .15, .12), step(p.y, -.5) * step(abs(p.x + .4 - vH.y), .8)); }
       float tm = 1.9 / rd.z; vec3 pm = ro + rd * tm; if (tm < t) { float so = step(pm.y, -.62) * step(abs(pm.x - vH.z + .5), .75) + step(length((pm.xy - vec2(.9 - vH.x * 1.8, -.55)) * vec2(1.6, .62)), .34) * step(.7, vH.z); c = mix(c, vec3(.13, .1, .1) + vH * .12, clamp(so, 0., 1.)); }
       vec3 L = vec3(0., 1.05, 1.7) - p; float li = 1.4 / (.7 + dot(L, L)) + .16; float lamp = smoothstep(.2, .1, length((ro + rd * ((1.7) / rd.z)).xy - vec2(vH.x - .5, .82))) * step(1.7 / rd.z, t);
-      float on = step(1. - mix(.12, .52, uNight), vH.y * .55 + vH.z * .45 + .06); vec3 tint = mix(vec3(1., .72, .42), mix(vec3(1., .9, .76), vec3(.55, .7, 1.), step(.86, vH.x)), step(.6, vH.x)); vec3 inl = c * li * tint * on + tint * lamp * on * 2.5; vec3 day = c * vec3(.5, .56, .64) * (.24 * exp(-p.z * .45)) * (1. - uNight);
+      float on = step(1. - mix(${W.MAP.id === 'betoni' ? '.46' : '.12'}, .52, uNight), vH.y * .55 + vH.z * .45 + .06); vec3 tint = mix(vec3(1., .72, .42), mix(vec3(1., .9, .76), vec3(.55, .7, 1.), step(.86, vH.x)), step(.6, vH.x)); vec3 inl = c * li * tint * on + tint * lamp * on * 2.5; vec3 day = c * vec3(.5, .56, .64) * (.24 * exp(-p.z * .45)) * (1. - uNight);
       float cu = vH.z > .35 ? smoothstep(.012, -.012, .5 - abs(vQ.x) - (.06 + vH.x * .24)) : 0.; float fold = .75 + .25 * sin(vQ.x * vSz.x * 48.); vec3 cc = mix(vec3(.8, .77, .7), vec3(.55, .32, .28), step(.75, vH.y)) * fold; vec3 cl = cc * (tint * on * .42 + vec3(.22, .24, .27) * (1. - uNight));
       if (vH.x > .88) { float bl = step(vH.y * 1. - .5, vQ.y); cu = max(cu, bl); cl = mix(cl, vec3(.8) * (.6 + .4 * step(.5, fract(vQ.y * 22.))) * (tint * on * .4 + .2 * (1. - uNight)), bl); }
-      vec3 res = mix(inl + day, cl, cu); totalEmissiveRadiance += res * mix(.6, .95, uNight); }` });
+      vec3 res = mix(inl + day, cl, cu); totalEmissiveRadiance += res * mix(${W.MAP.id === 'betoni' ? '1.15, 1.3' : '.6, .95'}, uNight); }` });
   function win(x, y, z, ry, w, h, depth = .06) { wins.push([x, y, z, ry, w, h]); }
   const D = new THREE.Object3D();
   function flush() {
