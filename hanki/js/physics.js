@@ -2,6 +2,7 @@
 import * as W from './world.js';
 import { clamp, lerp, damp, smooth, wrapPi } from './util.js';
 
+const VETO = .75; // kuinka vahvasti linja hakeutuu reilille (ennen v142:ta 1). Reililtä hypätessä apu on täysi, jotta reilille pääsee takaisin.
 const G = 9.81, COM = .92, AIRG = W.AIRG, RAILFLIP = 1.1;     // hyppyrin ilmalento on napakampi kuin pelkkä painovoima, reililtä ponnistus ei
 // Tornin vauhtimäki kulkee maaston yllä: DK on sen laskijan kansi, jota juuri lasketaan
 let DK = null; const onDeck = (x, d) => DK && d > DK.d - 3 && d < DK.d1 && Math.abs(x - DK.x) < 4;
@@ -144,9 +145,9 @@ export class Rider {
   }
   railGuide(dt) { // lähestyttäessä linja hakeutuu reilin keskelle, ellei pelaaja käännä selvästi pois
     if (this.speed < 3 || this.brake > .3) return; const d = this.d; let best = null;
-    for (const r of W.rails) { if (!!r.alla !== AL) continue; const a = r.d - d; if (a < -.5 || a > Math.max(13, this.speed * 1.2)) continue; const off = r.x - this.pos.x; if (Math.abs(off) < 1.7 && (!best || Math.abs(off) < Math.abs(best.off))) best = { a, off }; }
+    for (const r of W.rails) { if (!!r.alla !== AL) continue; const a = r.d - d; if (a < -.5 || a > Math.max(13, this.speed * 1.2)) continue; const off = r.x - this.pos.x; if (Math.abs(off) < 1.7 * VETO && (!best || Math.abs(off) < Math.abs(best.off))) best = { a, off }; }
     if (!best || (this.vel.z > -2) || this.steer * Math.sign(best.off) < -.25) return;
-    const t = Math.max(best.a / -this.vel.z, .18), k = 1 - Math.exp(-5 * this.as * dt); this.vel.x += (clamp(best.off / t * 1.6, -5, 5) - this.vel.x) * k;
+    const t = Math.max(best.a / -this.vel.z, .18), k = 1 - Math.exp(-5 * VETO * this.as * dt); this.vel.x += (clamp(best.off / t * 1.6, -5 * VETO, 5 * VETO) - this.vel.x) * k;
     if (Math.abs(this.steer) < .3 && !this.bu) this.yaw += this.slipAngle(this.fwd, this.vel) * k;
   }
   // hyppyri, jonka vauhtimäessä ollaan ja jota kohti lasketaan
@@ -183,7 +184,7 @@ export class Rider {
     if (!inp.pop) this.load = 0;
     v.y -= this.airG * dt; if (v.y < -27) v.y += (-27 - v.y) * Math.min(1, 1.6 * dt); const sp = v.len(); v.add(v, -.0012 * sp * dt);
     this.landIn -= dt; if ((this.predT -= dt) <= 0) { this.predict(); this.aim = this.railAim(); if (this.aim && this.cork && (this.corkN * Math.PI * 2 - Math.abs(this.flipA)) / Math.max(this.aim.t - .1, .05) > 8) this.aim = null; if (this.aim) this.landIn = Math.min(this.landIn, this.aim.t); this.predT = .06; }      // kesken oleva pyörähdys menee reilin edelle
-    if (this.aim) { const a = this.aim, k = 1 - Math.exp(-6 * dt); v.x += clamp((a.vx - v.x) * k, -22 * dt, 22 * dt); v.y += a.lift * dt; }
+    if (this.aim) { const a = this.aim, h = this.fromRail ? 1 : VETO, k = 1 - Math.exp(-6 * h * dt); v.x += clamp((a.vx - v.x) * k, -22 * h * dt, 22 * h * dt); v.y += a.lift * dt; }
     // Koura kiinni sukseen: tiiviimpi asento pyörii nopeammin (liikemäärämomentti säilyy)
     if (inp.grab && this.airT > .1) { if (this.grab !== inp.grab) { this.grab = inp.grab; this.grabT = 0; } this.grabT += dt; if (this.grabT > .22) this.grabs[this.grab] = (this.grabs[this.grab] || 0) + dt; } else { this.grab = null; this.grabT = 0; }
     const u2y = qRot(this.q, 0, 1, 0).y;
@@ -247,7 +248,7 @@ export class Rider {
     this.q = qNorm(q);
     const uy = u2.y; if (uy < -.1 && !this.wasInv) { this.wasInv = true; this.inv++; } if (uy > .25) this.wasInv = false;
     // Reili vetää kevyesti puoleensa
-    const rl = this.nearRail(2.4, 2.6); if (rl && v.y < 2.5 && rl.s < rl.r.len - .5) { const vs = v.dot(rl.side); v.add(rl.side, clamp(rl.off * 60 - vs * 14, -34, 34) * this.as * dt); if (Math.abs(rl.off) < 1 && rl.dy > .1 && !this.cork) v.y -= 13 * this.as * dt; } // vauhdissakin laskeudutaan reilille eikä sen yli
+    const vk = this.fromRail ? 1 : VETO, rl = this.nearRail(2.4 * vk, 2.6); if (rl && v.y < 2.5 && rl.s < rl.r.len - .5) { const vs = v.dot(rl.side); v.add(rl.side, clamp(rl.off * 60 - vs * 14, -34, 34) * vk * this.as * dt); if (Math.abs(rl.off) < 1 && rl.dy > .1 && !this.cork) v.y -= 13 * this.as * dt; } // vauhdissakin laskeudutaan reilille eikä sen yli
     this.com.add(v, dt); if (RL && !AL && W.RAILO?.g > 0) { const x = this.com.x, d = -this.com.z, e = d - W.railoB(x - W.RAILO.x, W.RAILO.g); if (e > 0 && e < 2.5) { const h = W.height(x, d); if (this.com.y < h + COM && this.com.y > h - .9) { this.com.y = h + COM + .01; if (v.y < -3) v.y = -3; } } }      // juuri ja juuri yli: reuna nostaa laskijan kannelle
     if (AL && !W.railoAuki(this.com.x, -this.com.z)) { const c = W.railoKatto(this.com.x, -this.com.z) - 1.1; if (this.com.y > c) { this.com.y = Math.max(c, W.pohja(this.com.x, -this.com.z) + COM); if (v.y > -.5) v.y = -.5; } } const u = qRot(this.q, 0, 1, 0);
     this.pos.copy(this.com).add(u, -COM); this.fwd = qRot(this.q, 0, 0, -1);
@@ -268,7 +269,7 @@ export class Rider {
     return best;
   }
   railAim() { // lentorata lasketaan etukäteen: jos se osuu lähelle reiliä, linja ohjautuu reilin päälle
-    const v = this.vel, vd = -v.z, d = -this.com.z, y0 = this.com.y - COM, g = this.airG, reach = (this.fromRail ? 3.6 : 2.8) * Math.min(this.as, 1.3); let best = null; if (vd < 4 || this.as < .1) return null;
+    const v = this.vel, vd = -v.z, d = -this.com.z, y0 = this.com.y - COM, g = this.airG, reach = (this.fromRail ? 3.6 : 2.8 * VETO) * Math.min(this.as, 1.3); let best = null; if (vd < 4 || this.as < .1) return null;
     for (const r of W.rails) {
       if (!!r.alla !== AL || r === this.offR && this.time < this.offT || r.d1 < d + 1.5 || r.d - d > 60 || Math.abs(r.x - this.com.x) > 14) continue;
       const t0 = Math.max(0, (r.d + .4 - d) / vd), t1 = (r.d1 - 1 - d) / vd; let hit = null, lift = 0;

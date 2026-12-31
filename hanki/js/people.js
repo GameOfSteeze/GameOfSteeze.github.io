@@ -1,7 +1,7 @@
 // Ihmiset ilman laseja: muotoillut kasvot, silmät, hiukset, kädet ja arkivaatteet. Muodot tehdään etäisyyskentistä vasta kun niitä tarvitaan.
 import * as THREE from 'three';
 import { std, U } from './shared.js';
-import { surf, skin, cone, smin, ell, crease, REST as R, boneOrg, pat } from './body.js';
+import { surfG, skinG, loppuun, cone, smin, ell, crease, REST as R, boneOrg, pat } from './body.js';
 import { smooth, noise, lerp, clamp } from './util.js';
 import { wear, strip, isFem, has } from './avatar.js';
 
@@ -58,8 +58,12 @@ const rigid = g => { const p = g.attributes.position, n = p.count, si = new Uint
 // leikkaa verkosta pois kolmiot hiusrajan ulkopuolelta (raja häivytetään sävyttimessä)
 const trim = (g, f) => { const p = g.attributes.position, a = g.index.array, o = []; const v = new Float32Array(p.count); for (let i = 0; i < p.count; i++) v[i] = f(p.getX(i), p.getY(i), p.getZ(i)); for (let i = 0; i < a.length; i += 3) if (Math.max(v[a[i]], v[a[i + 1]], v[a[i + 2]]) > -.004) o.push(a[i], a[i + 1], a[i + 2]); g.setIndex(o); g.setAttribute('edge', new THREE.BufferAttribute(v, 1)); return g; };
 const C = {}; let low = false; export const quality = q => { low = !!q.low; };
-const head = i => C['h' + i] ||= rigid(surf(headF(FACES[i]), [-.1, 1.42, -.135], [.1, 1.77, .13], low ? .004 : .0026));
-const hair = (k, i) => C['r' + k + (k === 'parta' ? i : '')] ||= trim(surf(k === 'parta' ? HAIRF.parta(FACES[i]) : HAIRF[k], ...BB[k], low ? .0068 : .0046), line[k]);
+// Jokainen muoto on generaattori: warm() tekee sitä muutaman millisekunnin ruudussa, ja jos sitä tarvitaan heti, loppu lasketaan kerralla
+const TEE = {}, teko = k => TEE[k] ||= (k[0] === 'h' && k[1] < 9 ? headG(+k.slice(1)) : k[0] === 'r' ? hairG(...k.slice(1).split(':')) : k[0] === 'l' ? locksG(...k.slice(1).split(':')) : shape[k]()), tarve = k => { if (!C[k]) { const g = teko(k); for (;;) { const v = g.next(); if (C[k]) break; if (v.done) { C[k] = v.value; break; } } delete TEE[k]; } return C[k]; };
+function* headG(i) { return rigid(yield* surfG(headF(FACES[i]), [-.1, 1.42, -.135], [.1, 1.77, .13], low ? .004 : .0026)); }
+const head = i => tarve('h' + i), ki = (k, i) => k + (k === 'parta' ? ':' + i : '');
+function* hairG(k, i) { return trim(yield* surfG(k === 'parta' ? HAIRF.parta(FACES[i]) : HAIRF[k], ...BB[k], low ? .0068 : .0046), line[k]); }
+const hair = (k, i) => tarve('r' + ki(k, i));
 
 // --- Oikeat hiukset: kapeita suortuvia, jotka kasvavat päänahasta ja myötäilevät kampausta ---
 // [määrä, pituus, leveys, nosto, sekavuus]
@@ -69,12 +73,13 @@ const FLOW = {
   etu: (p, o) => p.z < -.01 && p.y > 1.7 ? o.set(-.75, .12, -.55 - p.z * 2) : o.set(p.x * 3, -.3 - 6 * Math.max(0, 1.72 - p.y), .25 + (p.z - .02) * 5),
   pitka: (p, o) => p.z < -.03 && Math.abs(p.x + .012) < .066 && p.y > 1.64 ? o.set(Math.sign(p.x + .012), -.25, .55) : o.set(Math.sign(p.x + .012) * Math.max(0, p.y - 1.66) * 9, -1, Math.max(0, p.y - 1.66) * 5 + .22), nuttura: (p, o) => o.set(-p.x * 1.6, (1.735 - p.y) * 1.2, .108 - p.z), parta: (p, o) => o.set(p.x * .5, -1, -.12),
 };
-function locks(k, i) {
+function* locksG(k, i = 0) {
+  i = +i; { const a = 'r' + ki(k, i); while (!C[a]) { const v = teko(a).next(); if (v.done) { C[a] ||= v.value; delete TEE[a]; } yield; } }
   const f = k === 'parta' ? HAIRF.parta(FACES[i]) : HAIRF[k], base = hair(k, i), bp = base.attributes.position, ed = base.attributes.edge, ix = base.index.array, [N0, len, wid, lift, mess] = LOCK[k], N = low ? N0 * .35 | 0 : N0, SEG = k === 'siili' ? 2 : k === 'pitka' ? 9 : 4, V = SEG * 2 + 2, pos = new Float32Array(N * V * 3), nor = new Float32Array(N * V * 3), uv = new Float32Array(N * V * 3), id = []; let s = 7 + i * 13; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const T = ix.length / 3, cum = new Float32Array(T), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), p = new THREE.Vector3(), n = new THREE.Vector3(), d = new THREE.Vector3(), w = new THREE.Vector3(), q = new THREE.Vector3(); let sum = 0;
   for (let t = 0; t < T; t++) { a.fromBufferAttribute(bp, ix[t * 3]); b.fromBufferAttribute(bp, ix[t * 3 + 1]).sub(a); c.fromBufferAttribute(bp, ix[t * 3 + 2]).sub(a); sum += b.cross(c).length(); cum[t] = sum; }
   const grad = (v, o) => { const e = .0018, f0 = f(v.x, v.y, v.z); o.set(f(v.x + e, v.y, v.z) - f0, f(v.x, v.y + e, v.z) - f0, f(v.x, v.y, v.z + e) - f0).normalize(); return f0; }; let m = 0;
-  for (let g = 0, tr = 0; g < N && tr < N * 3; tr++) {
+  for (let g = 0, tr = 0; g < N && tr < N * 3; tr++) { if (!(tr & 31)) yield;
     const r = R() * sum; let lo = 0, hi = T - 1; while (lo < hi) { const h = (lo + hi) >> 1; if (cum[h] < r) lo = h + 1; else hi = h; } const j = lo * 3; if (Math.min(ed.getX(ix[j]), ed.getX(ix[j + 1]), ed.getX(ix[j + 2])) < .001 * R()) continue;
     let u = R(), v = R(); if (u + v > 1) { u = 1 - u; v = 1 - v; } a.fromBufferAttribute(bp, ix[j]); b.fromBufferAttribute(bp, ix[j + 1]).sub(a); c.fromBufferAttribute(bp, ix[j + 2]).sub(a); p.copy(a).addScaledVector(b, u).addScaledVector(c, v); const L = len * (.6 + .7 * R()), W = wid * (.6 + .8 * R()), up = lift * (.15 + R()), sd = R(), mx = (R() - .5) * mess, my = (R() - .5) * mess, mz = (R() - .5) * mess;
     for (let e = 0; e <= SEG; e++) { const h = e / SEG; const f0 = grad(p, n); p.addScaledVector(n, -f0 + up * Math.sin(Math.min(1, h * 1.4) * 1.5) * (k === 'siili' ? 2.2 * h : 1)); FLOW[k](p, d).normalize(); d.x += mx; d.y += my; d.z += mz; if (k === 'siili') d.addScaledVector(n, .9); else d.addScaledVector(n, -d.dot(n)); d.normalize(); w.crossVectors(d, n).normalize(); const ww = W * (1 - .55 * h * h);
@@ -83,7 +88,7 @@ function locks(k, i) {
   }
   const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(pos.slice(0, m * V * 3), 3)); G.setAttribute('normal', new THREE.BufferAttribute(nor.slice(0, m * V * 3), 3)); G.setAttribute('lk', new THREE.BufferAttribute(uv.slice(0, m * V * 3), 3)); G.setIndex(id); return G;
 }
-const lock = (k, i) => C['l' + k + (k === 'parta' ? i : '')] ||= locks(k, i);
+const lock = (k, i) => tarve('l' + ki(k, i));
 
 // --- Kädet ---
 function handF(x, y, z) {
@@ -111,12 +116,13 @@ const jeansF = (x, y, z) => {
   return Math.max(smin(d, l, .03), .05 - y, y - .985);
 };
 const shoeF = (x, y, z) => { const ax = Math.abs(x) - .14; let d = cone(ax, y, z, S(.17, 0, .014), S(.085, 0, .018), .046, .044); d = smin(d, ell(ax, y - .06, z + .045, .043, .046, .118), .04); d = Math.max(d, .022 - y); const s = Math.hypot(Math.max(Math.abs(ax) - .022, 0), Math.max(Math.abs(z + .04) - .09, 0)) - .027; d = Math.min(d, Math.max(s, Math.abs(y - .014) - .014)); for (const k of [0, 1, 2, 3]) d = Math.min(d, cone(ax, y, z, S(.088 + k * .021, -.016, -.075 + k * .02), S(.088 + k * .021, .016, -.075 + k * .02), .0036, .0036)); return d; };
-const B = [0, 1, 2, 3, 4, 5, 6, 9, 10], shape = { hand: () => skin(surf(handF, [-.73, .88, -.07], [.73, 1.1, .07], low ? .006 : .0036), [5, 6, 7, 8]), jeans: () => skin(surf(jeansF, [-.27, .03, -.2], [.27, 1.0, .2], low ? .016 : .0095), [0, 9, 10, 11, 12]), shoe: () => skin(surf(shoeF, [-.22, -.004, -.2], [.22, .24, .09], low ? .011 : .006), [11, 12, 13, 14]) };
-for (const t of [0, 1, 2]) shape['shirt' + t] = () => skin(surf(shirtF(t), [-.69, .85, -.24], [.69, 1.52, .22], low ? .016 : .0095), B); const get = k => C[k] ||= shape[k]();
+const B = [0, 1, 2, 3, 4, 5, 6, 9, 10], shape = { hand: function* () { return yield* skinG(yield* surfG(handF, [-.73, .88, -.07], [.73, 1.1, .07], low ? .006 : .0036), [5, 6, 7, 8]); }, jeans: function* () { return yield* skinG(yield* surfG(jeansF, [-.27, .03, -.2], [.27, 1.0, .2], low ? .016 : .0095), [0, 9, 10, 11, 12]); }, shoe: function* () { return yield* skinG(yield* surfG(shoeF, [-.22, -.004, -.2], [.22, .24, .09], low ? .011 : .006), [11, 12, 13, 14]); } };
+for (const t of [0, 1, 2]) shape['shirt' + t] = function* () { return yield* skinG(yield* surfG(shirtF(t), [-.69, .85, -.24], [.69, 1.52, .22], low ? .016 : .0095), B); }; const get = tarve;
 
 // --- Materiaalit ---
 // Tekee muodot valmiiksi pala kerrallaan valikossa, jotta ravintolan ovi aukeaa ilman pysähdystä
-const jobs = () => [...Object.keys(shape).map(k => () => get(k)), ...FACES.map((_, i) => () => head(i)), ...new Set(FOLK.flatMap(p => [p.h, 'siili']))].map(j => typeof j === 'string' ? () => lock(j, 0) : j).concat(FOLK.filter(p => p.bd).map(p => () => lock('parta', p.f))); let jl; export const warm = () => { jl ||= jobs(); const j = jl.shift(); j?.(); return jl.length; };
+const jobs = () => [...new Set([...Object.keys(shape), ...FACES.map((_, i) => 'h' + i), ...FOLK.filter(p => p.h).map(p => 'l' + ki(p.h, 0)), 'lsiili', ...FOLK.filter(p => p.bd).map(p => 'l' + ki('parta', p.f))])]; let jl;
+export const warm = (ms = 4) => { jl ||= jobs(); const t = performance.now(); while (jl.length && performance.now() - t < ms) { const k = jl[0]; if (C[k]) { jl.shift(); continue; } const v = teko(k).next(); if (v.done) { C[k] ||= v.value; delete TEE[k]; jl.shift(); } } return jl.length; };
 const G = v => v.toFixed(4), vP = { vHead: 'varying vec3 vR;', vPos: 'vR = position;' };
 const skinM = (u, hand) => std({ color: '#c98f6e', roughness: .52 }, { ...vP, key: hand ? 'skh' : 'skf', uniforms: u, fHead: 'varying vec3 vR; uniform vec3 uHair, uLip; uniform float uStub, uBrow, uMake, uAge;', fColor: hand ? `{ float a = texture2D(uNoise, vR.xy * 14. + vR.z * 9.).r, b = texture2D(uNoise, vR.xz * 47. + vR.y * 31.).r; float al = (abs(vR.x) - .597) * .707 - (vR.y - 1.023) * .707; diffuseColor.rgb *= .8 + .26 * a + .16 * b; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.12, .74, .68), smoothstep(.05, .085, al) * .7); }`
   : `{ vec3 p = vR; float ax = abs(p.x), front = smoothstep(-.02, -.06, p.z); float n1 = texture2D(uNoise, p.xy * 5. + p.z * 3.).r, n2 = texture2D(uNoise, p.xy * 23. + p.z * 17.).r, n3 = texture2D(uNoise, vec2(p.x * 90. + p.z * 60., p.y * 90.)).a; vec3 b0 = diffuseColor.rgb; b0 = mix(vec3(dot(b0, vec3(.3, .55, .15))), b0, .74) * 1.06; vec3 c = b0 * (.8 + .18 * n1 + .16 * n2 + .12 * n3); c = mix(c, c * vec3(1.07, .9, .87), smoothstep(.45, .65, n1) * .6); float mole = smoothstep(.735, .76, texture2D(uNoise, p.xy * 11. + 3.7).r) * front; c = mix(c, c * vec3(.62, .5, .45), mole * .35);

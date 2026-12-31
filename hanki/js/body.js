@@ -34,13 +34,15 @@ const cone = (x, y, z, a, b, ra, rb) => { const bx = b.x - a.x, by = b.y - a.y, 
 const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * .25; };
 const ell = (x, y, z, rx, ry, rz) => { x /= rx; y /= ry; z /= rz; const k = Math.sqrt(x * x + y * y + z * z); x /= rx; y /= ry; z /= rz; return k * (k - 1) / (Math.sqrt(x * x + y * y + z * z) || 1); };
 
-// Surface nets
-function mesh(fn, min, max, h, fast) {
+// Surface nets. Generaattorina, jotta ison muodon voi tehdä monen ruudun aikana pala kerrallaan (people.js warm)
+export const loppuun = g => { let v; do v = g.next(); while (!v.done); return v.value; };
+const mesh = (...a) => loppuun(meshG(...a));
+function* meshG(fn, min, max, h, fast) {
   const n = [0, 1, 2].map(i => Math.ceil((max[i] - min[i]) / h) + 1), [nx, ny, nz] = n, F = new Float32Array(nx * ny * nz), id = new Int32Array(nx * ny * nz).fill(-1), at = (i, j, k) => (k * ny + j) * nx + i, pos = [], idx = [];
-  if (fast) { const b = 4, r = h * b * .87 * 1.7 + .006; for (let k = 0; k < nz; k += b) for (let j = 0; j < ny; j += b) for (let i = 0; i < nx; i += b) { const c = fn(min[0] + (i + 1.5) * h, min[1] + (j + 1.5) * h, min[2] + (k + 1.5) * h), near = Math.abs(c) < r; for (let q = k; q < Math.min(nz, k + b); q++) for (let p = j; p < Math.min(ny, j + b); p++) for (let o = i; o < Math.min(nx, i + b); o++) F[at(o, p, q)] = near ? fn(min[0] + o * h, min[1] + p * h, min[2] + q * h) : c; } }
+  if (fast) { const b = 4, r = h * b * .87 * 1.7 + .006; for (let k = 0; k < nz; k += b) for (let j = 0; j < ny; j += b, yield) for (let i = 0; i < nx; i += b) { const c = fn(min[0] + (i + 1.5) * h, min[1] + (j + 1.5) * h, min[2] + (k + 1.5) * h), near = Math.abs(c) < r; for (let q = k; q < Math.min(nz, k + b); q++) for (let p = j; p < Math.min(ny, j + b); p++) for (let o = i; o < Math.min(nx, i + b); o++) F[at(o, p, q)] = near ? fn(min[0] + o * h, min[1] + p * h, min[2] + q * h) : c; } }
   else for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) F[at(i, j, k)] = fn(min[0] + i * h, min[1] + j * h, min[2] + k * h);
   const E = [[0, 1], [0, 2], [0, 4], [1, 3], [1, 5], [2, 3], [2, 6], [3, 7], [4, 5], [4, 6], [5, 7], [6, 7]];
-  for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+  for (let k = 0; k < nz - 1; k++, yield) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
     const o0 = at(i, j, k), sg = F[o0] < 0, sz = nx * ny; if (sg === F[o0 + 1] < 0 && sg === F[o0 + nx] < 0 && sg === F[o0 + nx + 1] < 0 && sg === F[o0 + sz] < 0 && sg === F[o0 + sz + 1] < 0 && sg === F[o0 + sz + nx] < 0 && sg === F[o0 + sz + nx + 1] < 0) continue;
     const c = []; let m = 0; for (let q = 0; q < 8; q++) { const v = F[at(i + (q & 1), j + (q >> 1 & 1), k + (q >> 2))]; c.push(v); if (v < 0) m++; }
     if (!m || m === 8) continue; let x = 0, y = 0, z = 0, w = 0;
@@ -48,24 +50,25 @@ function mesh(fn, min, max, h, fast) {
     id[at(i, j, k)] = pos.length / 3; pos.push(min[0] + (i + x / w) * h, min[1] + (j + y / w) * h, min[2] + (k + z / w) * h);
   }
   const quad = (a, b, c, d, f) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; f ? idx.push(a, b, c, a, c, d) : idx.push(a, c, b, a, d, c); };
-  for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
+  for (let k = 1; k < nz - 1; k++, yield) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
     const s = F[at(i, j, k)] < 0;
     if (s !== F[at(i + 1, j, k)] < 0) quad(id[at(i, j - 1, k - 1)], id[at(i, j, k - 1)], id[at(i, j, k)], id[at(i, j - 1, k)], s);
     if (s !== F[at(i, j + 1, k)] < 0) quad(id[at(i - 1, j, k - 1)], id[at(i - 1, j, k)], id[at(i, j, k)], id[at(i, j, k - 1)], s);
     if (s !== F[at(i, j, k + 1)] < 0) quad(id[at(i - 1, j - 1, k)], id[at(i, j - 1, k)], id[at(i, j, k)], id[at(i - 1, j, k)], s);
   }
   const N = pos.length / 3, nor = new Float32Array(N * 3), e = h * .6;
-  if (fast) for (let i = 0; i < N; i++) { // normaali suoraan ruudukon arvoista: monta kertaa nopeampi
+  if (fast) for (let i = 0; i < N; i++) { if (!(i & 2047)) yield; // normaali suoraan ruudukon arvoista: monta kertaa nopeampi
     const X = (pos[i * 3] - min[0]) / h, Y = (pos[i * 3 + 1] - min[1]) / h, Z = (pos[i * 3 + 2] - min[2]) / h, a = X | 0, b = Y | 0, c = Z | 0, u = X - a, v = Y - b, w = Z - c, q = at(a, b, c), A = F[q], B = F[q + 1], C = F[q + nx], D = F[q + nx + 1], s = nx * ny, P = F[q + s], Q = F[q + s + 1], R0 = F[q + s + nx], T = F[q + s + nx + 1];
     const gx = lerp(lerp(B - A, D - C, v), lerp(Q - P, T - R0, v), w), gy = lerp(lerp(C - A, D - B, u), lerp(R0 - P, T - Q, u), w), gz = lerp(lerp(P - A, Q - B, u), lerp(R0 - C, T - D, u), v), l = Math.hypot(gx, gy, gz) || 1; nor[i * 3] = gx / l; nor[i * 3 + 1] = gy / l; nor[i * 3 + 2] = gz / l;
   } else for (let i = 0; i < N; i++) { const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2]; let a = fn(x + e, y, z) - fn(x - e, y, z), b = fn(x, y + e, z) - fn(x, y - e, z), c = fn(x, y, z + e) - fn(x, y, z - e); const l = Math.hypot(a, b, c) || 1; nor[i * 3] = a / l; nor[i * 3 + 1] = b / l; nor[i * 3 + 2] = c / l; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(idx); return g;
 }
-export const surf = (f, a, b, h) => mesh(f, a, b, h, true);
+export const surf = (f, a, b, h) => mesh(f, a, b, h, true), surfG = (f, a, b, h) => meshG(f, a, b, h, true);
 export { segD, cone, smin, ell, crease };
-export function skin(g, bones, pw = 5) {
+export const skin = (g, bones, pw) => loppuun(skinG(g, bones, pw));
+export function* skinG(g, bones, pw = 5) {
   const p = g.attributes.position, si = new Uint16Array(p.count * 4), sw = new Float32Array(p.count * 4);
-  for (let i = 0; i < p.count; i++) {
+  for (let i = 0; i < p.count; i++) { if (!(i & 255)) yield;
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
     const w = bones.map(b => { const right = b > 2 ? ((b - 3) % 2 ? 1 : -1) : 0; let d = segD(x, y, z, ...seg[b])[0]; if (right && x * right < -.03) d += .3; if (b > 8 && x * right < 0) d += .4 * smooth(.88, .76, y); if (b < 2) d *= .72; if (b > 8 && bones.length === 9) d = d * 1.3 + .03; return [b, 1 / Math.pow(d + .018, pw)]; }).sort((a, b) => b[1] - a[1]).slice(0, 4);
     // helma: molemmat reidet kantavat sitä tasaisesti, muuten pitkä takki venyy kärjeksi keskeltä
