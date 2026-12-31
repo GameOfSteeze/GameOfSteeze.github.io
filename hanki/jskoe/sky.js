@@ -75,7 +75,13 @@ export class Sky {
     U.uFogCol.value.set(t.fog); U.uFogSun.value.set(t.fogS); U.uFogD.value = t.fd; U.uMist.value.set(...t.mist, 0); U.uShade.value.set(t.shade);
     U.uHp.value = UUSI.kartat.includes(W.MAP.id) ? 1 : 0; U.uLyK.value = W.MAP.id === 'kaira' ? { aamu: .6, paiva: .03, ilta: 1.15, sumu: 1.3, yo: .35 }[name] : 0; this.sun.shadow.intensity = 1 - .15 * (t.night || 0); this.sun.shadow.bias = t.el < 10 ? -.0011 : -.0004; this.nb = t.el < 10 ? .16 : .05; if (!this.isW) this.sun.shadow.normalBias = this.nb; this.sun.color.set(t.sun); this.sun.intensity = t.si; this.r.toneMappingExposure = t.exp;
     u.snow.value.set(t.mid).lerp(C('#fff'), .25).multiplyScalar(t.night === 1 ? 1 : .75); if (t.bn) u.snow.value.set(t.bn).multiplyScalar(t.bk); u.envD.value = t.ed || 0; u.env.value = 1; u.sunDisc.value = 0;
+    this.re = t.repe ? ['sun', 'hor', 'glow', 'fogS'].map(k => [new THREE.Color(t[k]), new THREE.Color(t.repe[k])]) : null; this.rv = -1;
     if (this.rt) this.rt.dispose(); this.rt = this.pm.fromScene(this.envS, .04); this.scene.environment = this.rt.texture; this.scene.environmentIntensity = t.amb * (t.night === 1 ? 3 : 1); u.env.value = 0; u.sunDisc.value = t.storm ? 0 : 1; if (this.hemi) ambient(this.r, this.rt.texture, this.scene.environmentIntensity, this.hemi);
+  }
+  // Myrskyn pilvi repeää noin 40 s välein: aurinko, taivaanranta ja usva lämpenevät hetkeksi ja sulkeutuvat taas siniseen
+  repeama(time, pakko) {
+    if (!this.re) return; const s = .5 + .5 * Math.sin(time * .157 - .9), a = pakko ?? Math.min(1, Math.max(0, (s - .62) / .3)), v = a * a * (3 - 2 * a); if (Math.abs(v - this.rv) < .002) return; this.rv = v; const R = this.re, u = this.u, t = this.t;
+    this.sun.color.copy(R[0][0]).lerp(R[0][1], Math.min(1, v * 1.6)); this.sun.intensity = t.si + (t.repe.si - t.si) * v; u.hor.value.copy(R[1][0]).lerp(R[1][1], v); u.glow.value.copy(R[2][0]).lerp(R[2][1], v).multiplyScalar(.35 + .65 * v); U.uFogSun.value.copy(R[3][0]).lerp(R[3][1], v);
   }
   // Varjoalue seuraa laskijaa hyppäyksittäin (noin 9 m välein, valmiiksi menosuuntaan), jotta paikallaan olevien varjot voi pitää tallessa.
   // Keskikohta osuu aina varjokartan tekselille valon omassa suunnassa, joten reunat eivät väreile siirtymässä

@@ -4,8 +4,10 @@
 // Halo: matala aurinko laakson aukossa, jääkiteitä ilmassa, valokehä vuorten edessä. Myrsky: pilvien raosta murtautuva lämmin valo.
 export const UUSI = {
   kartat: ['kaira', 'neulat'],
-  paiva: { el: 8.6, az: 17, sun: '#ffeed2', si: 13, exp: .5, amb: .8, top: '#123cc0', mid: '#3f94f0', hor: '#dce9ff', glow: '#ffeed0', cloud: '#fff4ea', cloudD: '#a9b6f4', fog: '#a9cdf8', fogS: '#fff0da', cov: .6, size: 2.2, glit: 3.4, halo: 2.4, flare: .3, gr: [1.34, '#04104a', '#fcfbff'] },
-  sumu: { el: 10, az: 17, sun: '#ffbe80', si: 5.2, exp: .74, amb: .78, top: '#141f4c', mid: '#2c3f7c', hor: '#c98a72', glow: '#ffa864', cloud: '#8f9fd6', cloudD: '#1d2856', fog: '#4c64a4', fogS: '#e6a27c', fd: .0024, mist: [-300, 160, .0012], night: .3, cov: .3, shade: '#5676c4', flare: .25, glit: 1.6, gr: [1.24, '#040a2c', '#fff6ea'], A: [.85, .95, 1.25], B: [.5, .7, 1.5] },
+  paiva: { el: 9.5, az: 17, sun: '#fff0d6', si: 11, exp: .45, amb: .8, top: '#0c2ea8', mid: '#2478e4', hor: '#c4defc', glow: '#ffeed0', cloud: '#fff8f0', cloudD: '#9db2f4', fog: '#7fb0f2', fogS: '#e6e2ea', cov: .56, size: 2.1, glit: 3.4, halo: 2.4, flare: .16, gr: [1.44, '#020830', '#fffefb'], A: [.7, .9, 1.38], B: [.32, .62, 1.7] },
+  // myrsky: sininen perusvalo; `repe` = arvot sillä hetkellä, kun pilvi repeää ja aurinko pääsee läpi (sky.js repeama)
+  sumu: { el: 10, az: 17, sun: '#a9bcff', si: 1.5, exp: .84, amb: .8, top: '#101a48', mid: '#2a3f86', hor: '#5a72ba', glow: '#7e92d6', cloud: '#7688cc', cloudD: '#18234f', fog: '#40589e', fogS: '#6d84cc', fd: .0036, mist: [-300, 160, .0013], night: .3, cov: .34, shade: '#4f70c4', flare: .2, glit: 1.6, gr: [1.28, '#030926', '#f8f8ff'], A: [.82, .95, 1.28], B: [.5, .7, 1.5], repe: { sun: '#ffb870', si: 6, hor: '#c98a72', glow: '#ffa864', fogS: '#e6a27c' } },
+  ilta: { sun: '#ffa35c', si: 10.5, amb: 1.15, mid: '#8e66d2', hor: '#ff9e6c', cloudD: '#5644b4', fog: '#8290ee', gr: [1.36, '#050730', '#fff6ea'], A: [.6, .76, 1.46], B: [.24, .48, 1.9] },
 };
 export const SATU = {
   aamu: { el: 12, az: -32, sun: '#ffa468', si: 15, exp: .54, amb: .75, top: '#2a62cc', mid: '#86a8ee', hor: '#ffc8b4', glow: '#ffa866', cloud: '#ffd2da', cloudD: '#8488d6', fog: '#9ab8f4', fogS: '#ffc79c', cov: .5, size: 2.4, gr: [1.24, '#05082c', '#fff6ea'], A: [.75, .88, 1.3], B: [.34, .62, 1.65], bn: '#ffe0cc', bk: .85, ed: .5 },

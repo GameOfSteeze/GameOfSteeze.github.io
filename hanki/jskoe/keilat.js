@@ -3,7 +3,7 @@
 import * as THREE from 'three'; import { U } from './shared.js'; import * as W from './world.js'; import { UUSI } from './tyylit.js';
 const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 // voimakkuus, pilvien aukkojen osuus, usvan korkeus m
-const AIKA = { aamu: [.24, .8, 26], paiva: [.16, .95, 34], ilta: [.13, .85, 24], sumu: [4.5, 1, 60], yo: [.1, .5, 26] }, AIKA2 = { paiva: [.09, .9, 30], sumu: [1.3, 1, 40] };
+const AIKA = { aamu: [.24, .8, 26], paiva: [.16, .95, 34], ilta: [.13, .85, 24], sumu: [4.5, 1, 60], yo: [.1, .5, 26] }, AIKA2 = { paiva: [.045, .9, 30], sumu: [1.3, 1, 40] };
 export class Keilat {
   constructor(q) {
     this.n = q.ultra ? 15 : 11; this.on = true; const S = { dt: { value: null }, pr: { value: new THREE.Vector4() }, px: { value: new THREE.Vector2() } };
@@ -13,7 +13,7 @@ ${D}uniform sampler2DShadow uVs, uVk; uniform sampler2D uNoise; uniform vec3 uVA
 // pilvimeren pinta: isot kummut, niiden päällä pienemmät, hidas ajelehtiminen
 float pinta(vec2 x){ x += time * vec2(1.6, .7); float a = texture2D(uNoise, x * .00021).r, b = texture2D(uNoise, x * .00083 + .37).r, c = texture2D(uNoise, x * .0031 + a * .2).r, d = texture2D(uNoise, x * .0104 - time * .0004).r; return pm.x + pm.y * ((a - .5) * 2.2 + (1. - abs(b * 2. - 1.) * 2.4) * .55 + (c - .5) * .7 + (d - .5) * .22); }
 float nakyy(vec3 p){ vec3 c = (sm * vec4(p, 1.)).xyz; vec2 q = abs(c.xy - .5); if (max(q.x, q.y) < .47 && c.z < 1.) return textureLod(uVs, vec3(c.xy, c.z - .0006), 0.); vec3 f = c * uVA + uVB; q = abs(f.xy - .5); return max(q.x, q.y) < .49 && f.z < 1. && f.z > 0. ? textureLod(uVk, vec3(f.xy, f.z - .001), 0.) : 1.; }
-vec3 keha(vec3 d, float ang){ float q = (ang - .384) / .021, h = d.y; vec3 c = vec3(exp(-pow(q + .3, 2.)), exp(-pow(q, 2.)), exp(-pow(q - .4, 2.))) * vec3(1., .96, .94) * .2 + smoothstep(.384, .41, ang) * exp(-(ang - .384) * 5.) * .09;
+vec3 keha(vec3 d, float ang){ float q = (ang - .384) / .021, h = d.y; vec3 c = vec3(exp(-pow(q + .3, 2.)), exp(-pow(q, 2.)), exp(-pow(q - .4, 2.))) * vec3(1., .96, .94) * .17 + smoothstep(.384, .41, ang) * exp(-(ang - .384) * 9.) * .03;
   vec2 hd = normalize(d.xz), hs = normalize(uSun.xz); float az = acos(clamp(dot(hd, hs), -1., 1.)) * cos(asin(uSun.y)), dy = h - uSun.y, t = (az - .392) / .024; vec3 dog = vec3(exp(-pow(t + .5, 2.)), exp(-pow(t, 2.)), exp(-pow(t - .6, 2.))) + .4 * smoothstep(0., 1., t) * exp(-max(t, 0.) * .45); return c + dog * exp(-pow(dy / .024, 2.)) * 1.5 + vec3(1., .9, .72) * exp(-pow(az / .014, 2.)) * exp(-abs(dy) * 6.) * .28; }
 void main(){
   float z = zz(vUv), L = min(z, 190.); vec3 v = mat3(cw) * vec3((vUv * 2. - 1.) * pr.xy, -1.), C = cw[3].xyz; ivec2 g = ivec2(gl_FragCoord.xy) % 4; float j = (float((g.x * 7 + g.y * 11 + ((g.x ^ g.y) & 1) * 8) % 16) + .5) / 16.;
