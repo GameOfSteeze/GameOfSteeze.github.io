@@ -23,6 +23,7 @@ import { Raid } from './raid.js';
 import { AT } from './roulette.js';
 import { BJ } from './blackjack.js';
 import { Kupit } from './kupit.js';
+import { Shakki } from './shakki.js';
 import { SONGS } from './music.js';
 import { fire as flame } from './flame.js';
 import { MAP } from './world.js';
@@ -165,7 +166,7 @@ export class Restaurant {
     yield 0.47;
     const K = (jacket, pants, head, fit = 1) => ({ jacket, pants, ski: 0, head, fit }); const [f0, f1, f2] = T0.L; this.guests = []; this.guests.push(G(1, K(14, 2, 12, 3), 0, f2)); yield 0.50; this.guests.push(G(2, K(0, 14, 14, 2), 2, f1)); yield 0.56; this.guests.push(G(3, K(12, 6, 2, 3), 1, f0)); yield 0.62; this.guests.push(G(4, K(18, 10, 11, 2), 13, f1)); yield 0.68; this.guests.push(G(5, K(5, 8, 1, 3), this.far ?? 9, this.farEat === false ? null : f0)); yield 0.74; this.guests.push(G(7, K(22, 9, 5, 3), 14)); yield 0.80; this.guests[5].w.phone = 1; yield .81; { const c = this.croupier = G(9, K(15, 1, 3), null); Object.assign(c.w, { x: AT.x, z: AT.z - AT.d / 2 - .42, yaw: Math.PI }); this.guests.push(c); }
     yield .84;
-    { const c = this.croup2 = G(21, K(15, 1, 3), null); Object.assign(c.w, { x: BJ.x, z: BJ.z - .95, yaw: Math.PI }); this.guests.push(c); } this.guests.push((this.fun.kup ||= new Kupit(this.fun)).cast(G)); yield .86;
+    { const c = this.croup2 = G(21, K(15, 1, 3), null); Object.assign(c.w, { x: BJ.x, z: BJ.z - .95, yaw: Math.PI }); this.guests.push(c); } this.guests.push((this.fun.kup ||= new Kupit(this.fun)).cast(G)); yield .86; this.guests.push((this.fun.sha ||= new Shakki(this.fun)).cast(G)); yield .86;
     if (this.arm) { this.guests.push(this.arm.cast(G)); yield .88; }
     if (this.sushi) { this.guests.push(this.sushi.cast(G)); yield .88; }
     if (this.curl) { this.guests.push(this.curl.cast(G)); yield .88; }

@@ -117,4 +117,4 @@ export function drape(w, d, h, { r = .2, dome = 0, y0 = .03, flare = .07, seed =
   for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) { const p = j * N + i, q = j * N + (i + 1) % N; I.push(p, q, p + N, q, q + N, p + N); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
 }
 // milloin peli aukeaa: montako pomoa on voitettu, eli monesko uusi mappi on auki
-export const OPEN = { slot: 0, kup: 1, roul: 2, dart: 3, kisa: 3, bj: 4, box: 5 };
+export const OPEN = { slot: 0, kup: 1, sha: 1, roul: 2, dart: 3, kisa: 3, bj: 4, box: 5 };

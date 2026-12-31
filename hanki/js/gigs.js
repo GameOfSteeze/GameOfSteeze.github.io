@@ -69,7 +69,7 @@ export class Gigs {
   }
   // kuka vieraista tarjoaa mitäkin: antaja vaihtuu vain, jos hän kuolee, lähtee tai suuttuu
   assign() {
-    const R = this.rest, free = g => g && !g.dead && !g.away && !g.hide && !(g.mad > 0), all = [...R.guests.filter(g => g !== R.croupier && g !== R.croup2 && g !== R.fun.kup?.d && !R.fun.bj?.bots.has(g.i)), R.stroll], L = this.offers(), W = this.who ||= new Map(); for (const [id, g] of W) if (!free(g) || !L.some(o => o.id === id)) W.delete(id);
+    const R = this.rest, free = g => g && !g.dead && !g.away && !g.hide && !(g.mad > 0), all = [...R.guests.filter(g => g !== R.croupier && g !== R.croup2 && g !== R.fun.kup?.d && g !== R.fun.sha?.d && !R.fun.bj?.bots.has(g.i)), R.stroll], L = this.offers(), W = this.who ||= new Map(); for (const [id, g] of W) if (!free(g) || !L.some(o => o.id === id)) W.delete(id);
     for (const o of L) if (!W.has(o.id)) { const c = all.filter(g => free(g) && ![...W.values()].includes(g)); if (c.length) W.set(o.id, one(c)); }
   }
   giver(g) { for (const [id, o] of this.who || []) if (o === g) return by(id); return null; }
