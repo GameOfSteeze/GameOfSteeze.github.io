@@ -10,6 +10,8 @@ import { vuoriverkko } from './vuoret.js';
 import { vuoripinta, vuoriaurinko } from './vuoripinta.js';
 import { smooth, clamp } from './util.js';
 
+// Ohi ajavan junan ikkunoiden valo lumella: kaksi janaa hännästä veturiin, ikkunat raidoittavat valoa lähellä
+export const JUNA = `vec3 junavalo(vec3 p, vec3 n){ vec3 a = uJuA - uJuB, b = uJuB - uJuC, m = p - vec3(0., 1.6, 0.); float ta = clamp(dot(m - uJuB, a) / dot(a, a), 0., 1.), tb = clamp(dot(m - uJuC, b) / dot(b, b), 0., 1.); vec3 qa = uJuB + a * ta - m, qb = uJuC + b * tb - m; float da = dot(qa, qa), db = dot(qb, qb); vec3 q = da < db ? qa : qb; float r2 = min(da, db); if (r2 > 260.) return vec3(0.); float s = da < db ? ta * length(a) : tb * length(b), w = mix(1., .55 + .9 * smoothstep(-.35, .5, sin(s * 3.79)), smoothstep(90., 9., r2)); return vec3(1., .5, .17) * max(dot(n, normalize(q)) * .8 + .2, 0.) * w * smoothstep(260., 60., r2) * smoothstep(2.2, 5.5, r2) / (3.5 + r2) * 17.; }`;
 export const LYHTY = `vec3 lyhty(vec3 p, vec3 n){ float s = 0., k = floor((-p.z - 12.) / 14. + .5); for (int j = -1; j <= 1; j++) { float i = k + float(j); if (i < 0. || i > 127.) continue; vec3 L = texelFetch(uLyT, ivec2(int(i), 0), 0).xyz - p; float r2 = dot(L, L); if (r2 > 190.) continue; vec3 l = L / sqrt(r2); s += max(dot(n, l) * .85 + .15, 0.) / (1.5 + r2) * smoothstep(190., 40., r2) * (1. + .1 * sin(uTime * 9. + i * 2.) * sin(uTime * 5.3 + i)); } return vec3(1., .43, .11) * s * 38. * uLyK; }`;
 export const SPOTS = {};
 export const SNOW_F = {
@@ -19,9 +21,10 @@ export const SNOW_F = {
   uniform vec4 uRA, uRB; float saha(float v) { return abs(fract(v) - .5) * 4. - 1.; } float railoZ(float u) { return 1.1 * saha(u / 7.3 + .2) + .5 * saha(u / 2.9 + .6); }
   bool railossa(vec3 p) { if (uRA.w < .5) return false; float u = p.x - uRA.x, d = -p.z; if (abs(u) > 20. || d < uRA.y - 4. || d > uRB.x) return false; float l = 1. - smoothstep(11., 20., abs(u)); if (uRA.z > 0. && d > uRA.y + railoZ(u) * l * smoothstep(2.4, 5., abs(u - uRB.w)) && d < uRA.y + uRA.z * l + railoZ(u + 31.) * l) return true; return d > uRB.x - 4.1 && abs(u) < uRB.z && p.y < uRB.y; }
   float glitH(vec2 c) { uvec2 v = uvec2(ivec2(c)) * 1664525u + 1013904223u; v.x += v.y * 1664525u; v.y += v.x * 1664525u; v ^= v >> 16u; v.x += v.y * 1664525u; v.y += v.x * 1664525u; v ^= v >> 16u; return float(v.x >> 8u) / 16777216.; }
-  uniform sampler2D uCaveT; uniform float uCaveK, uCaveN; uniform float uStorm, uGlit, uWood, uHp; uniform highp sampler2D uLyT;
+  uniform sampler2D uCaveT; uniform float uCaveK, uCaveN; uniform float uStorm, uGlit, uWood, uHp; uniform highp sampler2D uLyT; uniform float uJuK; uniform vec3 uJuA, uJuB, uJuC;
   // rinteen lyhdyt: lämmin valo osuu lumen omiin muotoihin, liekki lepattaa
-  ${LYHTY} varying vec4 vAux;
+  ${LYHTY}
+${JUNA} varying vec4 vAux;
 #define GX (vAux.x * (1. - mix(.94, .6, uHp) * uStorm))
  uniform sampler2D uVuoP, uVuoA, uVuoS; uniform float uVuoK; float gV, gVl, gVo, gVs, gVm, gFd; vec3 gN, gSc; float gRock, gSp;
   // jyrkällä seinällä kuvio luetaan seinän suunnasta, jottei se veny ylhäältä katsottuna
@@ -87,7 +90,7 @@ export const SNOW_F = {
   }`,
   fNormal: 'normal = normalize((viewMatrix * vec4(gN, 0.)).xyz);',
   fRough: 'roughnessFactor = mix(.78, .92, gRock);',
-  fEmis: 'if (uLyK > .01) totalEmissiveRadiance += diffuseColor.rgb * lyhty(vWP, gN); if (uCaveK > .5) totalEmissiveRadiance += diffuseColor.rgb * texture2D(uCaveT, vec2((vWP.x + 128.) / 256., (100. - vWP.z) / 1600.)).rgb * (.45 + .55 * gN.y) * uCaveN * (uCaveK > 1.5 ? .5 : 1.); if (uCaveK > 1.5) diffuseColor.rgb *= .46; if (uNight > .01) totalEmissiveRadiance += diffuseColor.rgb * (lampLight(vWP, gN) * .5 + vec3(.5, .7, 1.15) * uFill * (.6 + .4 * gN.y)) * uNight;',
+  fEmis: 'if (uJuK > .5) totalEmissiveRadiance += diffuseColor.rgb * junavalo(vWP, gN) * (.35 + .65 * uNight + .3 * uStorm); if (uLyK > .01) totalEmissiveRadiance += diffuseColor.rgb * lyhty(vWP, gN); if (uCaveK > .5) totalEmissiveRadiance += diffuseColor.rgb * texture2D(uCaveT, vec2((vWP.x + 128.) / 256., (100. - vWP.z) / 1600.)).rgb * (.45 + .55 * gN.y) * uCaveN * (uCaveK > 1.5 ? .5 : 1.); if (uCaveK > 1.5) diffuseColor.rgb *= .46; if (uNight > .01) totalEmissiveRadiance += diffuseColor.rgb * (lampLight(vWP, gN) * .5 + vec3(.5, .7, 1.15) * uFill * (.6 + .4 * gN.y)) * uNight;',
   fOut: `{ if (gV > .002) { outgoingLight -= (reflectedLight.directSpecular * (1. - gLu) + reflectedLight.indirectSpecular * (1. - .5 * gLu)) * max(gFd * .95, gRock * .5); outgoingLight -= reflectedLight.directDiffuse * (1. - gVs) * (1. - gLu) + reflectedLight.indirectDiffuse * (1. - .76 * gLu) * (1. - gVo) * .75; { vec3 ls = normalize(vec3(uSun.x, .7, uSun.z)); outgoingLight += reflectedLight.indirectDiffuse * (1. - .76 * gLu) * gVo * gV * gRock * (clamp(.35 + 1.5 * dot(gN, ls), .25, 2.1) - 1.) * .8; } outgoingLight = max(outgoingLight, vec3(0.)); } float lum = dot(reflectedLight.directDiffuse, vec3(.33)) * gVs * (1. - gLu) + dot(gKat, vec3(.42)); outgoingLight += gSc * gSp * (lum + .7 * dot(gKat, vec3(.42))) * 11.;
     // valo siroaa lumessa: varjon raja saa kylmän sävyn
     outgoingLight += uShade * .055 * (1. - gRock) * (1. - uNight) * (1. - smoothstep(.0, .5, lum));

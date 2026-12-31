@@ -7,6 +7,7 @@ import { makeHouses } from './houses.js';
 import { RED } from './park.js';
 import { buildSites } from './sites.js';
 import { makeKaupunki } from './kaupunki.js';
+import { makeRata } from './rata.js';
 import { kirsikkapuu, kukkaKuva, makeJapani } from './temppeli.js';
 import { satuKori, satuPiirto, pillow, kivi } from './satu.js';
 import { makeCaves } from './caves.js';
@@ -43,6 +44,7 @@ export function makeScenery(ctx) {
   }
 
   if (C.city) makeKaupunki(ctx, { H, glow, flush, busy, train: 1 });
+  if (W.RATA) makeRata(ctx, { H, glow });
 
   if (C.japan) { // --- Kirsikkavuori: portit, lyhdyt, pagodi, kirsikkapuut ---
     makeJapani(ctx, { glow, busy });
