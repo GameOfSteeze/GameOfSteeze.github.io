@@ -102,6 +102,7 @@ async function boot() {
   const canvas = document.getElementById('c'); let renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); } catch { ui.fail(); return; } renderer.debug.checkShaderErrors = params.has('dev') && !params.has('lataus');
   renderer.shadowMap.enabled = !q.bare; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+  for (const k in U) { const v = U[k].value; if (v !== null && !v?.isTexture) U[k].jaettu = true; }   // yhteiset arvot lähetetään ohjelmaa kohden kerran piirtokierroksella (three.module.js: jaettu)
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(64, 1, .12, 14000), post = new Post(renderer, q); if (q.shadow > renderer.capabilities.maxTextureSize) q.shadow = 4096;
   await document.fonts?.load('900 40px "Archivo Black"').catch(() => 0);
   ui.load(.1); await wait(); await Promise.all([makeTextures(q), loadLogos(), loadRocks()]); ui.load(.25); await wait(); const sky = new Sky(scene, renderer, q), varjo = q.bare ? null : new Varjo(renderer, !!q.dyn); varjo?.bind(scene, sky.sun); sky.set(opt.time); ui.load(.32); await wait();

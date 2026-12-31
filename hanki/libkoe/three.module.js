@@ -5877,6 +5877,8 @@ function parseUniform( activeInfo, addr, container ) {
 
 // Root Container
 
+const _hankiKierros = { n: 1 };
+
 class WebGLUniforms {
 
 	constructor( gl, program ) {
@@ -5940,10 +5942,20 @@ class WebGLUniforms {
 
 	static upload( gl, seq, values, textures ) {
 
+		const kierros = _hankiKierros.n;
+
 		for ( let i = 0, n = seq.length; i !== n; ++ i ) {
 
 			const u = seq[ i ],
 				v = values[ u.id ];
+
+			// Hanki: kaikille materiaaleille yhteinen arvo (merkitty jaettu) lähetetään kullekin ohjelmalle vain kerran piirtokierroksella
+			if ( v.jaettu === true ) {
+
+				if ( u.hK === kierros && u.hV === v ) continue;
+				u.hK = kierros; u.hV = v;
+
+			} else if ( u.hV !== undefined ) u.hV = undefined;
 
 			if ( v.needsUpdate !== false ) {
 
@@ -17516,6 +17528,7 @@ class WebGLRenderer {
 
 			//
 			if ( scene.isScene === true ) scene.onBeforeRender( _this, scene, camera, _currentRenderTarget );
+			_hankiKierros.n ++;
 
 			currentRenderState = renderStates.get( scene, renderStateStack.length );
 			currentRenderState.init( camera );
@@ -17584,6 +17597,7 @@ class WebGLRenderer {
 			const shadowsArray = currentRenderState.state.shadowsArray;
 
 			shadowMap.render( shadowsArray, scene, camera );
+			_hankiKierros.n ++;
 
 			if ( _clippingEnabled === true ) clipping.endShadows();
 
@@ -17663,6 +17677,7 @@ class WebGLRenderer {
 			//
 
 			if ( scene.isScene === true ) scene.onAfterRender( _this, scene, camera );
+			_hankiKierros.n ++;
 
 			// _gl.finish();
 
@@ -18611,7 +18626,10 @@ class WebGLRenderer {
 					// use the current material's .needsUpdate flags to set
 					// the GL state when required
 
-					markUniformsLightsNeedsUpdate( m_uniforms, refreshLights );
+					// Hanki: samat valot on jo lähetetty tälle ohjelmalle tällä kierroksella
+					const samat = refreshLights && program.hK === _hankiKierros.n && program.hL === lights.state.version;
+					if ( refreshLights ) { program.hK = _hankiKierros.n; program.hL = lights.state.version; }
+					markUniformsLightsNeedsUpdate( m_uniforms, refreshLights && ! samat );
 
 				}
 
