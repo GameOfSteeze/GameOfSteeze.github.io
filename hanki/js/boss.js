@@ -9,7 +9,7 @@ export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), R1 = k => 
 const LOW = .28;      // näin korkealle hypännyt on puomin ja piikin yläpuolella
 export class Boss extends Silbon {
   // Aliluokan arvot: koko, sisäkoko, liike ja tehosteiden laji (0 tuli, 1 savu, 2 lumi)
-  constructor(wild, me, L) { super(wild, me, L); }
+  constructor(wild, me, L, malli) { super(wild, me, L, malli); }
   setup(wild, me) { this.haz = []; this.dust = 2; this.gait = { f: 1, sw: .5, lean: -.12, arm: .35, wide: .2 }; this.far = new Set(['gate', 'crawl', 'lanes', 'bars']); this.leaveT = 0; this.dress?.(); super.setup(wild, me); }
   trailS(wild) { const p = this.pos; wild.fx.add(V(p.x + R1(1.4), p.y + this.lift + .3, p.z + R1(1.4)), [R1(2), .3, R1(2)], .8, .9, this.dust, .7, 2); }
   smoke(wild, n, k = 1) { const p = this.pos, S = this.S; for (let i = 0; i < n; i++) wild.fx.add(V(p.x + R1(.5) * S, p.y + this.lift + (.2 + Math.random() * 2) * S, p.z + R1(.5) * S), [R1(3 * k), .6 + Math.random() * 2, R1(3 * k)], (.5 + Math.random() * .5) * (1 + .45 * (S - 1)), .8 + Math.random() * .5, i % 3 ? this.dust : 1, .9, 2); }

@@ -28,8 +28,8 @@ const handF = i => (x, y, z) => {
 const armF = (x, y, z) => { let d = cone(x, y, z, V(0, .03, 0), V(0, -.24, 0), .026, .02); d = smin(d, cone(Math.abs(x), y, z, V(.011, -.05, .004), V(.012, -.56, 0), .0125, .0085), .012); d = smin(d, Math.hypot(x, y - .01, z - .018) - .024, .014); return d + .003 * noise(x * 40, y * 16 + z * 30); };
 const lump = () => { const g = new THREE.IcosahedronGeometry(1.7, 5), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + .22 * noise(x * .9 + 3, y * .9 + z * .8) + .09 * noise(x * 2.6, y * 2.3 + z * 2.9); p.setXYZ(i, x * k, y * k, z * k); } g.computeVertexNormals(); return g; };
 export class Silbon {
-  constructor(wild, me, L = 1) { this.L = L; this.lang = wild.opt.lang; const MAX = this.max = this.base = 1800 + 800 * (L - 1); this.n = 1; this.storm = 4; this.outed = false; this.big = 3.1 + .8 * (L - 1); this.innS = 1.2; this.hot = L > 1; this.ghosts = [];
-    this.build(wild); this.setup(wild, me);
+  constructor(wild, me, L = 1, malli = false) { this.L = L; this.lang = wild.opt.lang; const MAX = this.max = this.base = 1800 + 800 * (L - 1); this.n = 1; this.storm = 4; this.outed = false; this.big = 3.1 + .8 * (L - 1); this.innS = 1.2; this.hot = L > 1; this.ghosts = [];
+    this.build(wild); if (!malli) this.setup(wild, me);
   }
   // malli: aliluokat (boss.js) rakentavat omansa
   build() {
