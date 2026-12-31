@@ -6,7 +6,7 @@ const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position
 const AIKA = { aamu: [.24, .8, 26], paiva: [.16, .95, 34], ilta: [.13, .85, 24], sumu: [4.5, 1, 60], yo: [.1, .5, 26] };
 export class Keilat {
   constructor(q) {
-    this.n = q.ultra ? 22 : 14; this.on = true; const S = { dt: { value: null }, pr: { value: new THREE.Vector4() }, px: { value: new THREE.Vector2() } };
+    this.n = q.ultra ? 15 : 11; this.on = true; const S = { dt: { value: null }, pr: { value: new THREE.Vector4() }, px: { value: new THREE.Vector2() } };
     const D = 'varying vec2 vUv; uniform sampler2D dt; uniform vec4 pr; uniform vec2 px; float zz(vec2 u){ return pr.w / (texture2D(dt, u).r * 2. - 1. + pr.z); }\n';
     this.m = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, vertexShader: VS, uniforms: { ...S, uVs: U.uVs, uVk: U.uVk, uVA: U.uVA, uVB: U.uVB, uNoise: U.uNoise, uSun: U.uSun, uFogCol: U.uFogCol, uFogSun: U.uFogSun, pm: { value: new THREE.Vector4() }, sm: { value: new THREE.Matrix4() }, cw: { value: new THREE.Matrix4() }, col: { value: new THREE.Color() }, o: { value: new THREE.Vector4() }, time: { value: 0 } }, fragmentShader: `precision highp sampler2DShadow;
 ${D}uniform sampler2DShadow uVs, uVk; uniform sampler2D uNoise; uniform vec3 uVA, uVB, uSun, col; uniform mat4 sm, cw; uniform vec4 o, pm; uniform vec3 uFogCol, uFogSun; uniform float time;
@@ -22,8 +22,8 @@ void main(){
   float m = dot(vn, uSun), ph = .55 / pow(1.5 - 1.2 * clamp(m, -1., 1.), 1.5) + .1; ph = min(ph, 1.6); s = max(s - kaikki * .3, 0.) * 1.45;   // tasainen usva pois: vain varjon ja valon ero jää näkyviin
   vec3 ulos = col * s * ph * o.x * .00115; float A = 1.;
   // pilvimeri laaksossa: kuljetaan pilvikerroksen läpi, pinta valaistaan auringon puolelta ja reuna häipyy rinteeseen
-  if (pm.y > 0. && vn.y < -.004) { float hi = pm.x + pm.y * 1.7, lo = pm.x - pm.y * 1.3, ta = max((hi - C.y) / v.y, 0.), tb = min((lo - C.y) / v.y, z), rj = min(tb, 9000.); if (rj > ta) { float dt2 = (rj - ta) / 14., T = 1.; vec3 pc = vec3(0.); vec2 ls = normalize(uSun.xz) * pm.y * 1.5;
-    for (int i = 0; i < 14; i++) { vec3 p = C + v * (ta + dt2 * (float(i) + j)); float H = pinta(p.xz), de = clamp((H - p.y) / (pm.y * .55), 0., 1.); if (de < .01) continue; float a = 1. - exp(-de * min(dt2 * lv, 220.) * .02), sh = clamp(.62 + (H - pinta(p.xz + ls)) / (pm.y * 1.1), 0., 1.), k = clamp((p.y - pm.x) / pm.y * .5 + .6, .15, 1.); vec3 cc = (mix(uFogCol * .62, uFogSun * 1.25 + col * .02, sh * k) + uFogSun * pow(max(m, 0.), 6.) * .5) * o.w; pc += cc * a * T; T *= 1. - a; if (T < .02) break; }
+  if (pm.y > 0. && vn.y < -.004) { float hi = pm.x + pm.y * 1.7, lo = pm.x - pm.y * 1.3, ta = max((hi - C.y) / v.y, 0.), tb = min((lo - C.y) / v.y, z), rj = min(tb, 9000.); if (rj > ta) { float dt2 = (rj - ta) / 9., T = 1.; vec3 pc = vec3(0.); vec2 ls = normalize(uSun.xz) * pm.y * 1.5;
+    for (int i = 0; i < 9; i++) { vec3 p = C + v * (ta + dt2 * (float(i) + j)); float H = pinta(p.xz), de = clamp((H - p.y) / (pm.y * .55), 0., 1.); if (de < .01) continue; float a = 1. - exp(-de * min(dt2 * lv, 220.) * .02), sh = clamp(.62 + (H - pinta(p.xz + ls)) / (pm.y * 1.1), 0., 1.), k = clamp((p.y - pm.x) / pm.y * .5 + .6, .15, 1.); vec3 cc = (mix(uFogCol * .62, uFogSun * 1.25 + col * .02, sh * k) + uFogSun * pow(max(m, 0.), 6.) * .5) * o.w; pc += cc * a * T; T *= 1. - a; if (T < .02) break; }
     float et = smoothstep(9000., 4200., ta); pc *= et; T = mix(1., T, et); ulos = ulos * mix(T, 1., .6) + pc; A = T; } }
   gl_FragColor = vec4(ulos, A);
 }` });

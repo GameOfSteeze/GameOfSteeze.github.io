@@ -93,7 +93,7 @@ export function makeProps(scene, renderer, q) {
 
   // --- Metsä ---
   // Tarkkuudet: lähellä jokainen havunoksa ja lumityyny on oma muotonsa, kauempana sama puu harvemmalla määrällä isompia havuja
-  const TARK = q.bare ? [3] : q.low ? [2, 3] : q.fit ? [1, 2, 3] : [0, 1, 2, 3], TD = (q.bare ? [q.treeR] : q.low ? [16, q.treeR] : q.fit ? [18, 42, q.treeR] : [q.ultra ? 15 : 11, q.ultra ? 40 : 30, q.ultra ? 88 : 66, Math.min(q.treeR, q.ultra ? 165 : 125)]);
+  const TARK = q.bare ? [3] : q.low ? [2, 3] : q.fit ? [1, 2, 3] : [0, 1, 2, 3], TD = (q.bare ? [q.treeR] : q.low ? [16, q.treeR] : q.fit ? [18, 42, q.treeR] : [q.ultra ? 12 : 9, q.ultra ? 28 : 22, q.ultra ? 62 : 50, Math.min(q.treeR, q.ultra ? 125 : 100)]);
   const kinds = [[11, 8.5, 1.95, .6, 0], [23, 6.6, 1.6, .85, 0], [37, 10.5, 2.1, .5, 0], ...(C.forest ? [[51, 9.6, 1.7, .5, 2.6]] : [])].map(([s, H0, sp, sn, up], i) => { const H = H0 + up, tex = BOUGH[2] || boughTex(0, s);
     const vL = 'attribute vec2 laji; varying vec2 vLa; varying vec3 vTr; uniform vec4 uTaipu[4]; uniform float uTime;', vP = TAIPU(H) + `
       vLa = laji; vTr = vec3(length(position.xz), position.y, 0.);

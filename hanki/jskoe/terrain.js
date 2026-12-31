@@ -73,13 +73,13 @@ export const SNOW_F = {
     if (vAux.z > .01) { float sd = fract(-vWP.z / .7), st = smoothstep(.0, .07, sd) * (1. - smoothstep(.93, 1., sd)); vec3 cc = vec3(.24, .25, .26) * (.8 + .4 * a.r) * mix(.35, 1., st); cc = mix(cc, snow, smoothstep(.72, .9, texture2D(uNoise, vWP.xz * vec2(.21, .5)).r + .3 * sd) * .9); float cm = smoothstep(.35, .65, vAux.z); diffuseColor.rgb = mix(diffuseColor.rgb, cc, cm); gN = normalize(mix(gN, vec3(0., 1., mix(-.7, .25, st)), cm * .6)); }
     // hyppyrin nokan väriviiva, ruiskutettu ja kulunut
     float pn = texture2D(uNoise, vWP.xz * 1.7).r * .6 + texture2D(uNoise, vWP.xz * 6.).r * .4; diffuseColor.rgb = mix(diffuseColor.rgb, vAux.y > 0. ? vec3(.93, .33, .05) : vec3(.02, .3, .72), smoothstep(.25, .6, abs(vAux.y) - pn * .55) * .85);
-    gSp = 0.; gSc = vec3(1.); if (dist < 110. && gRock < .9) { vec3 vd = normalize(cameraPosition - vWP); float lv = max(0., log2(dist / 5.)), l0 = floor(lv), lk = lv - l0;
+    gSp = 0.; gSc = vec3(1.); if (dist < 80. && gRock < .9 && uSun.y > -.02) { vec3 vd = normalize(cameraPosition - vWP); float lv = max(0., log2(dist / 5.)), l0 = floor(lv), lk = lv - l0;
       float gK = uLuo.y > uLuo.x && -vWP.z > uLuo.x + 6. && -vWP.z < uLuo.y - 6. ? 1.7 : uGlit;
       // jokaisella rakeella on oma kallistus: se välähtää vain, kun se peilaa auringon silmään. Vastavaloon kimallus tihenee itsestään auringon sillaksi.
       vec3 hv = normalize(uSun + vd); vec2 hs = hv.xz / max(hv.y, .08) - gN.xz / max(gN.y, .3) * .8; float hl = length(hs); hs *= min(1., 1.1 / max(hl, .001));
-      for (int i = 0; i < 2; i++) for (int k = 0; k < 2; k++) { float sc = (k == 0 ? 120. : 67.) / exp2(l0 + float(i)); vec2 q = vWP.xz * sc + float(k) * 37.3, cell = floor(q); float h1 = glitH(cell), h2 = fract(h1 * 517.3), h3 = fract(h1 * 91.7), h4 = fract(h1 * 1733.1); vec2 o = fract(q) - .5 - (vec2(h3, fract(h1 * 37.1)) - .5) * .5;
-        vec2 ft = sqrt(-2. * log(max(h1, .002))) * .33 * vec2(cos(h2 * 6.283), sin(h2 * 6.283)); float g = smoothstep(.085, .03, length(ft - hs)) * smoothstep(.5, .12, length(o)) * (i == 0 ? 1. - lk : lk); gSp += g * (.6 + 5. * h4 * h4 * h4); gSc = mix(gSc, .55 + .9 * clamp(abs(fract(h3 * 7. + vec3(0., .67, .33)) * 6. - 3.) - 1., 0., 1.), step(.01, g) * .35); }
-      gSp *= gK * (1. - .7 * uNight) * (1. - gRock) * (1. - smoothstep(50., 110., dist)); }
+      for (int i = 0; i < 2; i++) for (int k = 0; k < (dist < 22. ? 2 : 1); k++) { float sc = (k == 0 ? 120. : 67.) / exp2(l0 + float(i)); vec2 q = vWP.xz * sc + float(k) * 37.3, cell = floor(q); float h1 = glitH(cell), h2 = fract(h1 * 517.3), h3 = fract(h1 * 91.7), h4 = fract(h1 * 1733.1); vec2 o = fract(q) - .5 - (vec2(h3, fract(h1 * 37.1)) - .5) * .5;
+        vec2 ft = vec2(h2 + h4 - 1., h3 + fract(h1 * 263.9) - 1.) * .85; float g = smoothstep(.085, .03, length(ft - hs)) * smoothstep(.5, .12, length(o)) * (i == 0 ? 1. - lk : lk); gSp += g * (.6 + 5. * h4 * h4 * h4); gSc = mix(gSc, .55 + .9 * clamp(abs(fract(h3 * 7. + vec3(0., .67, .33)) * 6. - 3.) - 1., 0., 1.), step(.01, g) * .35); }
+      gSp *= gK * (1. - .7 * uNight) * (1. - gRock) * (1. - smoothstep(40., 80., dist)); }
   }`,
   fNormal: 'normal = normalize((viewMatrix * vec4(gN, 0.)).xyz);',
   fRough: 'roughnessFactor = mix(.78, .92, gRock);',
