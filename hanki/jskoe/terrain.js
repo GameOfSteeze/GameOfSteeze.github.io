@@ -18,8 +18,10 @@ export const SNOW_F = {
   uniform vec4 uRA, uRB; float saha(float v) { return abs(fract(v) - .5) * 4. - 1.; } float railoZ(float u) { return 1.1 * saha(u / 7.3 + .2) + .5 * saha(u / 2.9 + .6); }
   bool railossa(vec3 p) { if (uRA.w < .5) return false; float u = p.x - uRA.x, d = -p.z; if (abs(u) > 20. || d < uRA.y - 4. || d > uRB.x) return false; float l = 1. - smoothstep(11., 20., abs(u)); if (uRA.z > 0. && d > uRA.y + railoZ(u) * l * smoothstep(2.4, 5., abs(u - uRB.w)) && d < uRA.y + uRA.z * l + railoZ(u + 31.) * l) return true; return d > uRB.x - 4.1 && abs(u) < uRB.z && p.y < uRB.y; }
   float glitH(vec2 c) { uvec2 v = uvec2(ivec2(c)) * 1664525u + 1013904223u; v.x += v.y * 1664525u; v.y += v.x * 1664525u; v ^= v >> 16u; v.x += v.y * 1664525u; v.y += v.x * 1664525u; v ^= v >> 16u; return float(v.x >> 8u) / 16777216.; }
-  uniform sampler2D uCaveT; uniform float uCaveK, uCaveN; uniform float uStorm, uGlit, uWood; varying vec4 vAux;
-#define GX (vAux.x * (1. - .94 * uStorm))
+  uniform sampler2D uCaveT; uniform float uCaveK, uCaveN; uniform float uStorm, uGlit, uWood, uHp; uniform vec3 uLyP[16];
+  // rinteen lyhdyt: lämmin valo osuu lumen omiin muotoihin, liekki lepattaa
+  vec3 lyhty(vec3 p, vec3 n){ float s = 0., k = floor((-p.z - 12.) / 11. + .5); for (int j = -1; j <= 1; j++) { float i = k + float(j); if (i < 0. || i > 15.) continue; vec3 L = uLyP[int(i)] - p; float r2 = dot(L, L); if (r2 > 170.) continue; vec3 l = L / sqrt(r2); s += max(dot(n, l) * .85 + .15, 0.) / (.7 + r2) * smoothstep(170., 60., r2) * (1. + .1 * sin(uTime * 9. + i * 2.) * sin(uTime * 5.3 + i)); } return vec3(1., .43, .11) * s * 24. * uLyK; } varying vec4 vAux;
+#define GX (vAux.x * (1. - mix(.94, .6, uHp) * uStorm))
  uniform sampler2D uVuoP, uVuoA, uVuoS; uniform float uVuoK; float gV, gVl, gVo, gVs, gVm, gFd; vec3 gN, gSc; float gRock, gSp;
   // jyrkällä seinällä kuvio luetaan seinän suunnasta, jottei se veny ylhäältä katsottuna
   vec4 sT(sampler2D t, vec3 p, vec3 n, float s, float o) { vec4 y = texture2D(t, p.xz * s + o); float k = smoothstep(.8, .62, n.y); if (k < .01) return y; vec2 w = pow(abs(n.xz), vec2(3.)); w /= w.x + w.y; vec4 a = texture2D(t, p.zy * s + o), b = texture2D(t, p.xy * s + o); return mix(y, vec4(a.r * w.x + b.r * w.y, .5 + (b.g - .5) * w.y - (a.b - .5) * w.x * sign(n.x) * .6, .5 + (a.g - .5) * w.x - (b.b - .5) * w.y * sign(n.z) * .6, a.a * w.x + b.a * w.y), k); }
@@ -33,23 +35,24 @@ export const SNOW_F = {
   fColor: `if (railossa(vWP)) discard; {
     vec3 wn = normalize(vWN); float dist = length(vWP - cameraPosition); gV = 0.; gVl = 1.; gVo = 1.; gVs = 1.; gVm = 0.; gFd = 0.; if (uVuoK > .5) { vec2 vu = (vec2(vWP.x, -vWP.z) + vec2(7680., 3840.)) / 15360.; vec4 va = texture2D(uVuoA, vu); gV = smoothstep(.08, .4, va.g); if (gV > .002) { vec3 vp = texture2D(uVuoP, vu).rgb; gVl = vp.b; gVm = va.b * gV; gVo = mix(1., va.r, gV); gVs = mix(1., texture2D(uVuoS, (vu * 1024. + .5) / 1025.).r, gV); vec2 vn = vp.rg * 2. - 1.; wn = normalize(mix(wn, vec3(vn.x, sqrt(max(.02, 1. - dot(vn, vn))), vn.y), gV)); } }
     float rh, rt, rh2, rt2; vec3 r1 = triN(uRock, vWP, wn, .021, rh, rt), r2 = triN(uRock, vWP, wn, .16, rh2, rt2);
-    float rh3, rt3; vec3 r0 = triN(uRock, vWP, wn, .0042, rh3, rt3); float nz = texture2D(uNoise, vWP.xz * .011).r, nz2 = texture2D(uNoise, vWP.xz * .07).r;
+    float rh3, rt3; vec3 r0 = triN(uRock, vWP, wn, .0042, rh3, rt3); float nz = texture2D(uNoise, vWP.xz * .011).r, nz2 = texture2D(uNoise, vWP.xz * .07).r; if (uHp > .5 && wn.y < .8) { nz = sT(uNoise, vWP, wn, .011, 0.).r; nz2 = sT(uNoise, vWP, wn, .07, 0.).r; }   // jyrkänteellä kuvio luetaan seinän suunnasta, jotta lumi ei veny kammaksi
     vec3 bS = pow(abs(wn), vec3(4.)); bS /= bS.x + bS.y + bS.z; float rS = texture2D(uRock, vWP.zy * vec2(.0075, .0032), 2.6).r * bS.x + texture2D(uRock, vWP.xz * .0055, 2.6).r * bS.y + texture2D(uRock, vWP.xy * vec2(.0075, .0032), 2.6).r * bS.z; float steep = 1. - wn.y; float th = .31 - (rS - .5) * .75 + (nz - .5) * .2 + (nz2 - .5) * .1 - (rh - .5) * .1 * (1. - .6 * smoothstep(300., 2500., dist));
     gRock = smoothstep(th, th + .055 + dist * .00003, steep) * (1. - vAux.x) * smoothstep(${W.HALF + 5}., ${W.HALF + 18}., abs(vAux.w) + max(0., -vWP.z - 1540.) + max(0., vWP.z));
     gRock = max(gRock, smoothstep(.25, .6, -vAux.z + (nz2 - .5) * .5) * smoothstep(.36, .52, steep + (nz2 - .5) * .16));
     if (gV > .002) gRock = mix(gRock, smoothstep(.44, .56, 1. - gVl + (rS - .5) * .8 + (rh3 - .5) * .55 + (nz2 - .5) * .12 + (rh - .5) * .4 * (1. - smoothstep(700., 3200., dist))), gV);
     // lumi
-    vec3 n = wn; vec4 a = texture2D(uNoise, vWP.xz * .19), b = sT(uNoise, vWP, wn, .83, .3), c = texture2D(uNoise, vWP.xz * .037);
+    vec3 n = wn; vec4 a = texture2D(uNoise, vWP.xz * .19), b = sT(uNoise, vWP, wn, .83, .3), c = texture2D(uNoise, vWP.xz * .037); if (uHp > .5 && wn.y < .8) { a = sT(uNoise, vWP, wn, .19, 0.); c = sT(uNoise, vWP, wn, .037, 0.); }
     float near = 1. - smoothstep(20., 90., dist), loose = 1. - GX;
     n.xz -= ((c.gb - .5) * mix(.16, .5, loose) + (a.gb - .5) * mix(.1, .34, loose) * (1. - smoothstep(60., 260., dist)) + (b.gb - .5) * mix(.16, .3, loose) * near);
     // valokuvattu lumipinta: rakeet ja painaumat läheltä, tuulen muovaama hanki kauempaa
     vec4 s1 = sV(uSnow, vWP, wn, .5, 0.), s2 = sV(uSnow, vWP, wn, .137, .3); float kv = smoothstep(.38, .64, texture2D(uNoise, vWP.xz * .0173 + .6).r * .7 + nz2 * .3); float s3 = texture2D(uSnow, vWP.xz * .0125 + s2.r * .02).a, nr1 = 1. - smoothstep(9., 40., dist); n.xz += (s1.gb - .5) * mix(.45, mix(.38, 1., kv), loose) * nr1 + (s2.gb - .5) * mix(.2, mix(.95, .4, kv), loose) * (1. - smoothstep(35., 150., dist));
     // tuulen pakkaama lumi vuorilla
     n += (r0 * .75 * smoothstep(120., 500., dist) + r1 * .4 * smoothstep(50., 160., dist) * (1. - smoothstep(700., 2200., dist))) * loose;
+    n.xz *= 1. - .42 * uHp * uStorm * (1. - smoothstep(25., 70., dist));
     // rinnekoneen ura
     float lane = (vAux.w + (nz - .5) * 2.) / 5.4, li = floor(lane), lf = fract(lane); float hsh = fract(sin(li * 91.7) * 437.5);
-    float px = vAux.w + vWP.z * (hsh - .5) * .03 + (a.r - .5) * .05, fr = 52.4; float fade = (1. - smoothstep(16., 70., dist)) * GX; fade *= 1. - smoothstep(.45, 1.5, fwidth(px) * fr * .5);
-    float worn = smoothstep(.36, .62, texture2D(uNoise, vWP.xz * vec2(.05, .013)).r); fade *= mix(1., .45, worn);
+    float px = vAux.w + vWP.z * (hsh - .5) * .03 + (a.r - .5) * .05, fr = mix(52.4, 74., uHp); float fade = (1. - smoothstep(mix(16., 9., uHp), mix(70., 46., uHp), dist)) * GX; fade *= 1. - smoothstep(.45, 1.5, fwidth(px) * fr * .5);
+    float worn = smoothstep(.36, .62, texture2D(uNoise, vWP.xz * vec2(.05, .013)).r); fade *= mix(1., .45, worn); if (uHp > .5) { float pu = texture2D(uNoise, vWP.xz * vec2(.021, .034) + .3).r * .6 + texture2D(uNoise, vWP.xz * vec2(.11, .16)).r * .4; fade *= mix(.62, .06, smoothstep(.44, .6, pu)); }
     float cd = cos(px * fr); n.x -= cd * .46 * fade; float gf = (1. - smoothstep(60., 220., dist)) * GX;
     float br = vWP.z * .9 + hsh * 7., bn = floor(br); n.z += (fract(sin(bn * 12.9 + li * 3.1) * 437.) - .5) * .05 * fade;   // jyrsimen rytmi
     float sd0 = (lf - .5) * 5.4, seam = exp(-27.04 * sd0 * sd0), cr = texture2D(uNoise, vWP.xz * vec2(1.1, .5)).r; n.x -= sd0 * 5.2 * seam * .42 * gf * (.8 + .4 * cr); n.xz -= (b.gb - .5) * seam * .5 * gf;
@@ -83,7 +86,7 @@ export const SNOW_F = {
   }`,
   fNormal: 'normal = normalize((viewMatrix * vec4(gN, 0.)).xyz);',
   fRough: 'roughnessFactor = mix(.78, .92, gRock);',
-  fEmis: 'if (uCaveK > .5) totalEmissiveRadiance += diffuseColor.rgb * texture2D(uCaveT, vec2((vWP.x + 128.) / 256., (100. - vWP.z) / 1600.)).rgb * (.45 + .55 * gN.y) * uCaveN * (uCaveK > 1.5 ? .5 : 1.); if (uCaveK > 1.5) diffuseColor.rgb *= .46; if (uNight > .01) totalEmissiveRadiance += diffuseColor.rgb * (lampLight(vWP, gN) * .5 + vec3(.5, .7, 1.15) * uFill * (.6 + .4 * gN.y)) * uNight;',
+  fEmis: 'if (uLyK > .01 && vWP.z > -196.) totalEmissiveRadiance += diffuseColor.rgb * lyhty(vWP, gN); if (uCaveK > .5) totalEmissiveRadiance += diffuseColor.rgb * texture2D(uCaveT, vec2((vWP.x + 128.) / 256., (100. - vWP.z) / 1600.)).rgb * (.45 + .55 * gN.y) * uCaveN * (uCaveK > 1.5 ? .5 : 1.); if (uCaveK > 1.5) diffuseColor.rgb *= .46; if (uNight > .01) totalEmissiveRadiance += diffuseColor.rgb * (lampLight(vWP, gN) * .5 + vec3(.5, .7, 1.15) * uFill * (.6 + .4 * gN.y)) * uNight;',
   fOut: `{ if (gV > .002) { outgoingLight -= (reflectedLight.directSpecular * (1. - gLu) + reflectedLight.indirectSpecular * (1. - .5 * gLu)) * max(gFd * .95, gRock * .5); outgoingLight -= reflectedLight.directDiffuse * (1. - gVs) * (1. - gLu) + reflectedLight.indirectDiffuse * (1. - .76 * gLu) * (1. - gVo) * .75; { vec3 ls = normalize(vec3(uSun.x, .7, uSun.z)); outgoingLight += reflectedLight.indirectDiffuse * (1. - .76 * gLu) * gVo * gV * gRock * (clamp(.35 + 1.5 * dot(gN, ls), .25, 2.1) - 1.) * .8; } outgoingLight = max(outgoingLight, vec3(0.)); } float lum = dot(reflectedLight.directDiffuse, vec3(.33)) * gVs * (1. - gLu) + dot(gKat, vec3(.42)); outgoingLight += gSc * gSp * (lum + .7 * dot(gKat, vec3(.42))) * 11.;
     // valo siroaa lumessa: varjon raja saa kylmän sävyn
     outgoingLight += uShade * .055 * (1. - gRock) * (1. - uNight) * (1. - smoothstep(.0, .5, lum));
@@ -102,7 +105,7 @@ export const SNOW_F = {
       // tyynelläkin säällä tuulenpuuskat kuljettavat ohutta lumivirtaa pintaa pitkin
       if (uStorm < .5 && ds < 420.) { float gu = (1. - gLu) * smoothstep(.5, .66, texture2D(uNoise, vec2((vWP.x - uTime * 5.) * .0045, vWP.z * .006 + uTime * .004)).r); if (gu > .01) { float w1 = texture2D(uNoise, vec2((vWP.x - uTime * 6.) * .021 + vWP.z * .008, vWP.z * .11)).r, w2 = texture2D(uNoise, vec2((vWP.x - uTime * 9.) * .075, vWP.z * .42 + w1 * .8)).r; float dr = smoothstep(.47, .72, w1 * .58 + w2 * .42) * gu * (1. - .7 * gRock) * smoothstep(1.5, 6., ds) * (1. - smoothstep(260., 420., ds)); outgoingLight = mix(outgoingLight, mix(uFogCol, uFogSun, .35 + .4 * pow(max(dot(vd, uSun), 0.), 3.)) * (1. - .55 * uNight) * mix(.45, 1., smoothstep(.03, .4, lum)), dr * mix(.16, .5, smoothstep(.03, .4, lum))); } } }/*k*/
     // tuuli kuljettaa lunta pinnan yli
-    if (uStorm > .01) { float w1 = texture2D(uNoise, vec2((vWP.x - uTime * 13.) * .016 + vWP.z * .006, vWP.z * .085)).r, w2 = texture2D(uNoise, vec2((vWP.x - uTime * 21.) * .05, vWP.z * .31 + w1)).r; outgoingLight = mix(outgoingLight, uFogCol * 1.35, smoothstep(.42, .72, w1 * .62 + w2 * .38) * .75 * uStorm); } }`,
+    if (uStorm > .01) { float w1 = texture2D(uNoise, vec2((vWP.x - uTime * 13.) * .016 + vWP.z * .006, vWP.z * .085)).r, w2 = texture2D(uNoise, vec2((vWP.x - uTime * 21.) * .05, vWP.z * .31 + w1)).r; if (uHp < .5) outgoingLight = mix(outgoingLight, uFogCol * 1.35, smoothstep(.42, .72, w1 * .62 + w2 * .38) * .75 * uStorm); else { vec3 vd = normalize(vWP - cameraPosition); float ds = length(vWP - cameraPosition), w3 = texture2D(uNoise, vec2((vWP.x - uTime * 26.) * .13, vWP.z * .74 + w2 * 1.4)).r, pu = smoothstep(.36, .62, texture2D(uNoise, vec2((vWP.x - uTime * 9.) * .0062, vWP.z * .011 + uTime * .01)).r), v = w1 * .5 + w2 * .3 + w3 * .2; float dr = smoothstep(.43, .66, v) * mix(.35, 1., pu) * smoothstep(1., 9., ds); outgoingLight = mix(outgoingLight, mix(uFogCol * 1.15, uFogSun * 1.25, .25 + .75 * pow(max(dot(vd, uSun), 0.), 2.5)) * (.8 + .5 * smoothstep(.5, .7, v)), dr * mix(.42, .66, smoothstep(10., 90., ds)) * uStorm); } } }`,
 };
 // Puhelin ja kannettava: sama lumi, mutta kallio lasketaan vain siellä missä sitä voi olla, yhdestä suunnasta kolmen sijaan
 export const LITE = (() => {
