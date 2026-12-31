@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { clamp, smooth } from './util.js';
 import { U } from './shared.js';
-import { REST as R, mir, olka, lahje, levea } from './body.js';
+import { REST as R, mir, olka, lahje, levea, leuka } from './body.js';
 import { elavoita } from './elava.js';
 
 const memo = new Map(), done = new Map();
@@ -19,6 +19,7 @@ function rakenna(b, name) {
   const ruu = vec(1), pos = vec(1), D = []; for (let k = 0; k < H.k; k++) D.push(vec(8));
   const si = new Uint8Array(b, o, n * 4); o += n * 4; const sw = new Uint8Array(b, o, n * 4); o += n * 4; const S4 = new Int8Array(b, o, n * 4), sy = new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) sy[i * 4 + k] = S4[k * n + i]; o += n * 4; o += (4 - o % 4) % 4; const ix = new THREE.BufferAttribute(new Uint16Array(b, o, H.t * 3), 1);
   if (name === 'kommando' || name === 'tuubi') for (let i = 0; i < n * 3; i += 3) { const k = 1 - (.2 + .22 * smooth(.01, -.05, pos[i + 2])) * smooth(1.51, 1.455, pos[i + 1]); pos[i] *= k; pos[i + 2] = .01 + (pos[i + 2] - .01) * k;  { const x = pos[i], z = pos[i + 2] - .01, r = Math.hypot(x, z) || 1, u = .0075 * smooth(-.02, .03, z) * smooth(1.46, 1.49, pos[i + 1]) * smooth(1.74, 1.67, pos[i + 1]); pos[i] += x / r * u; pos[i + 2] += z / r * u; } }   // helma pysyy hupun ja kauluksen sisällä
+  if (name === 'kommando' || name === 'tuubi' || name === 'korvat') for (let i = 0; i < n * 3; i += 3) { const [k, s] = leuka(pos[i + 1], pos[i + 2]); pos[i] *= k; pos[i + 2] += s; }
   levea(name, pos); if (name[0] === 'p' && name.length === 2) for (let i = 0; i < n * 3; i += 3) pos[i] += lahje(name, pos[i], pos[i + 1]);
   // hartiat alas: rintakehää seuraava osa kankaasta laskee samaan linjaan olkaluun kanssa
   const hu = /^[tr]\dh$/.test(name), hk = hu ? 2 : 3;   // t1h = takki, jossa huppu on samaa kangasta ja päässä: huppu seuraa päätä

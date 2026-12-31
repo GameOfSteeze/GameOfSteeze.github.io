@@ -29,7 +29,7 @@ export class Bot {
   // joka toinen laskija valitsee metsäreitin, muut hyppylinjan
   haara() { if (!W.haarat.length) return -1; const d = this.r.d, k = W.haaraNyt(d, 14); if (k < 0) return -1; if (d < W.haarat[k].a + 6) return (this.i + k) % 2 ? k : -1; return Math.abs(this.r.pos.x - W.hx(k, d)) < Math.abs(this.r.pos.x - W.cx(d)) ? k : -1; }
   plan() {
-    const r = this.r, L = []; for (const f of W.features) if (f.type === 'kicker' && !f.cable) L.push({ x: f.x + (f.two ? 2 : 0), d: f.lip, kick: 1, f }); for (const q of W.rails) L.push({ x: q.x, d: q.d - .3, q });
+    const r = this.r, L = []; for (const f of W.features) if (f.type === 'kicker' && !f.cable) L.push({ x: f.x + (f.two ? 2 : 0), d: f.lip, kick: 1, f }); for (const q of W.rails) if (!q.alla) L.push({ x: q.x, d: q.d - .3, q });
     const hb = this.haara(); const C = L.filter(j => { if (hb >= 0) { if (j.d > W.haarat[hb].a && j.d < W.haarat[hb].b && Math.abs(j.x - W.hx(hb, j.d)) > 5) return false; } else if (W.haarat.length && W.haarassa(j.x, j.d)) return false; if (W.MAP.paths && Math.abs(j.x - W.pathX(this.i % 3, j.d)[0]) > 3) return false; const a = j.d - r.d; return a > (j.kick ? j.f.Lk + 14 : 20) && a < 130 && Math.abs(hb >= 0 ? j.x - W.hx(hb, j.d) - (r.pos.x - W.hx(hb, r.d)) : j.x - W.cx(j.d) - (r.pos.x - W.cx(r.d))) < a * .34; }); if (!C.length) { this.job = null; return; }
     C.sort((a, b) => a.d - b.d); const N = C.filter(c => c.d < C[0].d + 45), want = Math.random() < this.jib ? N.filter(c => c.q) : N.filter(c => c.kick); this.job = pick(want.length ? want : N); this.trick = this.trick || ''; const lv = Math.min(TOP, this.wild); this.move = lv < 1 ? pick([0, 4, 1]) : lv < 2 ? pick([0, 1, 1, 2, 3]) : pick([5, 5, 6, lv > 2 ? 5 : 3]); this.long = lv > 2 ? .35 : .9; this.rel = 1 + Math.random() * .7 + (Math.random() < .05 ? 1.2 : 0); this.grab = pick(GRABS);
   }
@@ -56,7 +56,9 @@ export class Bot {
     if (r.mode === 'lift') this.scatter(me);
     if (r.mode === 'crash' && r.crashT > 2.6) { const c = this.an.center, d = clamp(c && isFinite(c.z) ? -c.z : r.d, 3, W.LEN - 40), x = c && isFinite(c.x) ? c.x : r.pos.x; r.reset({ x: W.clampX(x, d, 5), d, yaw: W.yawAt(d), v: 5 }); this.job = null; this.safe = 2; }
     if ((me.d - r.d > 160 && me.d < W.LEN - 20) || r.d - me.d > 225) this.scatter(me); else if (r.d > W.LEN + 14 && r.speed > 2) r.vel.scale(Math.exp(-3 * dt));
-    this.wait = Math.max(0, this.wait - dt); this.drive(me); const n = Math.max(1, Math.ceil(dt * 120)); for (let k = 0; k < n; k++) r.step(this.inp, dt / n);
+    this.wait = Math.max(0, this.wait - dt); this.drive(me); const n = Math.max(1, Math.ceil(dt * 120)); { const R = W.RAILO; if (R?.g > 0 && r.mode === 'ground' && r.d > R.d0 - 1.2 && r.d < R.d0 + R.g) { // avoin railo: botti hyppää aina yli
+      const s = R.d0 + R.g + 3 - r.d, h = Math.max(9, -r.vel.z), t = s / h; r.takeoff(0); r.vel.z = -h; r.vel.y = (W.height(r.pos.x, r.d + s) - r.pos.y) / t + 5.1 * t; } }
+    for (let k = 0; k < n; k++) r.step(this.inp, dt / n);
     if (!isFinite(r.pos.x + r.pos.y + r.pos.z)) this.spawn(me.d - 30, this.side * 5);
     for (const e of r.events) { if (e.t === 'land' && !e.small) { const t = readAir(e); if (t.full) done = [t.full, Math.round(t.pts * (.6 + .5 * e.q) / 10) * 10]; } else if (e.t === 'railEnd') done = [e.name || 'Reili', 150]; else if (e.t === 'crash') this.job = null; } r.events.length = 0;
     this.flags = (r.mode === 'crash' ? 1 : 0) | (r.mode === 'ground' ? 4 : 0) | (this.safe ? 16 : 0); this.vx = r.vel.x; this.vz = r.vel.z; this.fx = r.mode === 'ground' ? Math.min(.5, Math.abs(r.edge) * .3 + r.brake * .5) : 0; return done;
