@@ -46,4 +46,4 @@ function yhteen(L, up, taso) {
 }
 // tarkkuudet lähimmästä kauimmaiseen: sama luuranko, vähemmän ja isompia havuja
 // Jokaisella tasolla on samat oksat ja lumityynyt, vain karkeampina: muuten puu näyttäisi saavan lumen vasta lähellä.
-export const TASOT = [{}, { det: .42, ts: 1.6, pm: 3, pn: 2, sn: 5 }, { det: .27, ts: 2.05, pm: 2, pn: 1, sn: 3.2 }, { det: .2, ts: 2.7, pm: 2, pn: 1, sn: 2, harva: 2, lk: 1.35 }];
+export const TASOT = [{}, { det: .42, ts: 1.6, pm: 3, pn: 2, sn: 5 }, { det: .22, ts: 2.35, pm: 2, pn: 1, sn: 2.4, lk: 1.05 }, { det: .15, ts: 3.1, pm: 2, pn: 1, sn: 1.4, harva: 2, lk: 1.4 }];
