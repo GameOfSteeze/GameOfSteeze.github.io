@@ -14,7 +14,9 @@ function fall(w, at, out, seed, nu, nv, K = 1) {
     const u = i / nu, v = j / nv; let m = -1e9, a = 0, n = 0; for (let k = -3; k <= 3; k++) { const q = H[clamp(i + k, 0, nu) * (nv + 1) + j]; m = Math.max(m, q[1]); a += q[1]; n++; } const [x, , d] = H[i * (nv + 1) + j], y = .5 * m + .5 * a / n;
     let c = 0; for (const [b, r, len] of S) { const e = (u - b - .02 * noise(v * 4, b * 40)) / (r * (1 + .5 * v)), k = smooth(1.06, .9, v / (.72 + .4 * len)); if (e * e < 1) c = Math.max(c, Math.sqrt(1 - e * e) * k); }
     const edge = smooth(0, .1, u) * smooth(1, .9, u), o = edge * (.35 + 1.9 * c * (.6 + .5 * v) + .28 * noise(u * 34, v * 9 + seed) + .7 * smooth(.78, 1, v)) * smooth(0, .12, v) * smooth(1, .93, v) - .5 * (1 - edge) - .8 * smooth(.95, 1, v), oo = o > 0 ? o * (K < 1 ? lerp(K, 1, smooth(.22, .5, Math.abs(u - .5))) : 1) : o;
-    P.push(x + out[0] * oo, y + .25 * oo + (v < .06 ? .15 : 0) - .35 * (1 - edge), -d + out[1] * oo); T.push(u * w / 6, v * 6 + seed);
+    const X = x + out[0] * oo, Z = -d + out[1] * oo; let Y = y + .25 * oo + (v < .06 ? .15 : 0) - .35 * (1 - edge);
+    if (K < 1) { const h = W.hw(-Z), r = 1 - smooth(h - .5, h + 3, Math.abs(X - W.cx(-Z))); Y = Math.min(Y, W.height(X, Z * -1) + .07 + .17 * c + (1 - r) * 3.2); }   // laskettavalla kohdalla jää myötäilee pintaa: ei kohoumia laskijan eikä kameran päälle
+    P.push(X, Y, Z); T.push(u * w / 6, v * 6 + seed);
   }
   for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * (nv + 1) + j, b = a + nv + 1; I.push(a, a + 1, b, b, a + 1, b + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); g.setIndex(I); g.computeVertexNormals(); return g;

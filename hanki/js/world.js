@@ -407,8 +407,9 @@ const PO = {}; export function pushOut(x, y, d, rad = .25) {
     if (!o.hw) { const L = Math.sqrt(L2) || .01; PO.nx = dx / L; PO.nd = dd / L; PO.x = o.x + PO.nx * r; PO.d = o.d + PO.nd * r; return PO; }
     const c = Math.cos(o.ry || 0), s = Math.sin(o.ry || 0), u = dx * c + dd * s, v = dx * s - dd * c, a = o.hw + rad - Math.abs(u), e = o.hl + rad - Math.abs(v); if (a <= 0 || e <= 0) continue; let nu = 0, nv = 0, m = a; if (a < e) nu = Math.sign(u) || 1; else { nv = Math.sign(v) || 1; m = e; }
     PO.nx = nu * c + nv * s; PO.nd = nu * s - nv * c; PO.x = x + PO.nx * m; PO.d = d + PO.nd * m; return PO; } }
-  return null;
+  return kivi ? kivi(x, y, d, rad) : null;
 }
+let kivi = null; export const kivet = f => { kivi = f; };   // esto.js: oikeiden kivien pinta
 // Iso kulkija ja rakennukset: suunta ulos lähimmästä seinästä, tai null
 export function houseOut(x, y, d, rad) {
   let X = x, D = d, hit = false; for (const o of obstacles) { if (!o.hw || Math.min(o.hw, o.hl) < .8 || o.h < 1.6 || Math.abs(d - o.d) > o.r + rad || Math.abs(x - o.x) > o.r + rad || y >= o.y + o.h) continue; const c = Math.cos(o.ry || 0), s = Math.sin(o.ry || 0), dx = X - o.x, dd = D - o.d, u = dx * c + dd * s, v = dx * s - dd * c, a = o.hw + rad - Math.abs(u), e = o.hl + rad - Math.abs(v); if (a <= 0 || e <= 0) continue; hit = true; const m = Math.min(a, e), nu = a < e ? Math.sign(u) || 1 : 0, nv = a < e ? 0 : Math.sign(v) || 1; X += (nu * c + nv * s) * m; D += (nu * s - nv * c) * m; }
