@@ -335,9 +335,12 @@ export function offroad(avoid = []) {
 }
 export const rough = (x, d, r = 2.2) => { const h = [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].map(([a, b]) => height(x + a, d + b)); return Math.max(...h) - Math.min(...h); };
 // Rotkon seinät: kerrokselliset hyllyt, pystyhalkeamat ja lohkeamat
+// Kerrokset ovat vinossa ja eripaksuisia, pilarit ja kuilut katkaisevat ne: seinä ei saa näyttää portaikolta
 function crag(x, d, h, m) {
-  const st = 5.2 + 1.5 * noise(d / 40, 2.2), w = h - profile(d) + 1.6 * noise(d / 9, 4.4) + .7 * noise(d / 2.6, x / 3), q = w / st, f = q - Math.floor(q), up = smooth(.42, .78, f), t = (Math.floor(q) + up - q) * st, on = smooth(1.5, 5, h - profile(d));
-  return h + m * on * (t * .8 + 1.5 * noise(x / 4.2 + 3, d / 3.4) + .55 * noise(x / 1.3, d / 1.1) - 1.8 * Math.pow(Math.max(0, noise(d / 5.5, 8.3)), 2));
+  const a0 = x - cx(d), sg = Math.sign(a0) || 1, pi = Math.abs(noise(d / 12.5 + 3.1, sg * 7) - .5) * 2, pj = Math.abs(noise(d / 4.6, x / 21 + sg * 5) - .5) * 2, kuilu = 6.5 * Math.pow(1 - pi, 3) + 2.4 * Math.pow(1 - pj, 4);
+  const p0 = profile(d), on = smooth(1.5, 5, h - p0); if (on > 0 && m > .02) h = lerp(h, Math.min(h, macro(x - sg * kuilu, d)), m * on * smooth(4, 14, h - p0));
+  const v = h - p0 + 9 * noise(x / 34 + 2, d / 41) + .16 * d + 1.6 * noise(d / 9, 4.4) + .7 * noise(d / 2.6, x / 3), w = v + 4.6 * noise(v / 8.5, 2.7), st = 6.4, q = w / st, f = q - Math.floor(q), up = smooth(.34, .8, f), t = (Math.floor(q) + up - q) * st, hy = smooth(.3, .62, noise(x / 17 + 9, d / 15 + v / 22));
+  return h + m * on * (t * (.18 + .72 * hy) + 2.6 * (noise(x / 6.4 + 3, d / 5.2) - .4) + 1.1 * noise(x / 2.1, d / 1.7) - 1.8 * Math.pow(Math.max(0, noise(d / 5.5, 8.3)), 2));
 }
 // --- Railo repeää: rinne on ehjä, kunnes pelaaja tulee lähelle. Silloin lumi katoaa kohdasta [near, far] ja alta paljastuu ratsastettava jäärailo.
 // Pinta (height) on aina kansi. Railon pohja on oma pintansa, jota käyttää vain laskija, joka on pudonnut (r.ala).
