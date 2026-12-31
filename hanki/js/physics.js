@@ -371,7 +371,7 @@ export class Rider {
       if (a < h + .3 && a > h - .55) { this.pos.x = t.x + Math.sign(o) * (h - .55); if (this.vel.x * o > 0) this.vel.x *= -.15; } else if (a >= h + .3 && a < h + t.th + .3) { this.pos.x = t.x + Math.sign(o) * (h + t.th + .3); if (this.vel.x * o < 0) this.vel.x *= -.15; } } }
   // Este ei pysäytä eikä kaada: vauhti kääntyy pinnan suuntaan, suorassa osumassa alamäen puolelle
   obstacle() {
-    const g = this.mode === 'ground', c = W.pushOut(this.pos.x, this.pos.y, -this.pos.z) || (this.railo && W.RATA ? W.junaOsuma(this.pos.x, this.pos.y, -this.pos.z) : null) || (g ? W.railSide(this.pos.x, this.pos.y, -this.pos.z) : null); if (!c) return false;
+    const g = this.mode === 'ground', c = W.pushOut(this.pos.x, this.pos.y, -this.pos.z) || W.kanOsuma(this.pos.x, this.pos.y, -this.pos.z) || (this.railo && W.RATA ? W.junaOsuma(this.pos.x, this.pos.y, -this.pos.z) : null) || (g ? W.railSide(this.pos.x, this.pos.y, -this.pos.z) : null); if (!c) return false;
     if (this.flow && this.smash?.(c.o)) return false;     // vedon aikana este räjähtää, ja vauhti jatkuu läpi
     const v = this.vel, nx = c.nx, nz = -c.nd, mx = c.x - this.pos.x, mz = -c.d - this.pos.z; this.pos.x += mx; this.pos.z += mz; if (!g) { this.com.x += mx; this.com.z += mz; }
     const vn = -(v.x * nx + v.z * nz); if (vn <= 0) return false; const sp = Math.hypot(v.x, v.z), a0 = Math.atan2(-v.x, -v.z), k = vn / sp; let tx = v.x + nx * vn, tz = v.z + nz * vn, tl = Math.hypot(tx, tz);

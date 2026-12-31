@@ -7,6 +7,7 @@ import { makeHouses } from './houses.js';
 import { RED } from './park.js';
 import { buildSites } from './sites.js';
 import { makeKaupunki } from './kaupunki.js';
+import { valotNollaan } from './kanaali.js';
 import { makeRata } from './rata.js';
 import { kirsikkapuu, kukkaKuva, makeJapani } from './temppeli.js';
 import { satuKori, satuPiirto, pillow, kivi } from './satu.js';
@@ -24,7 +25,7 @@ export function makeScenery(ctx) {
   // Harjakatto: kaksi lapetta ja paksu lumi
   const gable = (w, len, h, t, over = .5) => { const s = Math.atan2(h, w / 2), L = Math.hypot(w / 2, h) + over; return [-1, 1].map(k => new THREE.BoxGeometry(L, t, len + over * 2).translate(k * L / 2, 0, 0).applyMatrix4(new THREE.Matrix4().makeRotationZ(-k * s)).translate(0, h, 0)); };
   const tri = (w, len, h) => { const s = new THREE.Shape(); s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(0, h); s.closePath(); return new THREE.ExtrudeGeometry(s, { depth: len, bevelEnabled: false }).translate(0, 0, -len / 2); };
-  const H = makeHouses(ctx), MD = W.MAP.D, X = W.wx, busy = ctx.busy;      // D ja X siirtävät maiseman mutkittelevan rinteen mukaan
+  valotNollaan(); const H = makeHouses(ctx), MD = W.MAP.D, X = W.wx, busy = ctx.busy;      // D ja X siirtävät maiseman mutkittelevan rinteen mukaan
 
   if (C.cave) { makeCavern(ctx); }
   if (C.ice) { // --- Neulajää: jääseinämät, jääkaaret, hirsikylä ja kirkko ---
