@@ -110,6 +110,7 @@ export const MAPS = [
     loppu: { X: 60, d0: -46, L: 112, hissi: 54, portti: 48, mokki: [-22, 62, .2] },
     name: 'Loojis Park', fi: 'Huipulta rotkon ja jääputouksen läpi kylään', en: 'From the summit through a canyon and an icefall to the village', time: 'ilta', len: 1462,
     sl: [[-400, -.7], [-70, -.5], [-26, 0], [0, .04], [14, .27], [60, .2], [84, .3], [104, .12], [128, .3], [150, .16], [176, .24], [198, .56], [252, .6], [292, .42], [324, .13], [350, .1], [376, .12], [402, .3], [430, .4], [462, .3], [492, .24], [560, .32], [610, .22], [660, .28], [690, .34], [724, .2], [752, .32], [776, .16], [812, .33], [846, .24], [880, .15], [1010, .24], [1034, .36], [1060, .16], [1092, .32], [1130, .22], [1208, .28], [1232, .38], [1262, .16], [1310, .3], [1360, .2], [1420, .1], [1470, .03], [1560, .05], [1640, .5], [2100, .34], [2500, .06], [2900, 0], [20000, 0]],
+    pilvi: [-515, 42],   // pilvimeri: pinnan korkeus ja kumpujen koko metreinä
     rosot: [470, 716], look: { trees: 1, crown: 46, birch: 1, rocks: 1, cross: [[430, 1], [835, -1]], lift: 1, hut: 1, rock: ['#1d1f24', '#565a60'] },
     tetonit: 1, land: loojis,
     build({ kicker, rail, cannon, gapRail, long, quarter, cx, pillow, reili, ryoppy, tolppa, siirtymat, punos, vulkaani, selka, silta, haara, hw }) {
