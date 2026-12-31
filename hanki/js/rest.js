@@ -22,6 +22,7 @@ import { Fun } from './fun.js';
 import { Raid } from './raid.js';
 import { AT } from './roulette.js';
 import { BJ } from './blackjack.js';
+import { Kupit } from './kupit.js';
 import { SONGS } from './music.js';
 import { fire as flame } from './flame.js';
 import { MAP } from './world.js';
@@ -164,7 +165,7 @@ export class Restaurant {
     yield 0.47;
     const K = (jacket, pants, head, fit = 1) => ({ jacket, pants, ski: 0, head, fit }); const [f0, f1, f2] = T0.L; this.guests = []; this.guests.push(G(1, K(14, 2, 12, 3), 0, f2)); yield 0.50; this.guests.push(G(2, K(0, 14, 14, 2), 2, f1)); yield 0.56; this.guests.push(G(3, K(12, 6, 2, 3), 1, f0)); yield 0.62; this.guests.push(G(4, K(18, 10, 11, 2), 13, f1)); yield 0.68; this.guests.push(G(5, K(5, 8, 1, 3), this.far ?? 9, this.farEat === false ? null : f0)); yield 0.74; this.guests.push(G(7, K(22, 9, 5, 3), 14)); yield 0.80; this.guests[5].w.phone = 1; yield .81; { const c = this.croupier = G(9, K(15, 1, 3), null); Object.assign(c.w, { x: AT.x, z: AT.z - AT.d / 2 - .42, yaw: Math.PI }); this.guests.push(c); }
     yield .84;
-    { const c = this.croup2 = G(21, K(15, 1, 3), null); Object.assign(c.w, { x: BJ.x, z: BJ.z - .95, yaw: Math.PI }); this.guests.push(c); }
+    { const c = this.croup2 = G(21, K(15, 1, 3), null); Object.assign(c.w, { x: BJ.x, z: BJ.z - .95, yaw: Math.PI }); this.guests.push(c); } this.guests.push((this.fun.kup ||= new Kupit(this.fun)).cast(G)); yield .86;
     if (this.arm) { this.guests.push(this.arm.cast(G)); yield .88; }
     if (this.sushi) { this.guests.push(this.sushi.cast(G)); yield .88; }
     if (this.curl) { this.guests.push(this.curl.cast(G)); yield .88; }
@@ -173,7 +174,7 @@ export class Restaurant {
     this.bounce = G(6, K(15, 1, 3), null); Object.assign(this.bounce.w, { x: DOORX - 1.15, z: RZ - .75, yaw: .25 }); this.guests.push(this.bounce); this.bounce.home = { x: this.bounce.w.x, z: this.bounce.w.z, yaw: .25, seat: null }; yield .9;
     this.mark = new THREE.Mesh(new THREE.RingGeometry(.26, .32, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff2a30').multiplyScalar(1.4), transparent: true, opacity: .8, depthWrite: false })); S.add(this.mark);
     yield 0.5;
-    this.main = [...S.children]; this.scene = S;
+    this.main = [...S.children]; this.scene = S; this.fun.lukot();
   }
   get all() { return [...this.guests, this.cook, this.stroll, ...(this.dealer ? [this.dealer] : [])]; }
   people() { return this.all.filter(g => !g.dead && !g.away && (g === this.dealer) === this.wc); }

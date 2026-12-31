@@ -7,8 +7,8 @@ const own = i => c => c.wild.own.has(i), armed = c => c.wild.own.size > 0, kill 
 const RISE = [1, 1.6, 2.5, 4, 6, 9, 12, 16, 20];
 export const GIGS = [
   { id: 'tanssi', lv: 1, eur: 90, n: 12, sec: 1, inn: 1, fi: ['Tanssijalka', 'Tanssi ravintolassa 12 sekuntia'], en: ['Dancing feet', 'Dance in the restaurant for 12 seconds'], tick: (dt, G) => G.wild.inn() && G.rest.me.dcT ? dt : 0 },
-  { id: 'nyrkki', lv: 1, eur: 120, n: 1, inn: 1, fi: ['Kovat nyrkit', 'Lyö voimamittariin vähintään 700'], en: ['Iron fists', 'Score at least 700 on the punch machine'], on: e => e.kind === 'box' && e.f >= 700 ? 1 : 0 },
-  { id: 'tikka', lv: 1, eur: 140, n: 1, inn: 1, fi: ['Tikkakisa', 'Heitä kolmella tikalla 60 pistettä'], en: ['Darts night', 'Score 60 with three darts'], on: e => e.kind === 'dart' && e.sum >= 60 ? 1 : 0 },
+  { id: 'nyrkki', lv: 1, eur: 120, n: 1, inn: 1, can: c => c.rest.fun.open('box'), fi: ['Kovat nyrkit', 'Lyö voimamittariin vähintään 700'], en: ['Iron fists', 'Score at least 700 on the punch machine'], on: e => e.kind === 'box' && e.f >= 700 ? 1 : 0 },
+  { id: 'tikka', lv: 1, eur: 140, n: 1, inn: 1, can: c => c.rest.fun.open('dart'), fi: ['Tikkakisa', 'Heitä kolmella tikalla 60 pistettä'], en: ['Darts night', 'Score 60 with three darts'], on: e => e.kind === 'dart' && e.sum >= 60 ? 1 : 0 },
   { id: 'hata', lv: 1, eur: 160, n: 1, fi: ['Hätä ohi', 'Käy vessassa ja tee voltti kahden minuutin sisällä'], en: ['Relieved', 'Visit the toilet, then land a flip within two minutes'], on: (e, G) => { if (e.kind === 'pee') { G.mem = G.time + 120; G.say('gigpee'); } return e.kind === 'air' && e.fl > 0 && G.time < (G.mem || 0) ? 1 : 0; } },
   { id: 'lumi', lv: 1, eur: 170, n: 3, fi: ['Lumisota', 'Osu lumipallolla kolmeen ihmiseen'], en: ['Snowball fight', 'Hit three people with snowballs'], on: e => e.kind === 'throw' && e.id === 'lumi' ? 1 : 0 },
   { id: 'opettaja', lv: 1, eur: 200, n: 1, fi: ['Ylimielinen hiihdonopettaja', 'Aja hiihdonopettaja nurin. Nimi näkyy hänen päänsä yllä'], en: ['Smug ski instructor', 'Knock over the instructor. The name floats overhead'], vip: 1, on: e => (e.kind === 'bump' || e.kind === 'kill') && e.p?.vip ? 1 : 0 },
@@ -69,7 +69,7 @@ export class Gigs {
   }
   // kuka vieraista tarjoaa mitäkin: antaja vaihtuu vain, jos hän kuolee, lähtee tai suuttuu
   assign() {
-    const R = this.rest, free = g => g && !g.dead && !g.away && !g.hide && !(g.mad > 0), all = [...R.guests.filter(g => g !== R.croupier && g !== R.croup2 && !R.fun.bj?.bots.has(g.i)), R.stroll], L = this.offers(), W = this.who ||= new Map(); for (const [id, g] of W) if (!free(g) || !L.some(o => o.id === id)) W.delete(id);
+    const R = this.rest, free = g => g && !g.dead && !g.away && !g.hide && !(g.mad > 0), all = [...R.guests.filter(g => g !== R.croupier && g !== R.croup2 && g !== R.fun.kup?.d && !R.fun.bj?.bots.has(g.i)), R.stroll], L = this.offers(), W = this.who ||= new Map(); for (const [id, g] of W) if (!free(g) || !L.some(o => o.id === id)) W.delete(id);
     for (const o of L) if (!W.has(o.id)) { const c = all.filter(g => free(g) && ![...W.values()].includes(g)); if (c.length) W.set(o.id, one(c)); }
   }
   giver(g) { for (const [id, o] of this.who || []) if (o === g) return by(id); return null; }
