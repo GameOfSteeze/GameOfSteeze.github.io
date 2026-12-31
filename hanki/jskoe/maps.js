@@ -211,7 +211,7 @@ const H = (i, o, d) => haara(i, d) + o, M = (i, k, o, d, L, f, ...a) => rail(k, 
       // 1 Vuoriasema: juna lähtee samaan aikaan, ja ensimmäinen hyppyri vie vaunun katolle
       T('tube', 6, 42, arc(9, .5, 1.1), 'Asemakaide', 3); K(-7.6, 78, 6, 25, 'Junaan!', 8, 'tyrkky'); F('box', 4, 88, 9, u => [.5 + .5 * Math.sin(Math.PI * u), 0], 'Lyhtyboksi', 2);
       // 2 Vanha katu: talot kiinni rinteessä, toinen tilaisuus junaan
-      F('tube', 7, 126, 13, u => [.6 + .4 * Math.sin(Math.PI * 2 * u) ** 2, 0], 'Kujakaide', 1); K(-6, 144, 6, 25, 'Junaan! 2', 8, 'tyrkky'); F('tube', 1, 158, 11, u => [.55 + .45 * Math.sin(Math.PI * u), 0], 'Porttikaide', 0);
+      F('tube', 7, 126, 13, u => [.6 + .4 * Math.sin(Math.PI * 2 * u) ** 2, 0], 'Kujakaide', 1); K(-6, 144, 6, 25, 'Junaan! 2', 8, 'tyrkky'); F('tube', 4, 176, 11, u => [.55 + .2 * Math.sin(Math.PI * u), 0], 'Porttikaide', 0);
       // 3 Kivisilta rinteen yli: alta kaarista tai junan katolla yli
       K(3, 326, 9, 22, 'Tunnelihyppy', 9, 'nousu');
       // 3 Asemahalli: laiturit, raiteet ja lähtevä putki
