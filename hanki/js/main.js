@@ -4,7 +4,7 @@ import { keyText, setLang } from './binds.js'; import { Vinkit } from './vinkit.
 import { INFO } from './bossinfo.js';
 import { Portal } from './portal.js';
 import { Varjo } from './varjo.js';
-import { Fit, Fit2 } from './fit.js'; import { Nippu } from './nippu.js'; import { Mittari, Ajastin } from './mittari.js'; const VERSIO = 'v132';
+import { Fit, Fit2 } from './fit.js'; import { Nippu } from './nippu.js'; import { Mittari, Ajastin } from './mittari.js'; const VERSIO = 'v133';
 import { Pad, padText } from './pad.js';
 import * as THREE from 'three';
 import * as W from './world.js';
@@ -102,6 +102,7 @@ async function boot() {
   const canvas = document.getElementById('c'); let renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); } catch { ui.fail(); return; } renderer.debug.checkShaderErrors = params.has('dev') && !params.has('lataus');
   renderer.shadowMap.enabled = !q.bare; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+  for (const k in U) { const v = U[k].value; if (v !== null && !v?.isTexture) U[k].jaettu = true; }   // yhteiset arvot lähetetään ohjelmaa kohden kerran piirtokierroksella (three.module.js: jaettu)
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(64, 1, .12, 14000), post = new Post(renderer, q); if (q.shadow > renderer.capabilities.maxTextureSize) q.shadow = 4096;
   await document.fonts?.load('900 40px "Archivo Black"').catch(() => 0);
   ui.load(.1); await wait(); await Promise.all([makeTextures(q), loadLogos(), loadRocks()]); ui.load(.25); await wait(); const sky = new Sky(scene, renderer, q), varjo = q.bare ? null : new Varjo(renderer, !!q.dyn); varjo?.bind(scene, sky.sun); sky.set(opt.time); ui.load(.32); await wait();
@@ -306,8 +307,10 @@ async function boot() {
   const jono = []; const ruuhka = () => { const gl = renderer.getContext(); while (jono.length && (gl.getSyncParameter(jono[0][0], gl.SYNC_STATUS) === gl.SIGNALED || performance.now() - jono[0][1] > 20000)) gl.deleteSync(jono.shift()[0]); return jono.length > 2; }, jonoon = () => { const gl = renderer.getContext(), f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); if (f) { jono.push([f, performance.now()]); gl.flush(); } };
   let vaihe = ''; let prep = null; const frame = () => new Promise(f => { let d = 0; const g = () => { if (!d) { d = 1; f(); } }; requestAnimationFrame(g); setTimeout(g, 120); });
   const windowCam = () => { const d = W.LEN - 34, c = new THREE.PerspectiveCamera(26, 3.2, .3, 9000); c.position.set(W.cx(d), W.height(W.cx(d), d) + 5, -d); c.lookAt(W.cx(d - 160), W.height(W.cx(d - 160), d - 160) + 14, -(d - 160)); c.updateMatrixWorld(); return c; };
+  // Raskas valmistelu (varjostimet, tekstuurit) odottaa, kun lasketaan: se jatkuu valikossa, hississä, kävellessä ja pysähdyksissä. Näin lasku ei nyi.
+  const laskussa = () => state === 'play' && !inn && !wk && !lf && r.speed > 2.5 && !document.hidden;
   function prepare() {
-    const id = W.MAP.id; if (prep?.id === id) return prep.p; const P = prep = { id, k: 0, fast: false, ok: false }, live = () => prep === P && W.MAP.id === id, on = k => { P.k = k; if (P.fast) ui.load(k); }, pause = async () => { const t = performance.now(); do await piirretty(); while (live() && !P.fast && (busy || flying || !!wild.silbon)); if (params.has('kylma')) (self.PREP ||= []).push([vaihe, Math.round(t - (P.t ?? t)), Math.round(performance.now() - t)]); P.t = performance.now(); };
+    const id = W.MAP.id; if (prep?.id === id) return prep.p; const P = prep = { id, k: 0, fast: false, ok: false }, live = () => prep === P && W.MAP.id === id, on = k => { P.k = k; if (P.fast) ui.load(k); }, pause = async () => { const t = performance.now(); do await piirretty(); while (live() && !P.fast && (busy || flying || !!wild.silbon || vaihe !== 'sali' && laskussa())); if (params.has('kylma')) (self.PREP ||= []).push([vaihe, Math.round(t - (P.t ?? t)), Math.round(performance.now() - t)]); P.t = performance.now(); };
     P.p = (async () => {
       vaihe = 'mappi'; await heatErin(pause); vaihe = 'mallit';
       if (rest.scene && rest.map !== id) rest.dispose(); for (let i = 0; i < 11 && live(); i++) { await loadMan('g' + i).catch(() => 0); on(.25 * i / 11); await pause(); } if (live()) await heatErin(pause); vaihe = 'sali';
