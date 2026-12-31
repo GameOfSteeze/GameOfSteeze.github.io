@@ -47,6 +47,8 @@ function loojis(x, d, oct, h, sea, lf = 90, xw = x) {
   if (t > 0 && open > 0) h -= open * (1 - smooth(1500, 2400, d)) * 330 * (1 - Math.exp(-t * (R ? .55 : .95) / 330)) * (1 - .35 * smooth(60, 300, t) * rg);
   // kallioharjat rinteen yläpuolella rotkon ja kulhon vasemmalla puolella
   const wall = band(470, 960, 120, 120) * smooth(HALF + 40, HALF + 300, ax) * (R ? .35 : 1); if (wall > 0) h += wall * (R ? 40 + 150 * rg : 34 + pikkuvuori(xw, d, -1950, 900, -330, 730, .145, -150));
+  // sama seinä läheltä: pystyt kylkiluut, kuilut ja lohkeamat rikkovat sileän pinnan
+  if (!R && wall > 0) { const k = band(490, 930, 60, 90) * smooth(HALF + 38, HALF + 80, ax); if (k > 0) { const a = Math.abs(noise(d / 27 + 4, xw / 90) - .5) * 2, b = Math.abs(noise(d / 9.5 + 9, xw / 40) - .5) * 2; h += k * (38 * (ridged(xw / 64 + 1.7, d / 46, 4) - .45) + 12 * (ridged(xw / 17 + 5, d / 13, 3) - .4) - 26 * Math.pow(1 - a, 4) - 9 * Math.pow(1 - b, 4)); } }
   // vuoret: oikeiden vuorten mitattu korkeusdata (vuoret.js), joka alkaa rinteen yläpuolelta ja sulautuu siihen
   const m = Math.max(R ? smooth(lf + 50, lf + 800, ax) : smooth(300, 1000, ax), smooth(40, 500, -d), smooth(2300, 3300, d)); if (m > 0) h = lerp(h, vuoret(xw, d, h, m), smooth(0, .05, m));
   return h;

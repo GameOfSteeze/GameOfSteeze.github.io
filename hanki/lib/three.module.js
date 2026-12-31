@@ -5879,6 +5879,55 @@ function parseUniform( activeInfo, addr, container ) {
 
 const _hankiKierros = { n: 1 };
 
+// Hanki: kaikille materiaaleille yhteiset arvot (js/shared.js U) yhteen puskuriin (uniform block, std140).
+// Puskuri päivitetään kerran piirtokierroksella, eikä jokaiselle ohjelmalle lähetetä samoja kymmeniä arvoja erikseen.
+const _hankiUbo = { U: null, L: [], data: null, vanha: null, gl: new WeakMap() };
+const _HT = v => typeof v === 'number' ? [ 'float', 1 ] : v?.isVector4 ? [ 'vec4', 4 ] : v?.isVector3 || v?.isColor ? [ 'vec3', 3 ] : v?.isVector2 ? [ 'vec2', 2 ] : null;
+function hankiJaetut( U ) {
+
+	let o = 0; const L = _hankiUbo.L; L.length = 0;
+	for ( const k in U ) {
+
+		const v = U[ k ].value; if ( v === null || v === undefined || v.isTexture ) continue;
+		const arr = Array.isArray( v ) || v instanceof Float32Array, t = _HT( arr ? v[ 0 ] : v ); if ( ! t ) continue;
+		if ( arr ) { o = Math.ceil( o / 4 ) * 4; L.push( { k, t: t[ 0 ], c: t[ 1 ], n: v.length, o } ); o += v.length * 4; }
+		else { const a = t[ 1 ] === 1 ? 1 : t[ 1 ] === 2 ? 2 : 4; o = Math.ceil( o / a ) * a; L.push( { k, t: t[ 0 ], c: t[ 1 ], n: 0, o } ); o += t[ 1 ]; }
+
+	}
+
+	_hankiUbo.data = new Float32Array( Math.ceil( o / 4 ) * 4 ); _hankiUbo.vanha = new Float32Array( _hankiUbo.data.length ).fill( NaN ); _hankiUbo.U = U;
+
+}
+
+function hankiVie( gl ) {
+
+	const H = _hankiUbo, U = H.U; if ( U === null ) return; const d = H.data, L = H.L;
+	for ( let i = 0; i < L.length; i ++ ) {
+
+		const e = L[ i ], v = U[ e.k ].value; let o = e.o;
+		if ( e.n === 0 ) { if ( e.c === 1 ) d[ o ] = v; else if ( v.isColor === true ) { d[ o ] = v.r; d[ o + 1 ] = v.g; d[ o + 2 ] = v.b; } else { d[ o ] = v.x; d[ o + 1 ] = v.y; if ( e.c > 2 ) d[ o + 2 ] = v.z; if ( e.c > 3 ) d[ o + 3 ] = v.w; } }
+		else for ( let j = 0; j < e.n; j ++, o += 4 ) { const q = v[ j ]; if ( e.c === 1 ) d[ o ] = q; else if ( q.isColor === true ) { d[ o ] = q.r; d[ o + 1 ] = q.g; d[ o + 2 ] = q.b; } else { d[ o ] = q.x; d[ o + 1 ] = q.y; if ( e.c > 2 ) d[ o + 2 ] = q.z; if ( e.c > 3 ) d[ o + 3 ] = q.w; } }
+
+	}
+
+	let b = H.gl.get( gl ), uusi = false;
+	if ( b === undefined ) { b = gl.createBuffer(); H.gl.set( gl, b ); gl.bindBuffer( gl.UNIFORM_BUFFER, b ); gl.bufferData( gl.UNIFORM_BUFFER, d.byteLength, gl.DYNAMIC_DRAW ); gl.bindBufferBase( gl.UNIFORM_BUFFER, 20, b ); uusi = true; }
+	const w = H.vanha; let i = 0; if ( ! uusi ) { while ( i < d.length && d[ i ] === w[ i ] ) i ++; if ( i === d.length ) return; }
+	w.set( d ); gl.bindBuffer( gl.UNIFORM_BUFFER, b ); gl.bufferSubData( gl.UNIFORM_BUFFER, 0, d ); gl.bindBuffer( gl.UNIFORM_BUFFER, null );
+
+}
+
+// ohjelman omat arvot: mitkä yhteisistä se todella käyttää yhteisinä (sama olio)
+function hankiMaski( uniforms ) { const U = _hankiUbo.U; if ( U === null ) return ''; let m = ''; for ( const e of _hankiUbo.L ) if ( uniforms[ e.k ] === U[ e.k ] ) m += e.k + ','; return m; }
+function hankiLohko( maski, koodi ) {
+
+	const nimet = new Set( maski.split( ',' ) ); let osui = false;
+	koodi = koodi.replace( /uniform\s+(?:(?:lowp|mediump|highp)\s+)?(float|vec2|vec3|vec4)\s+([^;]+);/g, ( kaikki, t, lista ) => { const jaa = lista.split( ',' ).filter( x => { const on = nimet.has( x.trim().split( '[' )[ 0 ].trim() ); osui = osui || on; return ! on; } ); return jaa.length ? 'uniform ' + t + ' ' + jaa.join( ',' ) + ';' : ''; } );
+	const lohko = 'layout(std140) uniform HankiJaetut {\n' + _hankiUbo.L.map( e => '  highp ' + e.t + ' ' + ( nimet.has( e.k ) ? '' : 'ei_' ) + e.k + ( e.n ? '[' + e.n + ']' : '' ) + ';' ).join( '\n' ) + '\n};\n';
+	return osui ? lohko + koodi : koodi;
+
+}
+
 class WebGLUniforms {
 
 	constructor( gl, program ) {
@@ -5893,6 +5942,7 @@ class WebGLUniforms {
 			const info = gl.getActiveUniform( program, i ),
 				addr = gl.getUniformLocation( program, info.name );
 
+			if ( addr === null ) continue;   // Hanki: yhteisen puskurin jäsen
 			parseUniform( info, addr, this );
 
 		}
@@ -6780,6 +6830,8 @@ function WebGLProgram( renderer, cacheKey, parameters, bindingStates ) {
 
 	}
 
+	const hm = parameters.isRawShaderMaterial !== true && parameters.glslVersion !== GLSL3 && parameters.hankiMaski || '';
+	if ( hm ) { vertexShader = hankiLohko( hm, vertexShader ); fragmentShader = hankiLohko( hm, fragmentShader ); }
 	const vertexGlsl = versionString + prefixVertex + vertexShader;
 	// Hanki: suoja mustia viivoja vastaan. pow() negatiivisesta luvusta ja muut kelvottomat arvot eivät pääse kuvaan
 	if ( parameters.isRawShaderMaterial !== true && parameters.glslVersion !== GLSL3 && ! globalThis.__eiSuojaa ) {
@@ -6906,6 +6958,7 @@ function WebGLProgram( renderer, cacheKey, parameters, bindingStates ) {
 		gl.deleteShader( glVertexShader );
 		gl.deleteShader( glFragmentShader );
 
+		{ const bi = gl.getUniformBlockIndex( program, 'HankiJaetut' ); if ( bi !== gl.INVALID_INDEX ) gl.uniformBlockBinding( program, bi, 20 ); }
 		cachedUniforms = new WebGLUniforms( gl, program );
 		cachedAttributes = fetchAttributeLocations( gl, program );
 
@@ -17528,7 +17581,7 @@ class WebGLRenderer {
 
 			//
 			if ( scene.isScene === true ) scene.onBeforeRender( _this, scene, camera, _currentRenderTarget );
-			_hankiKierros.n ++;
+			_hankiKierros.n ++; hankiVie( _gl );
 
 			currentRenderState = renderStates.get( scene, renderStateStack.length );
 			currentRenderState.init( camera );
@@ -17597,7 +17650,7 @@ class WebGLRenderer {
 			const shadowsArray = currentRenderState.state.shadowsArray;
 
 			shadowMap.render( shadowsArray, scene, camera );
-			_hankiKierros.n ++;
+			_hankiKierros.n ++; hankiVie( _gl );
 
 			if ( _clippingEnabled === true ) clipping.endShadows();
 
@@ -17677,7 +17730,7 @@ class WebGLRenderer {
 			//
 
 			if ( scene.isScene === true ) scene.onAfterRender( _this, scene, camera );
-			_hankiKierros.n ++;
+			_hankiKierros.n ++; hankiVie( _gl );
 
 			// _gl.finish();
 
@@ -18122,7 +18175,7 @@ class WebGLRenderer {
 
 				material.onBeforeCompile( parameters, _this );
 
-				program = programCache.acquireProgram( parameters, programCacheKey );
+				parameters.hankiMaski = hankiMaski( parameters.uniforms ); program = programCache.acquireProgram( parameters, programCacheKey + '|' + parameters.hankiMaski );
 				programs.set( programCacheKey, program );
 
 				materialProperties.uniforms = parameters.uniforms;
@@ -19568,4 +19621,4 @@ class WebGLRenderer {
 
 }
 
-export { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveBlending, AgXToneMapping, AlphaFormat, AlwaysCompare, AlwaysDepth, ArrayCamera, BackSide, BoxGeometry, BufferAttribute, BufferGeometry, ByteType, CineonToneMapping, ClampToEdgeWrapping, Color, ColorManagement, ConstantAlphaFactor, ConstantColorFactor, CubeCamera, CubeDepthTexture, CubeReflectionMapping, CubeRefractionMapping, CubeTexture, CullFaceBack, CullFaceFront, CullFaceNone, CustomBlending, CustomToneMapping, Data3DTexture, DataArrayTexture, DataTexture, DepthFormat, DepthStencilFormat, DepthTexture, DoubleSide, DstAlphaFactor, DstColorFactor, EqualCompare, EqualDepth, EquirectangularReflectionMapping, EquirectangularRefractionMapping, EventDispatcher, ExternalTexture, Float32BufferAttribute, FloatType, FrontSide, Frustum, FrustumArray, GLSL3, GreaterCompare, GreaterDepth, GreaterEqualCompare, GreaterEqualDepth, HalfFloatType, IntType, Layers, LessCompare, LessDepth, LessEqualCompare, LessEqualDepth, LinearFilter, LinearMipmapLinearFilter, LinearMipmapNearestFilter, LinearSRGBColorSpace, LinearToneMapping, LinearTransfer, Matrix3, Matrix4, MaxEquation, Mesh, MeshDepthMaterial, MeshDistanceMaterial, MinEquation, MirroredRepeatWrapping, MixOperation, MultiplyBlending, MultiplyOperation, NearestFilter, NearestMipmapLinearFilter, NearestMipmapNearestFilter, NeutralToneMapping, NeverCompare, NeverDepth, NoBlending, NoColorSpace, NoToneMapping, NormalBlending, NotEqualCompare, NotEqualDepth, ObjectSpaceNormalMap, OneFactor, OneMinusConstantAlphaFactor, OneMinusConstantColorFactor, OneMinusDstAlphaFactor, OneMinusDstColorFactor, OneMinusSrcAlphaFactor, OneMinusSrcColorFactor, OrthographicCamera, PCFShadowMap, PCFSoftShadowMap, PMREMGenerator, PerspectiveCamera, Plane, PlaneGeometry, R11_EAC_Format, RED_GREEN_RGTC2_Format, RED_RGTC1_Format, REVISION, RG11_EAC_Format, RGBAFormat, RGBAIntegerFormat, RGBA_ASTC_10x10_Format, RGBA_ASTC_10x5_Format, RGBA_ASTC_10x6_Format, RGBA_ASTC_10x8_Format, RGBA_ASTC_12x10_Format, RGBA_ASTC_12x12_Format, RGBA_ASTC_4x4_Format, RGBA_ASTC_5x4_Format, RGBA_ASTC_5x5_Format, RGBA_ASTC_6x5_Format, RGBA_ASTC_6x6_Format, RGBA_ASTC_8x5_Format, RGBA_ASTC_8x6_Format, RGBA_ASTC_8x8_Format, RGBA_BPTC_Format, RGBA_ETC2_EAC_Format, RGBA_PVRTC_2BPPV1_Format, RGBA_PVRTC_4BPPV1_Format, RGBA_S3TC_DXT1_Format, RGBA_S3TC_DXT3_Format, RGBA_S3TC_DXT5_Format, RGBFormat, RGB_BPTC_SIGNED_Format, RGB_BPTC_UNSIGNED_Format, RGB_ETC1_Format, RGB_ETC2_Format, RGB_PVRTC_2BPPV1_Format, RGB_PVRTC_4BPPV1_Format, RGB_S3TC_DXT1_Format, RGFormat, RGIntegerFormat, RawShaderMaterial, RedFormat, RedIntegerFormat, ReinhardToneMapping, RepeatWrapping, ReverseSubtractEquation, SIGNED_R11_EAC_Format, SIGNED_RED_GREEN_RGTC2_Format, SIGNED_RED_RGTC1_Format, SIGNED_RG11_EAC_Format, SRGBColorSpace, SRGBTransfer, ShaderChunk, ShaderLib, ShaderMaterial, ShortType, SrcAlphaFactor, SrcAlphaSaturateFactor, SrcColorFactor, SubtractEquation, SubtractiveBlending, TangentSpaceNormalMap, Texture, Uint16BufferAttribute, Uint32BufferAttribute, UniformsLib, UniformsUtils, UnsignedByteType, UnsignedInt101111Type, UnsignedInt248Type, UnsignedInt5999Type, UnsignedIntType, UnsignedShort4444Type, UnsignedShort5551Type, UnsignedShortType, VSMShadowMap, Vector2, Vector3, Vector4, WebGLCoordinateSystem, WebGLCubeRenderTarget, WebGLRenderTarget, WebGLRenderer, WebGLUtils, WebXRController, ZeroFactor, createCanvasElement, error, log, warn, warnOnce };
+export { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveBlending, AgXToneMapping, AlphaFormat, AlwaysCompare, AlwaysDepth, ArrayCamera, BackSide, BoxGeometry, BufferAttribute, BufferGeometry, ByteType, CineonToneMapping, ClampToEdgeWrapping, Color, ColorManagement, ConstantAlphaFactor, ConstantColorFactor, CubeCamera, CubeDepthTexture, CubeReflectionMapping, CubeRefractionMapping, CubeTexture, CullFaceBack, CullFaceFront, CullFaceNone, CustomBlending, CustomToneMapping, Data3DTexture, DataArrayTexture, DataTexture, DepthFormat, DepthStencilFormat, DepthTexture, DoubleSide, DstAlphaFactor, DstColorFactor, EqualCompare, EqualDepth, EquirectangularReflectionMapping, EquirectangularRefractionMapping, EventDispatcher, ExternalTexture, Float32BufferAttribute, FloatType, FrontSide, Frustum, FrustumArray, GLSL3, GreaterCompare, GreaterDepth, GreaterEqualCompare, GreaterEqualDepth, HalfFloatType, IntType, Layers, LessCompare, LessDepth, LessEqualCompare, LessEqualDepth, LinearFilter, LinearMipmapLinearFilter, LinearMipmapNearestFilter, LinearSRGBColorSpace, LinearToneMapping, LinearTransfer, Matrix3, Matrix4, MaxEquation, Mesh, MeshDepthMaterial, MeshDistanceMaterial, MinEquation, MirroredRepeatWrapping, MixOperation, MultiplyBlending, MultiplyOperation, NearestFilter, NearestMipmapLinearFilter, NearestMipmapNearestFilter, NeutralToneMapping, NeverCompare, NeverDepth, NoBlending, NoColorSpace, NoToneMapping, NormalBlending, NotEqualCompare, NotEqualDepth, ObjectSpaceNormalMap, OneFactor, OneMinusConstantAlphaFactor, OneMinusConstantColorFactor, OneMinusDstAlphaFactor, OneMinusDstColorFactor, OneMinusSrcAlphaFactor, OneMinusSrcColorFactor, OrthographicCamera, PCFShadowMap, PCFSoftShadowMap, PMREMGenerator, PerspectiveCamera, Plane, PlaneGeometry, R11_EAC_Format, RED_GREEN_RGTC2_Format, RED_RGTC1_Format, REVISION, RG11_EAC_Format, RGBAFormat, RGBAIntegerFormat, RGBA_ASTC_10x10_Format, RGBA_ASTC_10x5_Format, RGBA_ASTC_10x6_Format, RGBA_ASTC_10x8_Format, RGBA_ASTC_12x10_Format, RGBA_ASTC_12x12_Format, RGBA_ASTC_4x4_Format, RGBA_ASTC_5x4_Format, RGBA_ASTC_5x5_Format, RGBA_ASTC_6x5_Format, RGBA_ASTC_6x6_Format, RGBA_ASTC_8x5_Format, RGBA_ASTC_8x6_Format, RGBA_ASTC_8x8_Format, RGBA_BPTC_Format, RGBA_ETC2_EAC_Format, RGBA_PVRTC_2BPPV1_Format, RGBA_PVRTC_4BPPV1_Format, RGBA_S3TC_DXT1_Format, RGBA_S3TC_DXT3_Format, RGBA_S3TC_DXT5_Format, RGBFormat, RGB_BPTC_SIGNED_Format, RGB_BPTC_UNSIGNED_Format, RGB_ETC1_Format, RGB_ETC2_Format, RGB_PVRTC_2BPPV1_Format, RGB_PVRTC_4BPPV1_Format, RGB_S3TC_DXT1_Format, RGFormat, RGIntegerFormat, RawShaderMaterial, RedFormat, RedIntegerFormat, ReinhardToneMapping, RepeatWrapping, ReverseSubtractEquation, SIGNED_R11_EAC_Format, SIGNED_RED_GREEN_RGTC2_Format, SIGNED_RED_RGTC1_Format, SIGNED_RG11_EAC_Format, SRGBColorSpace, SRGBTransfer, ShaderChunk, ShaderLib, ShaderMaterial, ShortType, SrcAlphaFactor, SrcAlphaSaturateFactor, SrcColorFactor, SubtractEquation, SubtractiveBlending, TangentSpaceNormalMap, Texture, Uint16BufferAttribute, Uint32BufferAttribute, UniformsLib, UniformsUtils, UnsignedByteType, UnsignedInt101111Type, UnsignedInt248Type, UnsignedInt5999Type, UnsignedIntType, UnsignedShort4444Type, UnsignedShort5551Type, UnsignedShortType, VSMShadowMap, Vector2, Vector3, Vector4, WebGLCoordinateSystem, WebGLCubeRenderTarget, WebGLRenderTarget, WebGLRenderer, WebGLUtils, WebXRController, ZeroFactor, createCanvasElement, error, log, warn, warnOnce, hankiJaetut };
