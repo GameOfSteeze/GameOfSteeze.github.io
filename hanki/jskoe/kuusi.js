@@ -12,8 +12,8 @@ function bough(G, S, r, o) { // o: root, az, len, el, droop, ao, C(kruunun keski
   const twig = (q, d, s, roll, ao) => { // havukortti: juuri q, suunta d
     const k = r() * 4 | 0, u0 = (k % 2) * .5, v0 = k < 2 ? .5 : 0, w = V().crossVectors(d, UP).normalize(), nn = V().crossVectors(w, d).normalize(); w.applyAxisAngle(d, roll); nn.applyAxisAngle(d, roll); if (r() < .5) w.negate();
     const n = nrm(q).lerp(nn.y < 0 ? nn.negate() : nn, .35).normalize(), b = [], dr = V(0, -s * .14, 0);
-    for (let j = 0; j <= 2; j++) for (const x of [-.5, .5]) b.push(G.v(q.clone().addScaledVector(d, s * j / 2).addScaledVector(w, x * s).addScaledVector(dr, (j / 2) ** 2), n, u0 + (x + .5) * .5, v0 + j * .25, ao * (.78 + .22 * j / 2)));
-    for (let j = 0; j < 2; j++) G.i.push(b[j * 2], b[j * 2 + 1], b[j * 2 + 2], b[j * 2 + 1], b[j * 2 + 3], b[j * 2 + 2]); };
+    const sg = o.yksi ? 1 : 2; for (let y = 0; y <= sg; y++) for (const x of [-.5, .5]) { const j = y * 2 / sg; b.push(G.v(q.clone().addScaledVector(d, s * j / 2).addScaledVector(w, x * s).addScaledVector(dr, (j / 2) ** 2), n, u0 + (x + .5) * .5, v0 + j * .25, ao * (.78 + .22 * j / 2))); }
+    for (let j = 0; j < sg; j++) G.i.push(b[j * 2], b[j * 2 + 1], b[j * 2 + 2], b[j * 2 + 1], b[j * 2 + 3], b[j * 2 + 2]); };
   const pad = (P, D, w0, h0, n) => { // lumityyny käyrää pitkin
     const M = o.pm || 4, rows = []; const ph = r() * 9; for (let i = 0; i <= n; i++) { const t = i / n, q = P(t), d = D(t), s = V().crossVectors(d, UP).normalize(), f = Math.sqrt(Math.max(0, 1 - Math.abs(2 * t - 1) ** 6)) * (1 + .2 * Math.sin(ph + i * 1.7)), row = [];
       for (let j = 0; j <= M; j++) { const a = Math.PI * (j / M) , c = -Math.cos(a), y = Math.sin(a), rag = 1 + .22 * Math.sin(ph * 3 + i * 2.1 + j * 1.7); const x = c * w0 * f * (j === 0 || j === M ? rag : 1), hy = Math.pow(y, .7) * h0 * f * (.85 + .3 * Math.sin(ph + i * 1.3 + j * .9)); const pp = q.clone().addScaledVector(s, x).addScaledVector(UP, hy - Math.abs(x) * .45 + .015); row.push(S.v(pp, V(0, 0, 0), j / M, i / n, (j === 0 || j === M) ? .8 : 1)); } rows.push(row); }
@@ -30,7 +30,7 @@ function bough(G, S, r, o) { // o: root, az, len, el, droop, ao, C(kruunun keski
   return C; }
 export function kuusi(seed, H, o = {}) { const up = o.up || 0, r = rng(seed), G = new Geo(0), S = new Geo(1), B = new Geo(2), R = H * (o.R || .19), C = V(0, H * .36, 0), oksat = [];
   const bx = (r() - .5) * .25, bz = (r() - .5) * .25, axis = y => V(Math.sin(y / H * 2.6) * bx, y, Math.sin(y / H * 2.1) * bz);
-  for (let y = .45; y < H - .25; y += (.27 + .1 * r()) * (o.vali || 1)) { const t = y / H, n = t > .85 ? 4 : (o.n || 5) + (r() * 2 | 0), a0 = r() * 6.28; for (let i = 0; i < n; i++) { const yy = y + (r() - .5) * .22, tt = yy / H, len = (R * Math.pow(1 - tt, .95) * 1.12 * (tt < .1 ? .82 : 1) + .06) * (.74 + .45 * r()), el = T.MathUtils.lerp(-.15, .75, tt ** 1.6) + (r() - .5) * .22, droop = T.MathUtils.lerp(.55, .3, tt) * (.8 + .5 * r()); oksat.push({ root: axis(yy), az: a0 + i / n * 6.28 + (r() - .5) * .5, len, el, droop, ao: .8 + .2 * tt, C, lumi: o.lumi, det: o.det, ts: (o.ts || 1) * (tt > .82 ? 1 - (tt - .82) * 2.6 : 1), pm: o.pm, pn: o.pn, sn: o.sn, lk: o.lk, vain: o.vain, s: r() * 1e6 | 0 }); } }
+  for (let y = .45; y < H - .25; y += (.27 + .1 * r()) * (o.vali || 1)) { const t = y / H, n = t > .85 ? 4 : (o.n || 5) + (r() * 2 | 0), a0 = r() * 6.28; for (let i = 0; i < n; i++) { const yy = y + (r() - .5) * .22, tt = yy / H, len = (R * Math.pow(1 - tt, .95) * 1.12 * (tt < .1 ? .82 : 1) + .06) * (.74 + .45 * r()), el = T.MathUtils.lerp(-.15, .75, tt ** 1.6) + (r() - .5) * .22, droop = T.MathUtils.lerp(.55, .3, tt) * (.8 + .5 * r()); oksat.push({ root: axis(yy), az: a0 + i / n * 6.28 + (r() - .5) * .5, len, el, droop, ao: .8 + .2 * tt, C, lumi: o.lumi, det: o.det, ts: (o.ts || 1) * (tt > .82 ? 1 - (tt - .82) * 2.6 : 1), pm: o.pm, pn: o.pn, sn: o.sn, lk: o.lk, yksi: o.yksi, vain: o.vain, s: r() * 1e6 | 0 }); } }
   oksat.forEach((b, i) => { if (o.harva && i % o.harva) return; bough(G, S, rng(b.s), b); });
   // latva
   const top = axis(H - .3); for (let k = 0; k < 2; k++) bough(G, null, r, { root: axis(H - .5), az: k * 1.6, len: .62, el: 1.5, droop: .04, ao: 1, C, ts: .5, det: .8 });
@@ -46,4 +46,4 @@ function yhteen(L, up, taso) {
 }
 // tarkkuudet lähimmästä kauimmaiseen: sama luuranko, vähemmän ja isompia havuja
 // Jokaisella tasolla on samat oksat ja lumityynyt, vain karkeampina: muuten puu näyttäisi saavan lumen vasta lähellä.
-export const TASOT = [{}, { det: .42, ts: 1.6, pm: 3, pn: 2, sn: 5 }, { det: .22, ts: 2.35, pm: 2, pn: 1, sn: 2.4, lk: 1.05 }, { det: .15, ts: 3.1, pm: 2, pn: 1, sn: 1.4, harva: 2, lk: 1.4 }];
+export const TASOT = [{ pm: 3 }, { det: .42, ts: 1.6, pm: 2, pn: 1, sn: 4, yksi: 1 }, { det: .25, ts: 2.2, pm: 2, pn: 1, sn: 2.4, lk: 1.05, yksi: 1 }, { det: .15, ts: 3.1, pm: 2, pn: 1, sn: 1.2, harva: 2, lk: 1.4, yksi: 1 }];

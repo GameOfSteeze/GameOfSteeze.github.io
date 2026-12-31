@@ -94,7 +94,7 @@ export function makeProps(scene, renderer, q) {
 
   // --- Metsä ---
   // Tarkkuudet: lähellä jokainen havunoksa ja lumityyny on oma muotonsa, kauempana sama puu harvemmalla määrällä isompia havuja
-  const TARK = q.bare ? [3] : q.low ? [2, 3] : q.fit ? [1, 2, 3] : [0, 1, 2, 3], TD = (q.bare ? [q.treeR] : q.low ? [16, q.treeR] : q.fit ? [18, 42, q.treeR] : [q.ultra ? 12 : 9, q.ultra ? 28 : 22, q.ultra ? 62 : 50, Math.min(q.treeR, q.ultra ? 125 : 100)]);
+  const TARK = q.bare ? [3] : q.low ? [2, 3] : q.fit ? [1, 2, 3] : [0, 1, 2, 3], TD = (q.bare ? [q.treeR] : q.low ? [16, q.treeR] : q.fit ? [18, 42, q.treeR] : [9, q.ultra ? 24 : 20, q.ultra ? 52 : 44, Math.min(q.treeR, q.ultra ? 115 : 95)]);
   // Tarkkuudet vaihtuvat häivyttämällä: rajan ympärillä piirretään molemmat, ja kuvapisteet siirtyvät vähitellen toiselta toiselle. Taso on koodattu lajin kymmeniin.
   // Tuuli: puuska kulkee metsän läpi aaltona, puut taipuvat samaan suuntaan ja huojuvat takaisin. Myrskyssä moninkertaisesti.
   const TUULI = `vec2 tuuli(vec2 o, float hh, float ph){ vec2 w = vec2(.93, .37); float g = .5 + .5 * sin(uTime * .8 - dot(o, w) * .06 + 1.7 * sin(uTime * .23)); g *= g; float a = mix(.3, 1.05, uStorm); return (w * (g * .8 + .2 + (.12 + .3 * g) * sin(uTime * 2.1 + ph * 6.3)) + vec2(-w.y, w.x) * .16 * sin(uTime * 1.6 + ph * 9.)) * a * hh * hh; }\n`;
@@ -162,10 +162,11 @@ export function makeProps(scene, renderer, q) {
       { vec3 L = directionalLights[0].direction; outgoingLight += diffuseColor.rgb * directionalLights[0].color * pow(max(dot(normalize(vViewPosition), -L), 0.), 4.) * .11; }
       #endif` }); k.far = inst(G.build(), fm, 3200, false); k.far.userData.kauko = k.nf.userData.kauko = true;
   }
-  const lastT = { x: 1e9, d: 1e9, a: 0, h: 0 }, cutT = []; const M = new THREE.Matrix4();
+  let jono = null; const lastT = { x: 1e9, d: 1e9, a: 0, h: 0 }, cutT = []; const M = new THREE.Matrix4();
   U.uPuu.value.z = q.bare ? 0 : 1; upd.push((t, dt, p) => { const d = -p.z; U.uPuu.value.x = p.x; U.uPuu.value.y = p.z - 8; const K = ctx0.kam; let ka = 9, half = 9, kx = 0, kz = 0; if (K) { const e = K.matrixWorld.elements, fx = -e[8], fz = -e[10], l = Math.hypot(fx, fz); if (l > .75) { ka = Math.atan2(fx, -fz); half = Math.atan(Math.tan(K.fov * Math.PI / 360) * K.aspect) + .34; kx = e[12]; kz = e[14]; } }
     if (Math.hypot(p.x - lastT.x, d - lastT.d) < 5 && Math.abs(Math.atan2(Math.sin(ka - lastT.a), Math.cos(ka - lastT.a))) < .2 && Math.abs(half - lastT.h) < .12) return; lastT.x = p.x; lastT.d = d; lastT.a = ka; lastT.h = half; const c = kinds.map(k => k.lod.map(() => 0).concat(0, 0)), nl = TARK.length;
-    for (const t of trees) { if (t.cut) continue; const D = Math.hypot(t.x - p.x, t.d - d - 8), k = kinds[t.k], n = c[t.k]; if (D > 1500) continue; if (!t.m) { dummy.position.set(t.x, t.y, -t.d); dummy.rotation.set(t.t, t.a, t.t); dummy.scale.set(t.s * t.w, t.s, t.s * t.w); dummy.updateMatrix(); t.m = dummy.matrix.clone(); }
+    for (const t of trees) t.D = Math.hypot(t.x - p.x, t.d - d - 8); (jono ||= [...trees]).sort((a, b) => a.D - b.D);   // lähin ensin: edessä oleva puu peittää takana olevan ennen sen laskemista
+    for (const t of jono) { if (t.cut) continue; const D = t.D, k = kinds[t.k], n = c[t.k]; if (D > 1500) continue; if (!t.m) { dummy.position.set(t.x, t.y, -t.d); dummy.rotation.set(t.t, t.a, t.t); dummy.scale.set(t.s * t.w, t.s, t.s * t.w); dummy.updateMatrix(); t.m = dummy.matrix.clone(); }
       // kuvan ulkopuolella oleva puu: kaukana ei piirretä lainkaan, lähellä karkein malli riittää varjoa varten
       if (half < 9) { const ax = t.x - kx, az = -t.d - kz, L = Math.hypot(ax, az); if (L > 16) { const b = Math.atan2(ax, -az) - ka; if (Math.abs(Math.atan2(Math.sin(b), Math.cos(b))) > half + 8 / L) { if (D < q.shadowR + 12) { const o = k.I[nl - 1]; if (n[nl - 1] < o.instanceMatrix.count) o.setMatrixAt(n[nl - 1]++, t.m); } continue; } } }
       const S = Math.max(.6, Math.min(1.5, t.s)), e = D / S, mv = q.bare ? 0 : 5.5 / S;
