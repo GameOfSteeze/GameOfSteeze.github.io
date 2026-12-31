@@ -55,13 +55,12 @@ function loojis(x, d, oct, h, sea, lf = 90, xw = x) {
 }
 
 // Jääränni: rinne sukeltaa jäätikön sisään. Kapea jääränni, jäätikön pää, jäätornit, kylä ja huippujen ympäröimä jäätynyt järvi.
-const NEULAT = [[-620, 4500, 2350, 1250, 1.2], [1250, 3500, 1500, 900, 4.1], [1750, 1700, 1700, 1000, 2.6], [1250, 420, 1350, 850, 5.5], [-1250, 1500, 1500, 950, 3.3], [-1500, 260, 1500, 900, 0.4], [-2000, 2900, 1700, 1050, 2.2], [2500, 3600, 2000, 1300, 6.1], [-700, -900, 1300, 850, 1.9], [600, -1100, 1200, 900, 4.8], [-2600, 6000, 2300, 1700, 3.9], [1500, 6200, 2300, 1700, 0.9], [-3300, 4300, 2100, 1500, 5.2]];
 function huiput(x, d, oct, P) { // terävät huiput: jyrkkä kärki, kolme harjannetta ja rosoiset kyljet
   const wx = x + 150 * noise(x / 520, d / 520 + 8), wd = d + 150 * noise(x / 520 + 40, d / 520), r = ridged(wx / 900 + 2.2, wd / 900 + .7, oct), r2 = ridged(wx / 300 + 7.1, wd / 300 + 3.3, Math.max(3, oct - 2)); let p = 0;
   for (const [X, D, H, S, q] of P) { const a = wx - X, b = wd - D, an = Math.atan2(b, a), l0 = Math.hypot(a, b) / S; if (l0 > 1.3) continue; const l = l0 * (1 + .24 * Math.cos(an * 3 + q) * smooth(0, .25, l0) + .1 * Math.cos(an * 7 + q * 3)); if (l < 1) { const k = 1 - l; p = Math.max(p, H * (.5 * Math.pow(k, 1.7) + .5 * Math.pow(smooth(.52, 0, l), 1.7)) + H * .34 * (r2 - .45) * k * (1 - k * .75) * 1.7); } }
   return 120 + 560 * Math.pow(r, 1.6) + 260 * Math.pow(r2, 3) + p + 26 * fbm(x / 130, d / 130, 3);
 }
-function jaatikko(x, d, oct, h, sea, lf = 90) {
+function jaatikko(x, d, oct, h, sea, lf = 90, xw = x) {
   const R = x > 0, ax = Math.abs(x), n1 = noise(d / 60, R ? 5.5 : 1.7), n2 = noise(x / 34 + 3, d / 26), band = (a, b, e = 40, f = e) => smooth(a, a + e, d) * (1 - smooth(b - f, b, d)), rg = ax > HALF + 3 && ax < 420 ? ridged(x / 62 + 4, d / 62, Math.min(oct, 5)) : 0;
   const rim = smooth(HALF - 1, HALF + 13, ax), lift = R ? smooth(lf - 20, lf - 8, ax) : 0, bed = 1 - smooth(1340, 1440, d);
   h += bed * (rim * (1.2 + 1.2 * n1) + 3.2 * rim * fbm(x / 70 + 9, d / 70, 3) * smooth(HALF, HALF + 40, ax));
@@ -70,7 +69,7 @@ function jaatikko(x, d, oct, h, sea, lf = 90) {
   // jäätikön pinta nousee loivasti sivuille, kylän laakso ja viimeisen osan moreeniharjat
   h += band(-60, 640, 80, 90) * .11 * Math.max(0, ax - HALF - 30) + band(720, 1050, 60) * .2 * Math.max(0, ax - HALF - 26) + band(1040, 1400, 60, 80) * (R ? 5 : 11) * smooth(HALF + 6, HALF + 30, ax) * (.6 + .7 * n1) * (1 - .8 * lift);
   const open = band(440, 760, 30, 60), t = ax - (R ? lf + 24 : HALF + 16 + 8 * n1); if (open > 0 && t > 0) h -= open * 170 * (1 - Math.exp(-t / 150)) * (1 - .4 * smooth(40, 200, t) * rg);
-  const m = Math.max(R ? smooth(lf + 60, lf + 640, ax) : smooth(150, 780, ax), smooth(60, 420, -d), smooth(2500, 3500, d)); if (m > 0) h += m * huiput(x, d, oct, NEULAT) * (1 - .86 * smooth(760, 260, Math.abs(x + 60 + .12 * (d - 1500))) * smooth(1500, 1800, d) * smooth(4300, 3300, d));
+const m = Math.max(R ? smooth(lf + 60, lf + 700, ax) : smooth(150, 820, ax), smooth(40, 500, -d), smooth(2300, 3300, d)); if (m > 0) h = lerp(h, vuoret(xw, d, h, m), smooth(0, .9, m));
   return h;
 }
 
@@ -152,7 +151,7 @@ const H = (i, o, d) => haara(i, d) + o, M = (i, k, o, d, L, f, ...a) => rail(k, 
     } },
 
   // Jääränni: jäätikön pinta, sininen ränni jään sisällä, jäätornit, jääputous, hirsikylän katu, isot hyppyrit ja jäätynyt järvi.
-  { id: 'neulat', uusi: 1, tun: [], cut: [], railo: { tr: 546, d0: 626, dm: 658, K: 2.5, d1: 728, D: 12, H: 6, mam: 706, G: [10, 14, 18, 21, 25, 32], T: [1.4, 2.6, 3.8, 6, 7, 8] }, ranni: [168, 452], sillat: [262, 338, 420], rosot: [160, 462],
+  { id: 'neulat', uusi: 1, tetonit: 1, vuoret: [1, 1.3], jatti: 1.3, lyhtyohi: [604, 738], tun: [], cut: [], railo: { tr: 546, d0: 626, dm: 658, K: 2.5, d1: 728, D: 12, H: 6, mam: 706, G: [10, 14, 18, 21, 25, 32], T: [1.4, 2.6, 3.8, 6, 7, 8] }, ranni: [168, 452], sillat: [262, 338, 420], rosot: [160, 462],
     bends: [[70, 92, -22, 'mutka'], [186, 104, -38, 'gully'], [312, 112, 48, 'gully'], [496, 92, -30, 'drop', .1, 13, 4.5], [752, 92, 34, 'mutka'], [884, 98, -34, 'mutka'], [990, 76, 16, 'mutka'], [1176, 92, 24, 'mutka']],
     wid: [[0, 17], [50, 13.5], [84, 11], [120, 12], [150, 11.5], [184, 17], [300, 16], [312, 16.5], [430, 16.5], [452, 13], [490, 11.5], [520, 10], [560, 9], [596, 11], [622, 10.5], [656, 10.5], [690, 12], [728, 13], [760, 10.5], [800, 11.5], [860, 11], [900, 11.5], [950, 10.5], [1000, 10], [1040, 13], [1100, 12.5], [1130, 16], [1196, 16], [1236, 11], [1262, 13], [1310, 10.5], [1344, 15], [1400, 15], [1440, 15], [1486, 14]],
     // Railopolku kiertää jäätornien taakse, Moreenipolku ison kuilun ohi

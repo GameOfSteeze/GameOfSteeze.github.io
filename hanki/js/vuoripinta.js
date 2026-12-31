@@ -6,8 +6,8 @@ const one = (r, g, b) => { const t = new THREE.DataTexture(new Uint8Array([r, g,
 U.uVuoP.value = one(128, 128, 255); U.uVuoA.value = one(255, 0, 0);
 const D = new Uint8Array(VN * VN).fill(255), S = new THREE.DataTexture(D, VN, VN, THREE.RedFormat); S.unpackAlignment = 1; S.minFilter = S.magFilter = THREE.LinearFilter; S.needsUpdate = true; U.uVuoS.value = S;
 let on = false, usva = 0, sun = [9, 9, 9], pyydetty = false;
-export function vuoripinta(k) {
-  on = k && !!vuoriH(); U.uVuoK.value = on ? 1 : 0; sun[0] = 9; usva ||= U.uHaze.value; U.uHaze.value = usva * (on ? .9 : 1); if (!on || pyydetty) return; pyydetty = true;
+export function vuoripinta(k, m) {
+  on = k && !!vuoriH(); U.uVuoM.value.set(m ? m[0] : 0, m ? m[1] : 1); U.uVuoK.value = on ? 1 : 0; sun[0] = 9; usva ||= U.uHaze.value; U.uHaze.value = usva * (on ? .9 : 1); if (!on || pyydetty) return; pyydetty = true;
   const L = new THREE.TextureLoader(), lataa = (n, u) => L.load(new URL(`../maps/${n}.webp`, import.meta.url).href, t => { t.flipY = false; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true; u.value = t; });
   lataa('tetonit_p', U.uVuoP); lataa('tetonit_a', U.uVuoA);
 }

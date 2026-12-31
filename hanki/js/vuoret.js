@@ -8,6 +8,13 @@ try {
   const b = await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = VN * VN, B = new Uint8Array(b); H = new Float32Array(n);
   for (let j = 0, k = 0; j < VN; j++) { let v = j ? H[(j - 1) * VN] * 4 : 0; for (let i = 0; i < VN; i++, k++) { v += ((B[k] | B[k + n] << 8) << 16) >> 16; H[k] = v / 4; } }
 } catch (e) { console.warn('vuoret', e); }
+const H0 = H; let laji = '';
+// Sama mitattu data toisen mapin vuorina: peilattu itä-länsi ja jyrkempi. k = [peili, korkeuskerroin tason -250 yläpuolella]
+export const VUOP = -250;
+export function asetaVuoret(k) {
+  const l = k ? k.join() : ''; if (l === laji || !H0) return; laji = l; if (!k) { H = H0; return; }
+  H = new Float32Array(H0.length); for (let j = 0, q = 0; j < VN; j++) for (let i = 0; i < VN; i++, q++) { const h = H0[k[0] ? j * VN + VN - 1 - i : q]; H[q] = h > VUOP ? VUOP + (h - VUOP) * k[1] : h; }
+}
 const cr = (a, b, c, d, t) => b + .5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
 // Korkein kohta lähellä pistettä: [x, d, korkeus]
 export function huippu(x, d, r) { let b = [x, d, -1e9]; if (H) for (let j = -r; j <= r; j += VS) for (let i = -r; i <= r; i += VS) { const h = luku(x + i, d + j); if (h > b[2]) b = [x + i, d + j, h]; } return b; }
