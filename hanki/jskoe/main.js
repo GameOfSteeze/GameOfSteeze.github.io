@@ -5,7 +5,7 @@ import { keyText, setLang } from './binds.js'; import { Vinkit } from './vinkit.
 import { INFO } from './bossinfo.js';
 import { Portal } from './portal.js';
 import { Varjo } from './varjo.js';
-import { Fit, Fit2 } from './fit.js'; import { Nippu } from './nippu.js'; import { Mittari, Ajastin } from './mittari.js'; const VERSIO = 'v144';
+import { Fit, Fit2 } from './fit.js'; import { Nippu } from './nippu.js'; import { Mittari, Ajastin } from './mittari.js'; const VERSIO = 'v145';
 import { Pad, padText } from './pad.js';
 import * as THREE from 'three';
 import * as W from './world.js';
@@ -59,6 +59,7 @@ import { Jet } from './jet.js';
 import { Auto } from './drive.js';
 import { wearChain } from './jewel.js';
 import { wearHat, Party } from './pila.js';
+import { ilotulitus } from './kanaali.js';
 import { jacketF } from './body.js';
 import { alkuMuoto } from './alku.js';
 import { AUTOS, tough } from './autos.js';
@@ -505,7 +506,7 @@ async function boot() {
       else if (e.t === 'push') { snd.push?.(); puff(5, .8); }
       else if (e.t === 'butter') { const t = readButter(e); if (t) { const v = line.add(t.full, t.pts, t.key); ui.trick(t.full, v); runTrick(t.full, v); net.scored(t.full, v); goal({ kind: 'butter', ...t }); } }
       else if (e.t === 'railEnd') rail.off(e);
-      else if (e.t === 'land') { snd.land(e.vn); isku(clamp((e.vn - 9) / 11) * .8); if (e.vn > 3.5) rumble(clamp((e.vn - 2) / 12, .15, .9), 130); shake = clamp((e.vn - 3) / 14); puff(Math.min(40, e.vn * 4), 1); if (e.fromRail) { railed(rail.land(e)); if (!e.small) goal({ kind: 'air', ...readAir(e), kick: e.fromRail.kick, q: e.q, d: r.d, spot: null, grabs0: e.grabs }); } else if (!e.small) { const t = readAir(e), where = jumped(e), heli = r.fromHeli && !!t.full; r.fromHeli = false; if (run) { run.jumps++; run.air = Math.max(run.air, e.air); run.dist = Math.max(run.dist, e.dist); run.h = Math.max(run.h, e.h || 0); run.spin += Math.abs(t.rot || 0); } if (t.full || e.dist > 12) { const v = line.add(t.full || ui.t('straight'), t.pts, t.key, e.q); net.scored(t.full, v); if (t.full) runTrick(t.full, v); if (v > 900 && e.q > .5 && (W.MAP.look.stadium || bots.length > 2)) snd.cheer(clamp(v / 4500, .25, 1)); ui.trick(t.full || ui.t('straight'), v, `${e.dist.toFixed(0)} m  ${ui.t(e.q > .88 ? 'clean' : e.q > .55 ? 'ok' : 'sketchy')}`); goal({ kind: 'air', ...t, kick: e.fromRail?.kick, q: e.q, d: r.d, spot: where, heli, grabs0: e.grabs }); } } }
+      else if (e.t === 'land') { snd.land(e.vn); if (!e.small) ilotulitus(party, r, time); isku(clamp((e.vn - 9) / 11) * .8); if (e.vn > 3.5) rumble(clamp((e.vn - 2) / 12, .15, .9), 130); shake = clamp((e.vn - 3) / 14); puff(Math.min(40, e.vn * 4), 1); if (e.fromRail) { railed(rail.land(e)); if (!e.small) goal({ kind: 'air', ...readAir(e), kick: e.fromRail.kick, q: e.q, d: r.d, spot: null, grabs0: e.grabs }); } else if (!e.small) { const t = readAir(e), where = jumped(e), heli = r.fromHeli && !!t.full; r.fromHeli = false; if (run) { run.jumps++; run.air = Math.max(run.air, e.air); run.dist = Math.max(run.dist, e.dist); run.h = Math.max(run.h, e.h || 0); run.spin += Math.abs(t.rot || 0); } if (t.full || e.dist > 12) { const v = line.add(t.full || ui.t('straight'), t.pts, t.key, e.q); net.scored(t.full, v); if (t.full) runTrick(t.full, v); if (v > 900 && e.q > .5 && (W.MAP.look.stadium || bots.length > 2)) snd.cheer(clamp(v / 4500, .25, 1)); ui.trick(t.full || ui.t('straight'), v, `${e.dist.toFixed(0)} m  ${ui.t(e.q > .88 ? 'clean' : e.q > .55 ? 'ok' : 'sketchy')}`); goal({ kind: 'air', ...t, kick: e.fromRail?.kick, q: e.q, d: r.d, spot: where, heli, grabs0: e.grabs }); } } }
       else if (e.t === 'brush') { const k = clamp((e.v || 4) / 12, .2, 1); isku(clamp((e.v - 4.5) / 9) * .75); snd.sfx('bush', .4 + .5 * k) || snd.hit(240, 90, .1 + .1 * k, .2 + .4 * k, .9, 1500); puff(10 + 26 * k, .8 + k * .6); shake = Math.max(shake, .25 + .7 * k); }
       else if (e.t === 'crash') { rumble(1, 350); isku(clamp(.35 + (e.v || 0) / 38, 0, 1)); net.fell(); if (run) run.falls++; snd.crash(); snd.voice(.7, 1); puff(50, 1.4); shake = 1; line.reset(); rail.drop(); railsIn = 0; goal({ kind: 'crash' }); ui.line(null); if (e.why === 'kantti') { snd.clank(); ui.trick(ui.t('edge'), 0, ui.t('edge2')); } else ui.trick(ui.t('crash'), 0, ui.t('retry')); }
       else if (e.t === 'finish') { banked(line.bank()); ui.toast(ui.t('finish') + ' ' + line.total.toLocaleString('fi') + '  ·  F'); }
