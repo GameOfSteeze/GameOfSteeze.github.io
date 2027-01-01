@@ -18,6 +18,8 @@ import { sites } from './sites.js';
 import { LOGO } from './logo.js';
 import { BOUGH } from './tex.js'; import { kuusi, TASOT } from './kuusi.js'; import { makeIstutus, kylva } from './istutus.js'; import { valo as varivalo } from './kanaali.js';
 import { maaliportti } from './kaupunki.js';
+import { TUULI } from './tuuli.js';
+const UUDET = ['kaira', 'neulat', 'betoni', 'kirsikka'];
 import { huippu, varattu, lyhtyVieressa } from './huippu.js';
 import { signFrame, woodSign, floodPole, kaupunkiMasto, mound, picnic } from './forms.js';
 import { rng, noise, ridged, fbm, clamp, lerp, smooth } from './util.js';
@@ -98,7 +100,6 @@ export function makeProps(scene, renderer, q) {
   const PK = W.MAP.id === 'betoni' ? .25 : .6, FIT = q.fit || PK < .5, TARK = q.bare ? [3] : q.low ? [2, 3] : FIT ? [1, 2, 3] : [0, 1, 2, 3], TD = (q.bare ? [q.treeR] : q.low ? [16, q.treeR] : PK < .5 ? [16, 38, 95] : FIT ? [18, 42, q.treeR] : [9, q.ultra ? 24 : 20, q.ultra ? 52 : 44, Math.min(q.treeR, q.ultra ? 115 : 95)]);
   // Tarkkuudet vaihtuvat häivyttämällä: rajan ympärillä piirretään molemmat, ja kuvapisteet siirtyvät vähitellen toiselta toiselle. Taso on koodattu lajin kymmeniin.
   // Tuuli: puuska kulkee metsän läpi aaltona, puut taipuvat samaan suuntaan ja huojuvat takaisin. Myrskyssä moninkertaisesti.
-  const TUULI = `vec2 tuuli(vec2 o, float hh, float ph){ vec2 w = vec2(.93, .37); float g = .5 + .5 * sin(uTime * .8 - dot(o, w) * .06 + 1.7 * sin(uTime * .23)); g *= g; float a = mix(.3, 1.05, uStorm); return (w * (g * .8 + .2 + (.12 + .3 * g) * sin(uTime * 2.1 + ph * 6.3)) + vec2(-w.y, w.x) * .16 * sin(uTime * 1.6 + ph * 9.)) * a * hh * hh; }\n`;
   const TVB = TD.map(x => q.bare ? 0 : x * .16 + 1), VAIH = (taso, e) => `{ vec4 A = vec4(${[0, 1, 2, 3].map(i => (TD[i] ?? 1e6).toFixed(2)).join(', ')}), B = vec4(${[0, 1, 2, 3].map(i => (TVB[i] ?? 1).toFixed(2)).join(', ')}); int T = int(${taso}); float e = ${e}; vHa = vec2(T > 0 ? smoothstep(A[T - 1] - B[T - 1], A[T - 1] + B[T - 1], e) : 1., T < 4 ? smoothstep(A[T] - B[T], A[T] + B[T], e) : 0.); if (uPuu.z < .5) vHa = vec2(1., 0.); }`,
     PE = `distance(instanceMatrix[3].xz, uPuu.xy) / clamp(length(instanceMatrix[1].xyz), ${PK.toFixed(2)}, 1.5)`, HAIV = '{ float hh = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))); if (hh > vHa.x || hh < vHa.y) discard; }';
   const kinds = [[11, 8.5, 1.95, .6, 0], [23, 6.6, 1.6, .85, 0], [37, 10.5, 2.1, .5, 0], ...(C.forest ? [[51, 9.6, 1.7, .5, 2.6]] : [])].map(([s, H0, sp, sn, up], i) => { const H = H0 + up, tex = BOUGH[2] || boughTex(0, s);
@@ -165,6 +166,7 @@ export function makeProps(scene, renderer, q) {
       #endif` }); k.far = inst(G.build(), fm, 3200, false); k.far.userData.kauko = k.nf.userData.kauko = true;
   }
   let jono = null; const lastT = { x: 1e9, d: 1e9, a: 0, h: 0 }, cutT = []; const M = new THREE.Matrix4();
+  U.uPuh.value = UUDET.includes(W.MAP.id) ? 1.9 : 1;   // uudistetuissa mapeissa metsä elää selvemmin
   U.uPuu.value.z = q.bare ? 0 : 1; upd.push((t, dt, p) => { const d = -p.z; U.uPuu.value.x = p.x; U.uPuu.value.y = p.z - 8; const K = ctx0.kam; let ka = 9, half = 9, kx = 0, kz = 0; if (K) { const e = K.matrixWorld.elements, fx = -e[8], fz = -e[10], l = Math.hypot(fx, fz); if (l > .75) { ka = Math.atan2(fx, -fz); half = Math.atan(Math.tan(K.fov * Math.PI / 360) * K.aspect) + .34; kx = e[12]; kz = e[14]; } }
     if (Math.hypot(p.x - lastT.x, d - lastT.d) < 5 && Math.abs(Math.atan2(Math.sin(ka - lastT.a), Math.cos(ka - lastT.a))) < .2 && Math.abs(half - lastT.h) < .12) return; lastT.x = p.x; lastT.d = d; lastT.a = ka; lastT.h = half; const c = kinds.map(k => k.lod.map(() => 0).concat(0, 0)), nl = TARK.length;
     for (const t of trees) t.D = Math.hypot(t.x - p.x, t.d - d - 8); (jono ||= [...trees]).sort((a, b) => a.D - b.D);   // lähin ensin: edessä oleva puu peittää takana olevan ennen sen laskemista
@@ -193,7 +195,7 @@ export function makeProps(scene, renderer, q) {
   // --- Reilit, boksit ja hissit ---
   const black = steel('#1b1d20', .4, .55), galv = steel('#8b9298', .42, .6), logo = LOGO();
   // --- Valopylväät ---
-  const pole = [], pads = [], heads = [], lampM = std({ color: '#d8dce0', emissive: '#ffb548', emissiveIntensity: 0, roughness: .3 }, { key: 'lamp' }), lampG = [], glowP = [], straps = [], piles = [], KAUP = W.MAP.id === 'betoni'; let i0 = 1;
+  const pole = [], pads = [], heads = [], lampM = std({ color: W.MAP.id === 'betoni' ? '#4a3c2a' : '#d8dce0', emissive: '#ffb548', emissiveIntensity: 0, roughness: .3 }, W.MAP.id === 'betoni' ? { key: 'mastolasi', fEmis: 'totalEmissiveRadiance += vec3(1., .456, .102) * 2.4 * min(1., uLyK) * (1. - uNight);' } : { key: 'lamp' }), lampG = [], glowP = [], straps = [], piles = [], KAUP = W.MAP.id === 'betoni'; let i0 = 1;
   for (const l of W.lamps) { const y = W.height(l.x, l.d), h = 10.5; l.y = y; const ix = -l.side, T = g => g.translate(l.x, y, -l.d); if (W.MAP.kyla) { glowP.push(l.x + ix * 1.2, y + h - 2.1, -l.d); W.addObstacle({ x: l.x, d: l.d, y, r: .36, h: 10 }); continue; } if (KAUP) { const F = kaupunkiMasto(h, ix); pole.push(...F.pole.map(T)); lampG.push(...F.lens.map(T)); pads.push(...F.kivi.map(T)); piles.push(mound(.75, .24, i0++).translate(l.x, y - .04, -l.d), ...F.snow.map(T)); glowP.push(l.x + ix * 1.2, y + h - 2.1, -l.d); W.addObstacle({ x: l.x, d: l.d, y, r: .36, h: 10 }); continue; } const F = floodPole(h, ix); pole.push(...F.pole.map(T)); heads.push(...F.head.map(T)); lampG.push(...F.lens.map(T)); pads.push(cyl(.25, .27, 2, l.x, y + 1.12, -l.d, 24), new THREE.SphereGeometry(.25, 24, 8, 0, 6.2832, 0, Math.PI / 2).scale(1, .35, 1).translate(l.x, y + 2.12, -l.d)); for (const k of [.55, 1.05, 1.6]) straps.push(new THREE.TorusGeometry(.262, .012, 6, 28).rotateX(Math.PI / 2).scale(1, 2.6, 1).translate(l.x, y + k, -l.d)); piles.push(mound(.62, .26, i0++).translate(l.x, y - .04, -l.d));
     glowP.push(l.x + ix * .6, y + h - .4, -l.d); W.addObstacle({ x: l.x, d: l.d, y, r: .28, h: 10 }); }
   mesh(mergeGeo(pole), KAUP ? steel('#262c31', .45, .6) : steel('#474b50', .6, .5)); mesh(mergeGeo(pads), KAUP ? std({ color: '#a59f96', roughness: .9 }, { key: 'mastokivi', ph: { t: 'kivi', k: 1, c: .8, n: 1, s: .8 }, fEmis: nightE + shade }) : std({ color: '#c80d15', roughness: .75 }, { key: 'pad', fColor: 'float st = step(.5, fract((vWP.y + vWP.x * .0) * .9 + .1)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.85, .85, .84), st * .92);', fEmis: nightE + shade })); if (heads.length) { mesh(mergeGeo(heads), black); mesh(mergeGeo(straps), black, false); } mesh(mergeGeo(piles), snowCap, false); mesh(mergeGeo(lampG), lampM, false);

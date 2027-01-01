@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import * as W from './world.js';
 import { std, canvasTex } from './shared.js';
 import { rng, lerp, clamp } from './util.js';
-import { Placed } from './models.js'; import { Sarja } from './haive.js';
+import { Placed } from './models.js'; import { Sarja } from './haive.js'; import { huoju, tuuleen } from './tuuli.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), PI2 = Math.PI * 2;
 class Geo { constructor() { this.p = []; this.n = []; this.u = []; this.i = []; }
   v(p, n, u, w) { this.p.push(p.x, p.y, p.z); this.n.push(n.x, n.y, n.z); this.u.push(u, w); return this.p.length / 3 - 1; }
@@ -54,8 +54,10 @@ function potkuri(taso) { const P = new Geo(), T = new Geo(), L = new Geo(), s = 
 export const puuKoko = { H: 7, R: 2.3 };
 // Kylvö: { laji: [{x, y, d, ry, s}] } piirretään kolmella tarkkuudella
 class Kylvo { constructor(group, q, mats) { this.g = group; this.q = q; this.m = mats; this.L = []; }
-  add(list, tasot, R) { if (!list.length) return; const E = list.map(p => ({ x: p.x, z: -p.d, s: 1, M: new THREE.Matrix4().compose(V(p.x, p.y, -p.d), new THREE.Quaternion().setFromEuler(new THREE.Euler(p.rx || 0, p.ry || 0, p.rz || 0, 'YXZ')), V(p.s || 1, (p.s || 1) * (p.h || 1), p.s || 1)) })), q = this.q;
-    this.L.push(new Sarja(E, tasot.map((G, k) => G.map(g => { const t = g.userData.m, o = new THREE.InstancedMesh(g, this.m[t], list.length); o.count = 0; o.visible = false; o.castShadow = !/[vbm]/.test(t) && (!k || (R[k - 1] || 0) < (q.low ? 1 : q.shadowR)); o.receiveShadow = t !== 'v'; o.frustumCulled = false; o.userData.shared = 1; this.g.add(o); return o; })), { R, kova: !!q.bare })); }
+  // tuuli: [avain, liike], jolloin osat heiluvat samassa puuskassa kuin metsä
+  mat(t, tuuli) { return tuuli ? (this.tm ||= {})[t + tuuli[0]] ||= tuuleen(this.m[t], tuuli[1], tuuli[0]) : this.m[t]; }
+  add(list, tasot, R, tuuli) { if (!list.length) return; const E = list.map(p => ({ x: p.x, z: -p.d, s: 1, M: new THREE.Matrix4().compose(V(p.x, p.y, -p.d), new THREE.Quaternion().setFromEuler(new THREE.Euler(p.rx || 0, p.ry || 0, p.rz || 0, 'YXZ')), V(p.s || 1, (p.s || 1) * (p.h || 1), p.s || 1)) })), q = this.q;
+    this.L.push(new Sarja(E, tasot.map((G, k) => G.map(g => { const t = g.userData.m, o = new THREE.InstancedMesh(g, this.mat(t, tuuli), list.length); o.count = 0; o.visible = false; o.castShadow = !/[vbm]/.test(t) && (!k || (R[k - 1] || 0) < (q.low ? 1 : q.shadowR)); o.receiveShadow = t !== 'v'; o.frustumCulled = false; o.userData.shared = 1; this.g.add(o); return o; })), { R, kova: !!q.bare })); }
   update(p) { for (const s of this.L) s.update(p); } }
 const KYLMA = ' { float cl = dot(outgoingLight, vec3(.3, .5, .2)); outgoingLight = mix(vec3(cl) * vec3(.86, .94, 1.24), outgoingLight, mix(1., .3, uNight)) * mix(1., 1.1, uNight); }';
 export function makeIstutus({ group, q, upd, em, snowCap, havu, busy, lista }) {
@@ -64,12 +66,13 @@ export function makeIstutus({ group, q, upd, em, snowCap, havu, busy, lista }) {
   const M = { k: std({ color: '#5a4a40', roughness: .95 }, { key: 'isrunko', ph: { t: 'kuori', k: .8, c: .8, n: 1.3 }, fColor: LUMI('.3', '.62'), fEmis: em, fOut: KYLMA }), r: kortti(risuKuva(), 'isrisu', ''), h: kortti(havu, 'ishavu', `{ float n = texture2D(uNoise, vWP.xz * 2.1 + vWP.y * 1.3).r; diffuseColor.rgb *= vec3(.5, .66, .56) * (.55 + .7 * n); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.82, .87, .95), smoothstep(.5, .8, n + .25 * normalize(vWN).y) * .75); }`), t: std({ color: '#1c2a20', roughness: 1, map: havu }, { key: 'issydan', fColor: 'diffuseColor.a = 1.; { float n = texture2D(uNoise, vWP.xz * 3.1 + vWP.y * 2.3).r, m = texture2D(uNoise, vWP.xz * 9. + vWP.y * 7.).r; diffuseColor.rgb = vec3(.03, .05, .04) * (.5 + 1.4 * n) + vec3(.3, .33, .38) * smoothstep(.62, .78, m) * .6; }', fEmis: em, fOut: KYLMA }), l: snowCap,
     v: std({ color: '#fff0d8', roughness: .6 }, { key: 'isvalo', fEmis: 'totalEmissiveRadiance += vec3(1., .62, .26) * (1.2 + 4.6 * uNight + 2.4 * uLyK);' }), b: std({ color: '#c01818', roughness: .32 }, { key: 'ismarja', fEmis: em + 'totalEmissiveRadiance += diffuseColor.rgb * .12;' }), m: std({ color: '#2b3a46', roughness: .4, metalness: .7 }, { key: 'st', fEmis: em }), p: std({ color: '#a8723e', roughness: .7 }, { key: 'ispuu', ph: { t: 'lauta', k: 2, c: .6, n: .8 }, fEmis: em }) };
   const K = new Kylvo(group, q, M), P = new Placed(group, low), T = low ? [1, 2, 2] : [0, 1, 2], tasot = f => T.map(f), ry = [...T.keys()], by = k => lista.filter(e => e.k === k), D = low ? [14, 30, 130] : [24, 62, 330];
+  const TP = ['tpuu', huoju(puuKoko.H, .7, .05)], TB = ['tpen', huoju(1.5, .11, 0)];
   const O = { H: puuKoko.H, R: puuKoko.R, r: .125, y0: 2.5, n: 15, m: 6, risu: .95 };
-  [71, 83, 97].forEach((s, i) => { const L = lista.filter(e => /puu$/.test(e.k) && e.i % 3 === i), G = tasot(t => puu(s, { ...O, valot: 1 }, t)); K.add(L, G.map(g => g.slice(0, 2)), D); K.add(L.filter(e => e.k === 'valopuu'), G.map(g => g.slice(2)), D); });
+  [71, 83, 97].forEach((s, i) => { const L = lista.filter(e => /puu$/.test(e.k) && e.i % 3 === i), G = tasot(t => puu(s, { ...O, valot: 1 }, t)); K.add(L, G.map(g => g.slice(0, 2)), D, TP); K.add(L.filter(e => e.k === 'valopuu'), G.map(g => g.slice(2)), D, TP); });
   K.add(by('aita'), tasot(t => leikattu(5, { w: .78, l: 1.72, H: 1.02, tih: 720 }, t)), low ? [9, 20, 80] : [14, 34, 130]);
   K.add(by('pallo'), tasot(t => leikattu(9, { w: 1.15, l: 1.15, H: 1.08, tih: 520, pallo: 1 }, t)), low ? [9, 20, 80] : [14, 34, 130]);
-  K.add(by('pensas'), tasot(t => pensas(21, { H: 1.5, n: 17, risu: .55 }, t)), low ? [9, 20, 80] : [16, 38, 140]);
-  K.add(by('marja'), tasot(t => pensas(33, { H: 1.35, n: 15, risu: .5, marja: 1 }, t)), low ? [9, 20, 80] : [16, 38, 140]);
+  K.add(by('pensas'), tasot(t => pensas(21, { H: 1.5, n: 17, risu: .55 }, t)), low ? [9, 20, 80] : [16, 38, 140], TB);
+  K.add(by('marja'), tasot(t => pensas(33, { H: 1.35, n: 15, risu: .5, marja: 1 }, t)), low ? [9, 20, 80] : [16, 38, 140], TB);
   K.add(by('kelkka'), [potkuri(0), potkuri(1)], [12, 60]);
   const malli = (k, n, o) => P.add(n, by(k).map(e => ({ ...e, z: -e.d })), { snow: low ? 0 : .8, em, r: 1, ...o }); malli('penkki', 'modular_street_seating'); malli('laatikko', 'planter_box_01'); malli('poyta', 'outdoor_table_chair_set_01');
   upd.push((t, dt, p) => { if (p) { K.update(p); P.update(p); } }); return K; }

@@ -1,0 +1,23 @@
+// Grabivalikko: kuusi perusgrabia on ilmaisia, erikoisgrabit ostetaan pelin rahalla ja asetetaan haluttuun nappiin.
+import { GRABS } from './grabs.js';
+import * as K from './binds.js';
+export const NAPIT = [['KeyQ', 'blunt', 'X'], ['KeyE', 'mute', 'Y'], ['KeyR', 'tail', 'B'], ['KeyC', 'japan', 'LB'], ['KeyY', 'safety', 'RB'], ['KeyZ', 'nose', '']];
+export const HINTA = { stale: 8000, seatbelt: 15000, method: 25000, tuplatail: 40000, truck: 60000 };
+export const LISTA = ['safety', 'mute', 'japan', 'tail', 'blunt', 'nose', ...Object.keys(HINTA)];
+const KUV = { safety: ['Käsi monon viereen ulkokanttiin', 'Hand to the outside edge by the boot'], mute: ['Käsi ristiin toisen suksen eteen', 'Cross to the other ski in front'], japan: ['Käsi polven takaa sisäkanttiin', 'Behind the knee to the inside edge'], tail: ['Käsi suksen kantaan', 'Hand to the tail'], blunt: ['Käsi ulkokanttiin monon taakse', 'Outside edge behind the boot'], nose: ['Käsi suksen kärkeen', 'Hand to the tip'],
+  stale: ['Käsi takaa oman suksen sisäkanttiin', 'From behind to the inside edge'], seatbelt: ['Käsi vartalon yli toisen suksen taakse', 'Across the body behind the other boot'], method: ['Selkä kaarelle, molemmat sukset taakse ylös', 'Back arched, both skis kicked up behind'], tuplatail: ['Kumpikin käsi oman suksen kantaan', 'Both hands to the tails'], truck: ['Kumpikin käsi oman suksen kärkeen kuin rattiin', 'Both hands on the tips like a wheel'] };
+export class Grabit {
+  constructor({ store, cash, spend, toast, lang }) { Object.assign(this, { store, cash, spend, toast, lang }); const m = store.get('grabit', {}) || {}; this.own = Array.isArray(m.own) ? m.own.filter(k => HINTA[k]) : []; this.slot = {}; for (const [, k] of NAPIT) { const v = m.slot?.[k]; if (k !== 'safety' && v && v !== 'safety' && GRABS[v] && this.on(v)) this.slot[k] = v; } this.sel = 'blunt'; }
+  on(k) { return !HINTA[k] || this.own.includes(k); }
+  kay(k) { return k && this.slot[k] || k; }                       // nappi -> siihen asetettu grabi
+  talleta() { this.store.set('grabit', { own: this.own, slot: this.slot }); }
+  aseta(k) { const s = this.sel; if (s === 'safety' || k === 'safety') return false; const e = NAPIT.find(([, n]) => this.kay(n) === k)?.[1], v = this.kay(s); if (e && e !== s) this.slot[e] = v; this.slot[s] = k; for (const n in this.slot) if (this.slot[n] === n) delete this.slot[n]; this.talleta(); return true; }
+  osta(k) { if (this.on(k)) return true; if (!this.spend(HINTA[k])) return false; this.own.push(k); this.talleta(); return true; }
+  // sivun sisältö valikkoon
+  page(render) { const fi = this.lang() === 'fi', L = fi ? 0 : 1, el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }, N = v => v.toLocaleString('fi') + ' €', out = [el('h2', '', fi ? 'Grabit' : 'Grabs'), el('p', 'mini', fi ? 'Valitse ensin nappi, sitten grabi. Erikoisgrabeista saa enemmän pisteitä.' : 'Pick a key first, then a grab. Special grabs score more.')], r = el('div', 'gnapit');
+    for (const [c, k] of NAPIT) { const b = el('button', this.sel === k ? 'on' : ''); b.setAttribute('aria-pressed', this.sel === k); b.append(el('kbd', '', K.label(c)), el('span', '', GRABS[this.kay(k)].name)); if (k === 'safety') { b.disabled = true; b.title = fi ? 'Safety pysyy tässä, koska cork 3 tarvitsee sitä' : 'Safety stays here, cork 3 needs it'; } b.onclick = () => { this.sel = k; this.sure = null; render(); }; r.append(b); }
+    const v = this.kay(this.sel), osat = [[fi ? 'Erikoisgrabit' : 'Special grabs', Object.keys(HINTA)], [fi ? 'Perusgrabit' : 'Basic grabs', LISTA.slice(0, 6)]]; out.push(r); for (const [ots, lista] of osat) { const g = el('div', 'ggrid'); for (const k of lista) { const i = LISTA.indexOf(k), has = this.on(k), nappi = NAPIT.find(([, n]) => this.kay(n) === k), b = el('button', 'item gr' + (k === v ? ' on' : '')), p = el('i'), t = el('b', '', GRABS[k].name); p.style.background = `url(img/grabit.jpg?v=154) ${(i % 4) / 3 * 100}% ${Math.floor(i / 4) / 2 * 100}% / 400% auto`; b.append(p, t, el('small', '', KUV[k][L])); b.setAttribute('aria-pressed', k === v);
+      if (!has) b.append(el('u', HINTA[k] > this.cash() ? 'poor' : '', this.sure === k ? (fi ? 'Osta ' : 'Buy ') + N(HINTA[k]) + '?' : N(HINTA[k]))); else if (nappi) b.append(el('em', '', K.label(nappi[0])));
+      b.onclick = () => { if (k === 'safety') { this.toast(fi ? 'Safety pysyy omassa napissaan, koska cork 3 tarvitsee sitä' : 'Safety keeps its key, cork 3 needs it'); return; } if (!has) { if (this.sure !== k) { this.sure = k; render(); return; } this.sure = null; if (!this.osta(k)) { render(); return; } } this.aseta(k); render(); }; g.append(b); } out.push(el('h3', 'gr', ots), g); }
+    return out; }
+}

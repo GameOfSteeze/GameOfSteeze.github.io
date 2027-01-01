@@ -1,11 +1,12 @@
 // Pelin silmukka: syöte → fysiikka → asento → kamera → kuva.
+import { Grabit } from './grabit.js';
 import { rakenna, tyhjenna, tiella, seuraa, tilasto } from './esto.js'; import { Elo } from './elo.js';
 import * as slots from './tallenteet.js';
 import { keyText, setLang } from './binds.js'; import { Vinkit } from './vinkit.js';
 import { INFO } from './bossinfo.js';
 import { Portal } from './portal.js';
 import { Varjo } from './varjo.js';
-import { Fit, Fit2 } from './fit.js'; import { Nippu } from './nippu.js'; import { Mittari, Ajastin } from './mittari.js'; const VERSIO = 'v153';
+import { Fit, Fit2 } from './fit.js'; import { Nippu } from './nippu.js'; import { Mittari, Ajastin } from './mittari.js'; const VERSIO = 'v154';
 import { Pad, padText } from './pad.js';
 import * as THREE from 'three';
 import * as W from './world.js';
@@ -17,7 +18,7 @@ import { Sky, TIMES } from './sky.js';
 import { makeTerrain } from './terrain.js';
 import { makeProps, ctx0, loadRocks } from './props.js';
 import { makeBody, makeSkis, vaatteet } from './body.js';
-import { Animator, applyFrame, skisOnBack, FR } from './anim.js'; import { elNollaa, elavoita } from './elava.js';
+import { Animator, applyFrame, skisOnBack, FR } from './anim.js'; import { elNollaa, elavoita, hae } from './elava.js';
 import { makeTracks, makeSpray, makeSnowfall } from './fx.js';
 import { Powder } from './hanki.js';
 import { Lod, bodyLod } from './lod.js';
@@ -166,7 +167,7 @@ async function boot() {
   }
   function readInput(dt = .016) {
     const k = (...a) => a.some(c => keys[c]); inp.x = (k('KeyD', 'ArrowRight') ? 1 : 0) - (k('KeyA', 'ArrowLeft') ? 1 : 0) + tch.x; inp.y = (k('KeyW', 'ArrowUp') ? 1 : 0) - (k('KeyS', 'ArrowDown') ? 1 : 0) + tch.y; inp.pop = k('Space') || tch.pop; inp.butter = k('ShiftLeft', 'ShiftRight') || (r.mode === 'ground' && !!tch.grab); if ((wk || inn) && Math.hypot(tch.x, tch.y) > .93) inp.butter = true; inp.grab = tch.grab; for (const c in GK) if (keys[c]) inp.grab = GK[c];
-    padStep(dt);
+    padStep(dt); inp.grab = globalThis.PG || grabit.kay(inp.grab);
     inp.x = clamp(inp.x, -1, 1); inp.y = clamp(inp.y, -1, 1);
   }
   // --- Pelin tila ---
@@ -231,6 +232,7 @@ async function boot() {
   function cashOut() { if (!run) return; rest.fun.payday(0); const n = goods.rent; if (n && !run.rent && run.pts >= 300 && r.d > W.LEN * .8) { run.rent = n; run.eur += n; rest.fun.pay(n); setTimeout(() => ui.toast(`${shops.t('rented')} +${n.toLocaleString('fi')} €`), 900); } }
   const toggleBag = () => { if (ui.bagging) { ui.ordering?.(null); return; } if (busy || state !== 'play' || ui.ordering || flying || wild.end || wild.ko || mv.open || wild.useT > 0) return; wild.scope(false); wild.trig = false; ui.bagMenu(wild, HOT); snd.sfx('bagOpen', .5) || snd.tick(); };
   const spend = n => { if (rest.fun.cash < n) { ui.toast(ui.t('nomoney')); snd.tick(); return false; } if (n) { rest.fun.pay(-n); snd.bank('register', .6); } return true; }, bought = i => (store.get('ostot', []).includes(i) || wild.own.has(i)), buyGun = i => { if (!wild.own.has(i)) { if (!wild.bag.includes(null)) { ui.toast(ui.t('full')); return false; } if (!bought(i)) { if (!spend(GUNS[i].eur)) return false; snd.hands(); } } store.set('ostot', [...new Set([...store.get('ostot', []), i])]); if (wild.gun !== i) wild.give(i); return true; };
+  const grabit = ui.grabit = new Grabit({ store, cash: () => rest.fun.cash, spend, toast: t => ui.toast(t), lang: () => opt.lang });
   const newRun = () => ({ paid: 0, eur: 0, t: 0, top: 0, jumps: 0, air: 0, dist: 0, h: 0, rails: 0, tricks: 0, best: ['', 0], falls: 0, pts: 0, k0: wild.kills, m: 0, spin: 0 }); let run = null, lastRun = null;
   const runTick = dt => { if (!run) run = newRun(); run.t += dt; run.m += r.speed * dt; if (r.mode !== 'crash') run.top = Math.max(run.top, r.speed); }, runTrick = (n, v) => { wild.healTrick(v); if (!run) return; run.tricks++; if (v > run.best[1]) run.best = [n, v]; };
   function liftStep(dt) { const L = ride.L, hot = wild.heat > 0, T = ui.isTouch ? '_t' : ''; if (r.mode === 'crash') { r.crashT += dt; setHint(); return; } lf.t += dt; warnT = Math.max(0, warnT - dt); if (popEdge && lf.t > .4) { if (hot && !warnT) { warnT = 5; snd.tick(); } else { if (hot) { wild.calm(); wild.trouble = 0; wild.grace = 20; ui.toast(wild.t('offlift')); } lf.fast = true; } } lf.v = damp(lf.v, lf.fast ? L / 3.1 : Math.min(L / (hot ? 72 : 42), 4 + lf.t * 6), lf.fast ? 5 : 2, dt); lf.s = Math.min(L, lf.s + lf.v * dt); ride.s = ride.off = lf.s; place(); setHint(lf.fast ? '' : ui.t(wild.heat > 0 ? (warnT ? 'chasewarn' : 'chaselift') + T : ui.isTouch ? 'lifttouch' : 'lifthint')); ui.liftInfo(wild.heat > 0 ? null : lastRun, (L - lf.s) / Math.max(lf.fast ? L / 3.1 : 1, lf.v)); showSkis(ride.skis); if (lf.s >= L - .5) { const won = wild.heat > 0; if (won) wild.won(); leave(); if (wild.silbon) { r.spot = { ...spotTop }; respawn(); ui.toast(story.t('go1')); return; } toTop(); ui.toast(W.MAP.name); if (won) { goal({ kind: 'escape' }); snd.bank(); gotHeli(); ui.trick(wild.t('won'), 5000, ui.t('heligot')); } } }
@@ -298,9 +300,13 @@ async function boot() {
     } catch (e) { console.warn('sovitus', e); } finally { renderer.ohita = false; stu.leave(); }
   }
   async function lammita(on) {
-    const id = W.MAP.id; await rest0(Promise.all([texReady(), modelsReady()]), 7000); for (const k of W.STORE ? [keeper, seller] : [keeper]) await k.valmis().catch(e => console.warn('kauppias', e)); on(.2); props.kam(null); props.update(time, 0, cam.position); props.niputa(); await wait(); await rakenna(scene, wait).catch(e => console.warn('esteet', e)); heatAll(); on(.45); await wait(); if (W.MAP.id !== id) return;
+    const id = W.MAP.id; await rest0(Promise.all([texReady(), modelsReady()]), 7000); for (const k of W.STORE ? [keeper, seller] : [keeper]) await k.valmis().catch(e => console.warn('kauppias', e)); on(.2);
+    // oman laskijan elävä kangas saa lisäosansa vasta verkosta: haetaan ne nyt, muuten ajuri kääntää takin ja housujen varjostimet uudelleen kesken laskun
+    if (body.elavana) await rest0(Promise.all(['jacket', 'pants'].map(k => { const g = body.mesh[k].geometry, n = g.userData.nimi; return !n || n.startsWith('t7') ? 0 : hae(n).then(D => { if (g.attributes.position.count === D.h && !g.attributes.eTri) for (const a in D.att) g.setAttribute(a, D.att[a]); }, () => 0); })), 6000);
+    props.kam(null); props.update(time, 0, cam.position); props.niputa(); await wait(); await rakenna(scene, wait).catch(e => console.warn('esteet', e)); heatAll(); on(.45); await wait(); if (W.MAP.id !== id) return;
     const c = new THREE.PerspectiveCamera(20, 1, .1, 5); c.position.copy(cam.position); c.position.y += 6000; c.lookAt(c.position.x, c.position.y + 10, c.position.z + 1); c.updateMatrixWorld();
     { const T = new Set(), add = t => { if (t?.isTexture && !t.isRenderTargetTexture && (t.image?.width || t.image?.data || t.image?.length) && t.version > 0) T.add(t); }; scene.traverse(o => { for (const m of [].concat(o.material || [])) { for (const k in m) add(m[k]); const u = renderer.properties.get(m).uniforms; for (const k in u || {}) { const v = u[k]?.value; if (Array.isArray(v)) v.forEach(add); else add(v); } } }); let k = 0; for (const t of T) { renderer.initTexture(t); if (!(++k % 8)) { on(.45 + .1 * k / T.size); await wait(); } } }
+    const arkku = tres.nayte();   // aarrearkku rakennetaan muuten vasta kesken laskun, ja uusi varjostin pysäyttää silloin pelin pariksi sekunniksi
     const H = []; const own = new Set(); body.group.traverse(o => own.add(o)); scene.traverse(o => { if (!o.visible && !o.isLight && !own.has(o) && !(o.isMesh && !o.children.length && !o.geometry?.attributes?.normal && o.material?.isMeshStandardMaterial)) H.push(o); });   // piilossa olevat: aseet, tehosteet ja kaukaiset mallit
     const tyhjat = []; scene.traverse(o => { if (o.isMesh && o.visible && !o.children.length && o.material?.isMeshStandardMaterial && !o.geometry?.attributes?.normal) tyhjat.push(o); });   // mallit, joiden muotoa ei ole vielä ladattu
     const kev = []; scene.traverse(o => { const g = o.geometry; if (o.isSkinnedMesh && g.index && g.morphAttributes?.position && !own.has(o)) { const n = new THREE.BufferGeometry(); for (const k in g.attributes) n.setAttribute(k, g.attributes[k]); n.setIndex(g.index); n.setDrawRange(0, 3); n.boundingSphere = g.boundingSphere; kev.push([o, g, n]); } });   // muiden laskijoiden kaukoversio on oma varjostimensa
@@ -311,7 +317,7 @@ async function boot() {
     const piilo = new Set(); for (const o of H) o.traverse(q => { if (q.frustumCulled && !own.has(q) && !q.userData.lod) piilo.add(q); });   // piilossa olevat ovat usein kameran takana: rajaus pois myös niiltä
     const irti = []; { const M = new Set(); scene.traverse(o => { if (o.isMesh && !o.layers.mask && o.geometry.attributes.normal && o.geometry.attributes.position.count > 3 && !Array.isArray(o.material) && !M.has(o.material)) { M.add(o.material); irti.push([o, o.frustumCulled]); } }); }   // nippuihin kootut osat voivat irrota nipusta myöhemmin: jokaisesta materiaalista yksi myös yksinään
     const nollat = []; scene.traverse(o => { if (o.isInstancedMesh && !o.count && o.instanceMatrix.count) nollat.push([o, o.visible]); }); const esiin = k => { for (const [o, v] of nollat) if (k) { o.count = 1; o.visible = true; } else { o.count = 0; o.visible = v; } };
-    Nippu.kaikki = true; esiin(true); try { renderer.ohita = true; renderer.ohitettu = 0; await kierros(true); const t0 = performance.now(); for (;;) { const P = renderer.info.programs, k = P.filter(p => p.isReady()).length; on(.55 + .2 * k / P.length); if (k === P.length || performance.now() - t0 > 40000 || W.MAP.id !== id) break; await new Promise(f => setTimeout(f, 60)); } renderer.ohita = false; await kierros(false); esiin(false); nollat.length = 0; Nippu.kaikki = false; const gl = renderer.getContext(), px = new Uint8Array(4); for (let i = 0; i < 6 && W.MAP.id === id; i++) { props.sync(); renderer.shadowMap.autoUpdate = true; post.render(scene, cam, sky.t.exp, time); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); await wait(); } renderer.shadowMap.autoUpdate = sh; await sovitus(); } finally { esiin(false); renderer.ohita = false; Nippu.kaikki = false; }
+    Nippu.kaikki = true; esiin(true); try { renderer.ohita = true; renderer.ohitettu = 0; await kierros(true); const t0 = performance.now(); for (;;) { const P = renderer.info.programs, k = P.filter(p => p.isReady()).length; on(.55 + .2 * k / P.length); if (k === P.length || performance.now() - t0 > 40000 || W.MAP.id !== id) break; await new Promise(f => setTimeout(f, 60)); } renderer.ohita = false; await kierros(false); esiin(false); nollat.length = 0; Nippu.kaikki = false; const gl = renderer.getContext(), px = new Uint8Array(4); for (let i = 0; i < 6 && W.MAP.id === id; i++) { props.sync(); renderer.shadowMap.autoUpdate = true; post.render(scene, cam, sky.t.exp, time); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); await wait(); } renderer.shadowMap.autoUpdate = sh; await sovitus(); } finally { arkku(); esiin(false); renderer.ohita = false; Nippu.kaikki = false; }
   }
   // Taustalla valmisteltava työ etenee näytönohjaimen tahtiin: seuraava erä lähtee vasta, kun edellinen on oikeasti piirretty. Muuten jono kasvaa ja koko ruutu seisoo.
   const piirretty = async (max = 4000) => { const gl = renderer.getContext(), f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), t = performance.now(); if (!f) return; gl.flush(); do await frame(); while (gl.getSyncParameter(f, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() - t < max); gl.deleteSync(f); };

@@ -1,4 +1,5 @@
 import { makeLyhtykyla, makeTorot } from './lyhtykyla.js';
+import { makeLoppu } from './kirsikkaloppu.js';
 import { makeTemppelivuori } from './temppelivuori.js';
 import { suunnitteleReuna, makeReuna } from './reuna.js';
 import { makeSakura, makeTerat } from './sakura.js';
@@ -52,9 +53,9 @@ export function makeScenery(ctx) {
   if (W.RATA) makeRata(ctx, { H, glow });
 
   if (C.japan) { // --- Kirsikkavuori: portit, lyhdyt, pagodi, kirsikkapuut ---
-    makeJapani(ctx, { glow, busy }); const kylapuut = makeLyhtykyla(ctx, { glow, busy }) || []; makeTemppelivuori(ctx, { glow, busy }); makeTorot(ctx, { glow, busy });
+    makeJapani(ctx, { glow, busy }); const LP = makeLoppu(ctx, { glow, busy }), kylapuut = makeLyhtykyla(ctx, { glow, busy }, LP.lyh) || [], saarip = makeTemppelivuori(ctx, { glow, busy }, LP.mannyt) || []; makeTorot(ctx, { glow, busy }, LP.torot);
     // suuret kirsikkapuut kaartuvat rinteen ylle, takarivit täyttävät laakson (sakura.js)
-    const RS = suunnitteleReuna({ busy, low: q.low || q.bare }), KP = [...kylapuut, ...RS.puut]; makeReuna(ctx, { glow }, RS);
+    const RS = suunnitteleReuna({ busy, low: q.low || q.bare }), KP = [...kylapuut, ...LP.puut, ...saarip, ...RS.puut]; RS.kivet.push(...LP.kivet); makeReuna(ctx, { glow }, RS);
     makeSakura({ group, q, upd, em: nightE + shade }, KP); makeTerat({ group, q, upd }, W.MAP.terat || [[0, W.LEN, 1]]);
   }
 

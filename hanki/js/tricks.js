@@ -3,12 +3,12 @@ import { clamp, lerp } from './util.js';
 import { GRABS } from "./grabs.js";
 const MULT = ['', '', 'Double ', 'Triple ', 'Quad ', 'Quint ', 'Sext '];
 const spinName = (rot, fl, back) => { const m = MULT[Math.min(fl, 4)]; if (!fl) return rot >= 180 ? String(rot) : ''; if (rot < 180) return m + (back ? 'Backflip' : 'Frontflip'); return m + (back ? 'Cork ' : rot >= 540 ? 'Misty ' : 'Bio ') + rot; };
-const grabOf = g => { const l = Object.entries(g || {}).filter(([, t]) => t > .12).sort((a, b) => b[1] - a[1]); return { name: l.length ? GRABS[l[0][0]].name : '', n: l.length, hold: l.reduce((s, q) => s + q[1], 0) }; };
+const grabOf = g => { const l = Object.entries(g || {}).filter(([, t]) => t > .12).sort((a, b) => b[1] - a[1]); return { arvo: l.length ? GRABS[l[0][0]].arvo || 1 : 1, name: l.length ? GRABS[l[0][0]].name : '', n: l.length, hold: l.reduce((s, q) => s + q[1], 0) }; };
 const spinPts = (rot, fl) => { let p = rot ? 260 * Math.pow(rot / 180, 1.5) : 0; p += fl * 900 * Math.pow(Math.max(fl, 1), .35); return p; };
 // Hyppy: fysiikka antaa valmiiksi pyöristetyn kierron (rot) ja volttien määrän (fl)
 export function readAir(e) {
   const { rot, fl } = e, back = e.flip > 0, name = spinName(rot, fl, back), g = grabOf(e.grabs), grab = g.name, full = name || grab || e.butter ? [e.sw ? 'Switch' : '', e.butter ? e.butter + ' Butter' : '', name, grab].filter(Boolean).join(' ') : '';
-  let p = spinPts(rot, fl); p += grab ? 180 : 0; p *= 1 + Math.min(.4, g.hold * .3); if (e.sw) p *= 1.15; if (e.butter) p = p * 1.25 + 180; p += Math.min(600, e.dist * 12) * (full ? 1 : .5);
+  let p = spinPts(rot, fl); p += grab ? 180 * g.arvo : 0; p *= 1 + Math.min(.4, g.hold * .3) * (.5 + .5 * g.arvo); if (e.sw) p *= 1.15; if (e.butter) p = p * 1.25 + 180; p += Math.min(600, e.dist * 12) * (full ? 1 : .5);
   return { full, rot, fl, back, grab, butter: e.butter, pts: Math.round(p / 10) * 10, key: [e.sw ? 's' : '', e.butter || '', name, grab, e.spin > 0 ? 'L' : 'R'].join('|'), grabs: g.n };
 }
 // Butter lumella: pelkkä pito tai kierto
@@ -24,7 +24,7 @@ export class RailRun {
     return prev;
   }
   off(e) { const c = this.c; if (!c) return; c.dist += e.dist; c.side ||= e.side; c.full ||= e.full; c.kick = e.kick; const t = Math.abs(e.turn); if (t >= 180) { if (c.box) c.turns += t; else c.ups.push('Swap'); c.pts += t * 1.5; } }
-  land(e) { if (!this.c) return null; const g = grabOf(e.grabs), sp = spinName(e.rot, e.fl, e.flip > 0); return this.close(sp ? [sp, g.name, 'out'].filter(Boolean).join(' ') : [g.name, e.swOut && !e.small ? 'Switch out' : ''].filter(Boolean).join(' '), (sp ? spinPts(e.rot, e.fl) * .8 : 0) + (g.name ? 180 : 0)); }
+  land(e) { if (!this.c) return null; const g = grabOf(e.grabs), sp = spinName(e.rot, e.fl, e.flip > 0); return this.close(sp ? [sp, g.name, 'out'].filter(Boolean).join(' ') : [g.name, e.swOut && !e.small ? 'Switch out' : ''].filter(Boolean).join(' '), (sp ? spinPts(e.rot, e.fl) * .8 : 0) + (g.name ? 180 * g.arvo : 0)); }
   close(out, extra) {
     const c = this.c; this.c = null; const ups = []; for (const u of c.ups) { const l = ups[ups.length - 1]; if (l && l[0] === u) l[1]++; else ups.push([u, 1]); }
     const mid = [c.on, c.box && c.turns >= 180 ? `Box ${c.turns}` : '', ...ups.map(([u, n]) => n > 1 ? `${n} × ${u}` : u)].filter(Boolean); if (!mid.length) mid.push(c.side ? 'Slide' : '50-50'); if (out) mid.push(out);
