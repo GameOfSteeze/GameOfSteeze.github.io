@@ -12,7 +12,7 @@ import { SHJ, REST as R, LEN, mir, boneOrg, makeBody, makeSkis } from './body.js
 import { FR, ik, applyFrame, Animator } from './anim.js';
 import { THEMES, FOODS, menuOf, makeFood, eatFood, makeDrink } from './food.js';
 import { ITEMS } from './items.js';
-import { STYLE, decor, WC } from './rooms.js';
+import { STYLE, decor, WC } from './rooms.js'; import { kattoMat, kehikko, tunnelma } from './tunnelma.js';
 import { washroom } from './wc.js';
 import { WING, wing, within } from './siipi.js';
 import { gunMesh } from './guns.js';
@@ -90,14 +90,14 @@ export class Restaurant {
     const wood = (c, axis, k, r = .75) => std({ color: c, roughness: r }, { key: 'rw' + axis + k, fColor: `{ vec3 p = vWP; float u = ${axis}, v = ${axis === 'p.y' ? 'p.x + p.z' : axis === 'p.x' ? 'p.z' : 'p.x + p.y'}; float id = floor(u / ${k}), f = fract(u / ${k}); float h = fract(sin(id * 91.3) * 437.5); float gr = texture2D(uNoise, vec2(v * .16 + h * 7., u * 1.7)).r, fi = texture2D(uNoise, vec2(v * .5 + h, u * 7.)).r; diffuseColor.rgb *= (.62 + .3 * h) * (.72 + .5 * gr) * (.86 + .28 * fi); diffuseColor.rgb *= .35 + .65 * smoothstep(0., .05, f) * smoothstep(1., .95, f); }` });
     const logs = (st0.wall ? std({ color: st0.logs, roughness: st0.wr ?? .85 }, { key: 'rw' + st0.wall.key, fColor: st0.wall.c, fEmis: st0.wall.e }) : wood(st0.logs, 'p.y', '.24')), floor = st0.tile ? std({ color: '#fff', roughness: .3 }, { key: 'rtile' + MAP.id, fColor: st0.tile }) : wood(st0.floor, 'p.x', '.16', .42), top = wood(st0.top, 'p.z', '.2', .4), dark = std({ color: '#1c1b1b', roughness: .55, metalness: .3 }, { key: 'pl0' }), plain = (c, r = .6, m = 0) => std({ color: c, roughness: r, metalness: m }, { key: 'pl0' }), red = plain(AC, .5), steel = plain('#a9adb0', .28, .85), beam = wood(st0.beam, 'p.y', '.5');
     yield 0.06;
-    mesh(box(RX * 2, .1, RZ * 2, 0, -.05, 0), floor, false); mesh(box(RX * 2, .1, RZ * 2, 0, RH + .75, 0), beam, false);
+    mesh(box(RX * 2, .1, RZ * 2, 0, -.05, 0), floor, false); mesh(box(RX * 2, .1, RZ * 2, 0, RH + .75, 0), q.bare ? beam : kattoMat(MAP.id), false);
     yield 0.07;
     // seinät: ikkunaseinä rinteelle, hirret muualla
     const L = []; L.push(...(wg?.side === 'left' ? [box(.3, RH + 1, RZ + wg.gap[0], -RX - .15, RH / 2 + .4, (wg.gap[0] - RZ) / 2), box(.3, RH + 1, RZ - wg.gap[1], -RX - .15, RH / 2 + .4, (RZ + wg.gap[1]) / 2), box(.3, RH - 1.8, wg.gap[1] - wg.gap[0], -RX - .15, RH + .9 - (RH - 1.8) / 2, (wg.gap[0] + wg.gap[1]) / 2)] : [box(.3, RH + 1, RZ * 2, -RX - .15, RH / 2 + .4, 0)]), box(.3, RH + 1, RZ * 2, RX + .15, RH / 2 + .4, 0), box(RX * 2, .75, .3, 0, .37, -RZ - .15), box(RX * 2, 1.2, .3, 0, RH + .3, -RZ - .15), ...(wg?.side === 'back' ? [box(RX + wg.gap[0], RH + 1, .3, (wg.gap[0] - RX) / 2, RH / 2 + .4, RZ + .15), box(1.9 - wg.gap[1], RH + 1, .3, (1.9 + wg.gap[1]) / 2, RH / 2 + .4, RZ + .15), box(wg.gap[1] - wg.gap[0], RH - 1.8, .3, (wg.gap[0] + wg.gap[1]) / 2, RH + .9 - (RH - 1.8) / 2, RZ + .15)] : [box(RX - 1.1 + 3, RH + 1, .3, -RX + (RX + 1.9) / 2, RH / 2 + .4, RZ + .15)]), box(RX - 3.1, RH + 1, .3, RX - (RX - 3.1) / 2, RH / 2 + .4, RZ + .15), box(1.2, 1.6, .3, 2.5, 3.3, RZ + .15)); mesh(mergeGeo(L), logs);
     yield 0.09;
     const P = []; for (let i = 0; i <= 6; i++) P.push(box(.16, 2.1, .2, -RX + i * 3, 1.75, -RZ - .1)); P.push(box(RX * 2, .12, .5, 0, .78, -RZ + .06), box(RX * 2, .1, .16, 0, 2.72, -RZ - .08)); mesh(mergeGeo(P), beam);
     yield 0.1;
-    const B = []; for (const x of [-6, -2, 2, 6]) B.push(box(.24, .3, RZ * 2, x, RH + .1, 0)); for (const x of [-6, 2]) B.push(cyl(.14, .15, RH, x, RH / 2, 1.2, 14)); mesh(mergeGeo(B), beam); this.block.push([-6.18, -5.82, 1, 1.4], [1.82, 2.18, 1, 1.4]);
+    if (!q.bare) kehikko(MAP.id, { mesh, RX, RZ, RH }); else { const B = []; for (const x of [-6, -2, 2, 6]) B.push(box(.24, .3, RZ * 2, x, RH + .1, 0)); for (const x of [-6, 2]) B.push(cyl(.14, .15, RH, x, RH / 2, 1.2, 14)); mesh(mergeGeo(B), beam); } this.block.push([-6.18, -5.82, 1, 1.4], [1.82, 2.18, 1, 1.4]);
     yield 0.11;
     const gl = std({ color: '#cfe0ea', roughness: .03, transparent: true, opacity: .07, depthWrite: false }, { key: 'pl0' }); this.panes = []; for (let i = 0; i < 6; i++) { const x = -RX + 1.5 + i * 3, o = mesh(box(2.84, 1.9, .02, x, 1.75, -RZ - .12), gl, false); this.panes.push({ o, x }); }
     yield 0.12;
@@ -120,7 +120,7 @@ export class Restaurant {
       const L = this.menu.filter(m => m.drink !== 'angel'), G = [['Syö täällä', L.filter(m => !m.drink)], ['Mukaan reppuun', L.filter(m => ITEMS[m.drink]?.heal)], ['Baari', L.filter(m => m.drink && !ITEMS[m.drink]?.heal)]];
       G.forEach(([t, r], k) => { const X = 50 + k * 446, R = X + 408, H = Math.min(112, 400 / Math.max(1, r.length)); c.textAlign = 'left'; c.fillStyle = '#b9b6ae'; c.font = '600 38px "Archivo Narrow", "Arial Narrow", sans-serif'; c.fillText(t, X, 170); c.fillRect(X, 198, 408, 3); r.forEach((m, i) => { const y = 200 + H * (i + .5); c.font = '900 40px "Archivo Black", Impact, sans-serif'; c.textAlign = 'right'; c.fillStyle = '#ffd23a'; const pr = m.eur + ' €', pw = c.measureText(pr).width; c.fillText(pr, R, y); c.textAlign = 'left'; c.fillStyle = '#fff'; c.fillText(m.fi, X, y, 408 - pw - 20); }); }); c.textAlign = 'left'; });
     yield 0.22;
-    { const g = new THREE.Group(); const o = new THREE.Mesh(new THREE.PlaneGeometry(3.7, 1.69), std({ map: men, emissiveMap: men, emissive: '#ffffff', emissiveIntensity: .55, roughness: .7 }, { key: 'rmap2' })); g.add(o); const b = new THREE.Mesh(box(3.8, 1.79, .06, 0, 0, -.035), dark); g.add(b); g.position.set(cx + .1, 2.75, -2.2); g.rotation.y = -Math.PI / 2; S.add(g); mesh(mergeGeo([cyl(.02, .02, 1, cx + .13, 4, -3.6, 8), cyl(.02, .02, 1, cx + .13, 4, -.8, 8)]), dark); }
+    { const g = new THREE.Group(); const o = new THREE.Mesh(new THREE.PlaneGeometry(3.7, 1.69), std({ map: men, emissiveMap: men, emissive: '#ffffff', emissiveIntensity: .55, roughness: .7 }, { key: 'rmap2' })); g.add(o); const b = new THREE.Mesh(box(3.8, 1.79, .06, 0, 0, -.035), dark); g.add(b); g.position.set(cx + .1, 2.68, -2.2); g.scale.setScalar(.8); g.rotation.y = -Math.PI / 2; S.add(g); mesh(mergeGeo([cyl(.02, .02, 1, cx + .13, 3.85, -3.3, 8), cyl(.02, .02, 1, cx + .13, 3.85, -1.1, 8)]), dark); }
     yield 0.23;
     // takka
     const st = std({ color: '#7d7a76', roughness: .95 }, { key: 'rstone', fColor: '{ vec2 p = vec2(vWP.z + vWP.x, vWP.y) * vec2(2.6, 3.6); p.x += .5 * mod(floor(p.y), 2.); vec2 i = floor(p), f = fract(p); float h = fract(sin(dot(i, vec2(41.3, 89.1))) * 4375.5); float e = min(min(f.x, 1. - f.x) * 1.3, min(f.y, 1. - f.y)); diffuseColor.rgb *= (.5 + .7 * h) * (.6 + .7 * texture2D(uNoise, vWP.zy * .9 + h).r) * (.35 + .65 * smoothstep(.02, .1, e)); }' });
@@ -156,6 +156,7 @@ export class Restaurant {
     yield 0.42;
     decor(MAP.id, { left: wg?.side === 'left', S, mesh, plain, dark, beam, top, red, steel, wood, T, RX, RZ, RH, AC, wall, cx, q });
     yield 0.43;
+    if (!q.bare) tunnelma(MAP.id, { S, mesh, st0, RX, RZ, RH, T, cx, wg, q });
     inside(MAP.id, { left: wg?.side === 'left', S, T: T.slice(0, 6), wall, q, cx, RX, RZ, old, top: st0.top });
     washroom({ S, mesh, plain, dark, steel, red, wall, beam, wood, RZ, sign, sg, AC, q });
     yield 0.44;
