@@ -6,7 +6,7 @@ import { keyText, setLang } from './binds.js'; import { Vinkit } from './vinkit.
 import { INFO } from './bossinfo.js';
 import { Portal } from './portal.js';
 import { Varjo } from './varjo.js';
-import { Fit, Fit2 } from './fit.js'; import { Nippu } from './nippu.js'; import { Mittari, Ajastin } from './mittari.js'; const VERSIO = 'v155';
+import { Fit, Fit2 } from './fit.js'; import { Nippu } from './nippu.js'; import { Mittari, Ajastin } from './mittari.js'; const VERSIO = 'v156';
 import { Pad, padText } from './pad.js';
 import * as THREE from 'three';
 import * as W from './world.js';
@@ -64,7 +64,7 @@ import { wearHat, Party } from './pila.js';
 import { ilotulitus } from './kanaali.js';
 import { jacketF } from './body.js';
 import { alkuMuoto } from './alku.js';
-import { AUTOS, tough } from './autos.js';
+import { AUTOS, tough, lataaGT } from './autos.js';
 import { Pilot } from './heli.js';
 import { Fleet } from './fleet.js';
 import { GUNS, AMMO, ammoPrice, power, VEST, VESTHP } from './guns.js';
@@ -109,7 +109,7 @@ async function boot() {
   for (const k in U) { const v = U[k].value; if (v !== null && !v?.isTexture) U[k].jaettu = true; } if (!params.has('eipuskuria')) THREE.hankiJaetut(U);   // yhteiset arvot lähetetään ohjelmaa kohden kerran piirtokierroksella (three.module.js: jaettu)
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(64, 1, .12, 14000), post = new Post(renderer, q); if (q.shadow > renderer.capabilities.maxTextureSize) q.shadow = 4096;
   await document.fonts?.load('900 40px "Archivo Black"').catch(() => 0);
-  ui.load(.1); await wait(); await Promise.all([makeTextures(q), loadLogos(), loadRocks()]); ui.load(.25); await wait(); const sky = new Sky(scene, renderer, q), varjo = q.bare ? null : new Varjo(renderer, !!q.dyn); varjo?.bind(scene, sky.sun); post.valo = { scene, sun: sky.sun, get aika() { return sky.t?.cave ? null : opt.time; }, get pilvi() { return opt.time === 'sumu' ? null : W.MAP.pilvi; } }; sky.set(opt.time); ui.load(.32); await wait();
+  ui.load(.1); await wait(); await Promise.all([makeTextures(q), loadLogos(), loadRocks(), lataaGT()]); ui.load(.25); await wait(); const sky = new Sky(scene, renderer, q), varjo = q.bare ? null : new Varjo(renderer, !!q.dyn); varjo?.bind(scene, sky.sun); post.valo = { scene, sun: sky.sun, get aika() { return sky.t?.cave ? null : opt.time; }, get pilvi() { return opt.time === 'sumu' ? null : W.MAP.pilvi; } }; sky.set(opt.time); ui.load(.32); await wait();
   let terrain = makeTerrain(scene, q); ui.load(.6); await wait(); let props = makeProps(scene, renderer, q); ui.load(.8); await wait();
   detail(q); const body = makeBody(q); body.elavana = !!(q.cull >= 800 && !q.fit && params.get('elava') !== '0'); scene.add(body.group); const gear = makeSkis(STYLES.ski[opt.look.ski].c); scene.add(...gear.skis, ...gear.poles); ui.load(.92); await wait();
   const hanki = new Powder(scene, q), tracks = makeTracks(scene), spray = makeSpray(scene, q.spray), snow = makeSnowfall(scene, q.snow), elo = new Elo(scene, q);
@@ -182,7 +182,7 @@ async function boot() {
   // jahdin aikana kamera on selän takana ja katsoo ylämäkeen, mistä vastustajat tulevat
   function chaseCam() { const tr = ride.kind === 'ilmarata', big = ride.kind === 'koysirata', c = r.com, y = r.yaw + orbit.x, D = (tr ? 7 : big ? 9 : ride.skis ? 4.4 : 6) * zoom, o = tr ? 5 : big ? 4.2 : 1.5, fx = -Math.sin(y), fz = -Math.cos(y), sx = fz, sz = -fx; const k = big ? 1 : -1; cam.position.set(c.x - fx * D - sx * o * k * -1, c.y + (tr ? 3.6 : big ? 2.6 : 1.5) + orbit.y * 5, c.z - fz * D - sz * o * k * -1); ground(cam.position); cam.lookAt(cam.position.x + fx * 12, cam.position.y + .2, cam.position.z + fz * 12); cp.copy(cam.position); fov = damp(fov, 62, 4, .016); }
   // --- Oma helikopteri ---
-  const copter = new Pilot(scene), jet = new Jet(scene), auto = new Auto(scene, !!q.low), fleet = new Fleet({ scene, copter, jet, auto, joined: p => { if (flying && !pilot.guest) { ui.toast(p.name + ' ' + ui.t('joinedcar')); snd.clank('carDoor', .7); } }, get net() { return net; } }); let pilot = copter, flying = false; copter.others = () => [...fleet.spots(), ...(jet.o?.parent ? [jet.pos] : [])]; jet.others = () => [...fleet.spots(), ...(copter.o?.parent ? [copter.pos] : [])]; auto.others = () => [];
+  const copter = new Pilot(scene), jet = new Jet(scene), auto = new Auto(scene, !!q.low), fleet = new Fleet({ scene, copter, jet, auto, joined: p => { if (flying && !pilot.guest) { ui.toast(p.name + ' ' + ui.t('joinedcar')); snd.clank('carDoor', .7); } }, get net() { return net; } }); let pilot = copter, flying = false; copter.others = () => [...fleet.spots(), ...(jet.o?.parent ? [jet.pos] : []), ...(auto.o?.parent ? [auto.pos] : [])]; jet.others = () => [...fleet.spots(), ...(copter.o?.parent ? [copter.pos] : [])]; auto.others = () => [];
   const craft = () => wild.silbon ? null : auto.near(r.pos.x, r.pos.z) ? auto : jet.near(r.pos.x, r.pos.z) ? jet : copter.near(r.pos.x, r.pos.z) ? copter : fleet.near(r.pos.x, r.pos.y, r.pos.z), hideCraft = () => { copter.hide(); jet.hide(); auto.hide(); };
   // valittu auto lähtöalueella; -1 = ei autoa
   const parkAuto = () => { const k = store.get('auto', -1); if (!(k >= 0) || !AUTOS[k] || auto.backT > 0) return; auto.set(k); auto.park(); };
