@@ -204,7 +204,7 @@ const H = (i, o, d) => haara(i, d) + o, M = (i, k, o, d, L, f, ...a) => rail(k, 
     loppu: { tyyppi: 'tori', X: 26, d0: -40, L: 108, hissi: 58, portti: 50, mokki: [-13, 78, .1] },
     name: 'Takapiha', fi: 'Vuorikaupunki: höyryjuna, jäätynyt kanaali ja kattojen yli kellotorille', en: 'Mountain city: a steam train, a frozen canal and rooftops to the clock square', time: 'yo', len: 1440,
     sl: [[-400, -.5], [-70, -.3], [-26, 0], [0, .04], [14, .3], [44, .27], [62, .15], [84, .18], [104, .32], [128, .24], [150, .2], [168, .24], [184, .4], [204, .42], [226, .29], [256, .22], [286, .26], [320, .34], [350, .2], [376, .13], [470, .16], [498, .32], [540, .25], [600, .27], [690, .23], [714, .33], [770, .25], [860, .22], [910, .28], [1000, .25], [1050, .22], [1100, .29], [1240, .29], [1330, .25], [1390, .12], [1430, .04], [1580, .02], [1650, .3], [2100, .16], [2700, .02], [20000, 0]],
-    look: { trees: 0, crown: 0, birch: .5, rocks: 0, lift: 0, hut: 0, city: 1, rock: ['#23262e', '#585e6a'] },
+    look: { trees: 0, crown: 0, birch: 0, rocks: 0, lift: 0, hut: 0, city: 1, rock: ['#23262e', '#585e6a'] },
     land: vuorikaupunki, puut: .5,
     build({ kicker, rail, cannon, gapRail, long, stairs, ledge, quarter, cx, reili, ryoppy, tolppa, siirtymat, punos, vulkaani, selka, katto, kattorinne, profile, hx }) {
       const X = (o, d) => cx(d) + o, K = (o, d, ...a) => kicker(X(o, d), d, ...a), T = (k, o, d, ...a) => rail(k, X(o, d), d, ...a), C = (o, d, ...a) => cannon(X(o, d), d, ...a), G = (k, o, d, ...a) => gapRail(k, X(o, d), d, ...a), at = (f, o, d, ...a) => f(X(o, d), d, ...a);

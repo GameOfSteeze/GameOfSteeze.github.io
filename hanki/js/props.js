@@ -15,7 +15,7 @@ import { maisema, jaaluola } from './maisema.js';
 import { jaatikko, jarvenJaa } from './jaa.js';
 import { sites } from './sites.js';
 import { LOGO } from './logo.js';
-import { BOUGH } from './tex.js'; import { kuusi, TASOT } from './kuusi.js';
+import { BOUGH } from './tex.js'; import { kuusi, TASOT } from './kuusi.js'; import { makeIstutus, kylva } from './istutus.js'; import { valo as varivalo } from './kanaali.js';
 import { maaliportti } from './kaupunki.js';
 import { huippu, varattu, lyhtyVieressa } from './huippu.js';
 import { signFrame, woodSign, floodPole, kaupunkiMasto, mound, picnic } from './forms.js';
@@ -94,12 +94,12 @@ export function makeProps(scene, renderer, q) {
 
   // --- Metsä ---
   // Tarkkuudet: lähellä jokainen havunoksa ja lumityyny on oma muotonsa, kauempana sama puu harvemmalla määrällä isompia havuja
-  const TARK = q.bare ? [3] : q.low ? [2, 3] : q.fit ? [1, 2, 3] : [0, 1, 2, 3], TD = (q.bare ? [q.treeR] : q.low ? [16, q.treeR] : q.fit ? [18, 42, q.treeR] : [9, q.ultra ? 24 : 20, q.ultra ? 52 : 44, Math.min(q.treeR, q.ultra ? 115 : 95)]);
+  const PK = W.MAP.id === 'betoni' ? .25 : .6, FIT = q.fit || PK < .5, TARK = q.bare ? [3] : q.low ? [2, 3] : FIT ? [1, 2, 3] : [0, 1, 2, 3], TD = (q.bare ? [q.treeR] : q.low ? [16, q.treeR] : PK < .5 ? [12, 30, 75] : FIT ? [18, 42, q.treeR] : [9, q.ultra ? 24 : 20, q.ultra ? 52 : 44, Math.min(q.treeR, q.ultra ? 115 : 95)]);
   // Tarkkuudet vaihtuvat häivyttämällä: rajan ympärillä piirretään molemmat, ja kuvapisteet siirtyvät vähitellen toiselta toiselle. Taso on koodattu lajin kymmeniin.
   // Tuuli: puuska kulkee metsän läpi aaltona, puut taipuvat samaan suuntaan ja huojuvat takaisin. Myrskyssä moninkertaisesti.
   const TUULI = `vec2 tuuli(vec2 o, float hh, float ph){ vec2 w = vec2(.93, .37); float g = .5 + .5 * sin(uTime * .8 - dot(o, w) * .06 + 1.7 * sin(uTime * .23)); g *= g; float a = mix(.3, 1.05, uStorm); return (w * (g * .8 + .2 + (.12 + .3 * g) * sin(uTime * 2.1 + ph * 6.3)) + vec2(-w.y, w.x) * .16 * sin(uTime * 1.6 + ph * 9.)) * a * hh * hh; }\n`;
   const TVB = TD.map(x => q.bare ? 0 : x * .16 + 1), VAIH = (taso, e) => `{ vec4 A = vec4(${[0, 1, 2, 3].map(i => (TD[i] ?? 1e6).toFixed(2)).join(', ')}), B = vec4(${[0, 1, 2, 3].map(i => (TVB[i] ?? 1).toFixed(2)).join(', ')}); int T = int(${taso}); float e = ${e}; vHa = vec2(T > 0 ? smoothstep(A[T - 1] - B[T - 1], A[T - 1] + B[T - 1], e) : 1., T < 4 ? smoothstep(A[T] - B[T], A[T] + B[T], e) : 0.); if (uPuu.z < .5) vHa = vec2(1., 0.); }`,
-    PE = 'distance(instanceMatrix[3].xz, uPuu.xy) / clamp(length(instanceMatrix[1].xyz), .6, 1.5)', HAIV = '{ float hh = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))); if (hh > vHa.x || hh < vHa.y) discard; }';
+    PE = `distance(instanceMatrix[3].xz, uPuu.xy) / clamp(length(instanceMatrix[1].xyz), ${PK.toFixed(2)}, 1.5)`, HAIV = '{ float hh = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))); if (hh > vHa.x || hh < vHa.y) discard; }';
   const kinds = [[11, 8.5, 1.95, .6, 0], [23, 6.6, 1.6, .85, 0], [37, 10.5, 2.1, .5, 0], ...(C.forest ? [[51, 9.6, 1.7, .5, 2.6]] : [])].map(([s, H0, sp, sn, up], i) => { const H = H0 + up, tex = BOUGH[2] || boughTex(0, s);
     const vL = 'attribute vec2 laji; varying vec2 vLa; varying vec3 vTr; varying vec2 vHa; uniform vec4 uTaipu[4], uPuu; uniform float uTime, uStorm;' + TUULI, vP = TAIPU(H) + `
       float tasoP = floor(laji.y * .1 + .01); vLa = vec2(laji.x, laji.y - tasoP * 10.); vHa = vec2(1., 0.); vTr = vec3(length(position.xz), position.y, 0.);
@@ -170,7 +170,7 @@ export function makeProps(scene, renderer, q) {
     for (const t of jono) { if (t.cut) continue; const D = t.D, k = kinds[t.k], n = c[t.k]; if (D > 1500) continue; if (!t.m) { dummy.position.set(t.x, t.y, -t.d); dummy.rotation.set(t.t, t.a, t.t); dummy.scale.set(t.s * t.w, t.s, t.s * t.w); dummy.updateMatrix(); t.m = dummy.matrix.clone(); }
       // kuvan ulkopuolella oleva puu: kaukana ei piirretä lainkaan, lähellä karkein malli riittää varjoa varten
       if (half < 9) { const ax = t.x - kx, az = -t.d - kz, L = Math.hypot(ax, az); if (L > 16) { const b = Math.atan2(ax, -az) - ka; if (Math.abs(Math.atan2(Math.sin(b), Math.cos(b))) > half + 8 / L) { if (D < q.shadowR + 12) { const o = k.I[nl - 1]; if (n[nl - 1] < o.instanceMatrix.count) o.setMatrixAt(n[nl - 1]++, t.m); } continue; } } }
-      const S = Math.max(.6, Math.min(1.5, t.s)), e = D / S, mv = q.bare ? 0 : 5.5 / S;
+      const S = Math.max(PK, Math.min(1.5, t.s)), e = D / S, mv = q.bare ? 0 : 5.5 / S;
       for (let l = 0; l <= nl; l++) { if (l && e < TD[l - 1] - TVB[l - 1] - mv) break; if (l < nl && e > TD[l] + TVB[l] + mv) continue;   // rajan lähellä puu kuuluu kahteen tasoon
         const o = l === nl ? k.far : l === nl - 1 && D > q.shadowR + 12 ? k.nf : k.I[l], a = l === nl ? nl + 1 : o === k.nf ? nl : l; if (n[a] < o.instanceMatrix.count) o.setMatrixAt(n[a]++, t.m); } }
     kinds.forEach((k, i) => { [...k.I, k.nf, k.far].forEach((o, l) => { o.count = c[i][l]; o.instanceMatrix.needsUpdate = true; }); }); });
@@ -226,6 +226,8 @@ export function makeProps(scene, renderer, q) {
   maisema({ mesh, nightE, shade, q }); jaatikko({ mesh, mergeGeo, scatter, nightE, shade, q }); jarvenJaa({ group, nightE, shade, q });
   jaaluola({ C, group, mesh, inst, q, mergeGeo, upd, rockGeo, busy, rockM, snowCap });
   makeLandmarks({ C, group, mesh, inst, steel, black, snowCap, rockM, wood, upd, nightE, shade, q, mergeGeo, box, cyl, rockGeo, scatter, sign, board, logo, marks: MK, RED });
+  // Kaupungin katupuut, pensaat ja kadun kalusteet: vasta nyt, kun talojen ja lamppujen paikat tunnetaan
+  if (KAUP) { const lista = kylva({ busy, trees, NETS, low: q.low || q.bare, valo: varivalo }); makeIstutus({ group, q, upd, em: nightE + shade, snowCap, havu: kinds[0].tex, busy, lista }); }
   // Puu tai kivi pois paikaltaan: palauttaa sen osat lentoon lähetettäviksi
   const fell = o => {
     const near = (x, d) => Math.abs(x - o.x) < .05 && Math.abs(d - o.d) < .05, t = trees.find(t => !t.cut && near(t.x, t.d));

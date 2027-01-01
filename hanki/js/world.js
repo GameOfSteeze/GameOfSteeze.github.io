@@ -153,6 +153,7 @@ function cableSpot() { // hyppyrin paikka ja sen sileä vauhtilinja hissin viere
 }
 const shape = (f, deg) => { f.k = Math.tan(deg * Math.PI / 180) + slopeAt(f.lip); f.Hk = .5 * f.k * f.Lk; f.Hd = f.Hk * .8; };
 function buildCables() {
+  if (LIFTS[MAP.id] === 'ilmarata') return;      // Takapihan ilmaradan päällä ei liu'uta (Lauri 1.1.2027)
   const o = ropeOf(), add = (pts, name, x) => { const r = { kind: 'tube', cable: 1, x, col: 0, half: .035, name, pts, s: [0] }; for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i]; r.s.push(r.s[i - 1] + Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z)); } r.len = r.s.at(-1); r.d = -pts[0].z; r.d1 = -pts.at(-1).z; cables.push(r); return r; };
   if (o.kind === 'ilmarata') { const N = 300, lx = ilmaX, D = i => lerp(o.bot, o.top, i / N), raw = [...Array(N + 1)].map((_, i) => height(lx(D(i)), D(i)));
     for (const e of [-.75, .75]) { const p = []; for (let i = N - 10; i > 24; i--) { let y = 0; for (let k = -6; k <= 6; k++) y += raw[clamp(i + k, 0, N)]; p.push({ x: lx(D(i)) + e, y: y / 13 + 5.6, z: -D(i) }); } add(p, 'Ilmarata', p[0].x); }
@@ -484,7 +485,7 @@ export function loadMap(id) {
   TAKA = LEN + Math.max(58, LODGE?.jarvi || LODGE?.tori ? MAP.loppu.mokki[1] - 2 : 0); SEA = MAP.look.sea ? profile(LEN + 60) - 16 : -1e4;
   const CF = LIFTS[MAP.id] === 'ilmarata' ? null : cableSpot(); if (!CF) track = null;
   for (let j = 0; j < ND; j++) for (let i = 0; i < NX; i++) grid[j * NX + i] = macroRaw(X0 + i * GS, D0 + j * GS);
-  MAP.build({ kicker, rail, cannon, gapRail, long, roller, quarter, stairs, ledge, pillow, cx, mega, giga, reili, ryoppy, tolppa, siirtymat, punos, vulkaani, selka, silta, katto, kattorinne, profile, hx, haara: hx, hw, huuli: (x, d, Lk, H, w, name) => features.push({ type: 'lip', x, d0: d - Lk, Lk, Hk: H, k: 2 * H / Lk, w, r: w / 2 + 3, lip: d, end: d + 1.5, name, railo: 1 }) }); tidyRails(); tower(); bends(); trimLandings(); features.push(CF || cableSpot()); binAll(); clearings(); lipSpeeds(); if (!MAP.loppu) { const s = LIFTX > 0 ? -1 : 1; LODGE = { s, d: LEN + 24, w: 11, l: 15, fx: -s, fd: 0 }; LODGE.x = cx(LODGE.d) + s * 21; }
+  MAP.build({ kicker, rail, cannon, gapRail, long, roller, quarter, stairs, ledge, pillow, cx, mega, giga, reili, ryoppy, tolppa, siirtymat, punos, vulkaani, selka, silta, katto, kattorinne, profile, hx, haara: hx, hw, huuli: (x, d, Lk, H, w, name) => features.push({ type: 'lip', x, d0: d - Lk, Lk, Hk: H, k: 2 * H / Lk, w, r: w / 2 + 3, lip: d, end: d + 1.5, name, railo: 1 }) }); tidyRails(); tower(); bends(); trimLandings(); if (CF) features.push(CF); binAll(); clearings(); lipSpeeds(); if (!MAP.loppu) { const s = LIFTX > 0 ? -1 : 1; LODGE = { s, d: LEN + 24, w: 11, l: 15, fx: -s, fd: 0 }; LODGE.x = cx(LODGE.d) + s * 21; }
   for (const r of rails) { // reilien pisteet maailmassa
     r.pts = r.raw.map(([a, h, o], i) => ({ x: r.x + o, y: r.abs ? r.abs[i] : r.alla ? pohja(r.x + o, r.d + a) + h : macro(r.x + o, r.d + a) + kanH(r.x + o, r.d + a) + h + nosto(r.x + o, r.d + a), z: -(r.d + a) })); r.s = [0];
     for (let i = 1; i < r.pts.length; i++) { const a = r.pts[i - 1], b = r.pts[i]; r.s.push(r.s[i - 1] + Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z)); }
