@@ -3,7 +3,6 @@ import * as THREE from 'three';
 import * as W from './world.js';
 import { std, canvasTex, U } from './shared.js';
 import { lerp } from './util.js';
-import { Crowd } from './crowd.js';
 import { sheets } from './sheets.js';
 
 let paint = null;
@@ -53,9 +52,6 @@ export function stadium(ctx, glow, marksOf) {
   if (ban.length) { const t = canvasTex(1024, 320, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#c80d15'); g.addColorStop(1, '#9d0910'); c.fillStyle = g; c.fillRect(0, 0, w, h); const im = logo.a.image, H = 120; c.drawImage(im, (w - H * im.width / im.height) / 2, 100, H * im.width / im.height, H); c.fillStyle = '#e9e6de'; for (let i = 0; i < 9; i++) for (const y of [14, h - 14]) { c.beginPath(); c.arc(40 + i * (w - 80) / 8, y, 7, 0, 7); c.fill(); } }); mesh(mergeGeo(ban), std({ map: t, roughness: .8, side: THREE.DoubleSide }, { key: 'katkangas', vHead: 'uniform float uTime;', vPos: 'transformed.x += .035 * sin(position.z * 3.1 + uTime * 1.6) * sin(position.y * 2.2 + uTime);', fEmis: nightE + shade })); }
   if (seats.length) { const sh = new THREE.Shape(); sh.moveTo(-.2, .4); sh.quadraticCurveTo(-.22, .44, -.17, .435); sh.quadraticCurveTo(.02, .4, .1, .42); sh.quadraticCurveTo(.16, .44, .18, .6); sh.quadraticCurveTo(.195, .74, .215, .78); sh.quadraticCurveTo(.235, .79, .23, .76); sh.quadraticCurveTo(.2, .6, .19, .47); sh.quadraticCurveTo(.17, .39, .08, .385); sh.quadraticCurveTo(-.1, .37, -.2, .4); const g = mergeGeo([new THREE.ExtrudeGeometry(sh, { depth: .38, bevelSize: .012, bevelThickness: .02, bevelSegments: 2, curveSegments: 5 }).translate(0, 0, -.19), box(.05, .4, .05, .02, .2, 0), box(.2, .02, .2, .02, .01, 0)]), I = inst(g, plast, seats.length, false), cc = [new THREE.Color('#b3131a'), new THREE.Color('#d9d6cd')]; seats.forEach(([x, y, z, s, k], i) => { O.position.set(x, y, z); O.rotation.set(0, s > 0 ? 0 : Math.PI, 0); O.scale.setScalar(1); O.updateMatrix(); I.setMatrixAt(i, O.matrix); I.setColorAt(i, cc[k]); }); } mesh(mergeGeo(snow), snowCap);
 
-  // yleisö
-  if (ctx.q.bare) for (let i = people.length - 1; i >= 0; i--) if (i % 3) people.splice(i, 1); // kevyt tila: harvempi yleisö
-  { const C = new Crowd(group, people.map(([x, y, z, s, r]) => ({ x, y, z, yaw: s * Math.PI / 2 + (r * 37 % 1 - .5) * .7, r })), ctx.q); upd.push((t, dt, p) => C.update(dt, p)); }
 
   // jättinäytöt
   const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512; const c = cv.getContext('2d'), tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import * as W from './world.js';
 import { std, canvasTex } from './shared.js';
 import { rng, lerp, clamp } from './util.js';
-import { Placed } from './models.js'; import { Sarja } from './haive.js'; import { Crowd } from './crowd.js';
+import { Placed } from './models.js'; import { Sarja } from './haive.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), PI2 = Math.PI * 2;
 class Geo { constructor() { this.p = []; this.n = []; this.u = []; this.i = []; }
   v(p, n, u, w) { this.p.push(p.x, p.y, p.z); this.n.push(n.x, n.y, n.z); this.u.push(u, w); return this.p.length / 3 - 1; }
@@ -72,8 +72,7 @@ export function makeIstutus({ group, q, upd, em, snowCap, havu, busy, lista }) {
   K.add(by('marja'), tasot(t => pensas(33, { H: 1.35, n: 15, risu: .5, marja: 1 }, t)), low ? [9, 20, 80] : [16, 38, 140]);
   K.add(by('kelkka'), [potkuri(0), potkuri(1)], [12, 60]);
   const malli = (k, n, o) => P.add(n, by(k).map(e => ({ ...e, z: -e.d })), { snow: low ? 0 : .8, em, r: 1, ...o }); malli('penkki', 'modular_street_seating'); malli('laatikko', 'planter_box_01'); malli('poyta', 'outdoor_table_chair_set_01');
-  const C = new Crowd(group, by('ihminen').map(e => ({ x: e.x, y: e.y, z: -e.d, yaw: e.ry, r: e.r })), q);
-  upd.push((t, dt, p) => { if (p) { K.update(p); P.update(p); C.update(dt || .016, p); } }); return K; }
+  upd.push((t, dt, p) => { if (p) { K.update(p); P.update(p); } }); return K; }
 // Paikat kadun varteen: penkereelle radan reunan ja talojen väliin. Laskulinjat, haarat, hyppyrit, reilit ja junarata jäävät vapaiksi.
 export const LISTA = [];
 export function kylva({ busy, trees, NETS, low, valo }) {
@@ -101,8 +100,4 @@ export function kylva({ busy, trees, NETS, low, valo }) {
   for (const s of [-1, 1]) { let e = s > 0 ? 5 : 0; for (let d = 12 + (s > 0 ? 4 : 0); d < W.LEN + 46; d += 8) { puu(d, s); for (let t = 0; t < 5; t++) if (TEE[jono[(e + t) % jono.length]](d + 4, s)) { e += t + 1; break; } } }
   // avoimet kohdat: kuusia ja pensaita ryhmissä kauempana kadusta
   for (const s of [-1, 1]) for (let d = 10; d < W.LEN + 40; d += 7) { const auki = d > 236 && d < 372; for (let i = 0; i < (auki ? 8 : 3); i++) { const D = d + R() * 7, x = W.cx(Math.min(D, W.LEN)) + s * (W.hw(D) + 5.5 + Math.pow(R(), 1.3) * (auki ? 30 : 9)), k = .28 + R() * R() * (auki ? .75 : .4); if (!vapaa(x, D, .5 + k * 1.1, { korkea: k > .5, seina: .6 + k * 1.7, jyrkka: .72 })) continue; if (R() < .72) kuusi(x, D, k); else lisaa('pensas', x, D, { s: .8 + R() * .6 }, { r: .4, h: 1 }); } }
-  // katsojia hyppyrien alastulojen vieressä, asemalla ja torilla
-  const katsojat = (d, s, n, a = 1.9, b = 5) => { const p = etsi(d, s, .3, a, b, { jd: 5 }); if (!p) return; const o = p[0] - W.cx(Math.min(p[1], W.LEN + 40)); for (let i = 0; i < n; i++) { const D = p[1] + i * (.75 + R() * .5), x = W.cx(Math.min(D, W.LEN + 40)) + o + s * R() * .9; if (!vapaa(x, D, .25)) continue; lisaa('ihminen', x, D, { ry: s * HP + kulma(Math.min(D, W.LEN)) + (R() - .5) * .8, r: R() }, { r: .28, h: 1.75 }); } return 1; };
-  for (const f of W.features) if (f.type === 'kicker' && Math.abs(f.x - W.cx(f.lip)) < W.hw(f.lip)) for (const s of [-1, 1]) for (const k of [4, 14]) katsojat(f.lip + f.T + k, s, 2 + R() * 4 | 0);
-  for (const s of [-1, 1]) { for (let d = 384; d < 470; d += 17) katsojat(d, s, 2 + R() * 2 | 0, 2, 7); for (let d = 1378; d < 1488; d += 9) katsojat(d, s, 2 + R() * 4 | 0, 1.7, 8); }
   LISTA.length = 0; LISTA.push(...out); return out; }

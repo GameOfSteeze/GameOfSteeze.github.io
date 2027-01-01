@@ -151,7 +151,7 @@ const H = (i, o, d) => haara(i, d) + o, M = (i, k, o, d, L, f, ...a) => rail(k, 
     } },
 
   // Jääränni: jäätikön pinta, sininen ränni jään sisällä, jäätornit, jääputous, hirsikylän katu, isot hyppyrit ja jäätynyt järvi.
-  { id: 'neulat', uusi: 1, tetonit: 1, vuoret: [1, 1.3], jatti: 1.3, lyhtyohi: [604, 738], tun: [], cut: [], railo: { tr: 546, d0: 626, dm: 658, K: 2.5, d1: 728, D: 12, H: 6, mam: 706, G: [10, 14, 18, 21, 25, 32], T: [1.4, 2.6, 3.8, 6, 7, 8] }, ranni: [168, 452], sillat: [262, 338, 420], rosot: [160, 462],
+  { id: 'neulat', uusi: 1, tetonit: 1, vuoret: [1, 1.3], jatti: 1.3, lyhtyohi: [604, 738], tun: [], cut: [], railo: { tr: 546, d0: 626, dm: 658, K: 2.5, d1: 728, D: 12, H: 6, mam: 706, G: [7.5, 10.5, 13.5, 15.75, 18.75, 24], T: [1.4, 2.6, 3.8, 6, 7, 8] }, ranni: [168, 452], sillat: [262, 338, 420], rosot: [160, 462],
     bends: [[70, 92, -22, 'mutka'], [186, 104, -38, 'gully'], [312, 112, 48, 'gully'], [496, 92, -30, 'drop', .1, 13, 4.5], [752, 92, 34, 'mutka'], [884, 98, -34, 'mutka'], [990, 76, 16, 'mutka'], [1176, 92, 24, 'mutka']],
     wid: [[0, 17], [50, 13.5], [84, 11], [120, 12], [150, 11.5], [184, 17], [300, 16], [312, 16.5], [430, 16.5], [452, 13], [490, 11.5], [520, 10], [560, 9], [596, 11], [622, 10.5], [656, 10.5], [690, 12], [728, 13], [760, 10.5], [800, 11.5], [860, 11], [900, 11.5], [950, 10.5], [1000, 10], [1040, 13], [1100, 12.5], [1130, 16], [1196, 16], [1236, 11], [1262, 13], [1310, 10.5], [1344, 15], [1400, 15], [1440, 15], [1486, 14]],
     // Railopolku kiertää jäätornien taakse, Moreenipolku ison kuilun ohi
@@ -232,19 +232,23 @@ const H = (i, o, d) => haara(i, d) + o, M = (i, k, o, d, L, f, ...a) => rail(k, 
     } },
 
   // Kirsikkapuisto: harjun suuri portti, punaisten porttien tunneli, bambusola, temppeliportin jyrkänne, kirsikkalaakso ja joki, tulivuoren hyppyrit ja linna.
-  { id: 'kirsikka', uusi: 1, tun: [], cut: [], big: [652, 1.7, 11, 84], portit: [160, 300], rotko: [368, 556], sanmon: 612, kaari: 838,
-    bends: [[148, 84, -24, 'mutka'], [230, 86, 30, 'mutka'], [366, 100, -40, 'gully'], [468, 98, 36, 'gully'], [708, 92, -30, 'mutka'], [1006, 96, 30, 'mutka'], [1236, 96, -28, 'mutka']],
-    wid: [[0, 22], [90, 24], [136, 18], [166, 12.5], [300, 12.5], [338, 22], [372, 20], [548, 20], [584, 29], [664, 31], [730, 26], [800, 23], [930, 22], [990, 26], [1110, 32], [1260, 29], [1360, 26], [1420, 23], [1450, 21], [1500, 15]],
+  { id: 'kirsikka', uusi: 1, tun: [], cut: [], big: [652, 1.7, 11, 84], portit: [160, 300], rotko: [368, 556], sanmon: 612, kaari: 950,
+    haarat: [{ nimi: 'Kattopolku', a: 676, b: 926, kivi: 0, katto: 1, x: [[678, 5], [706, 14.6], [896, 14.6], [924, 6]], w: [[678, 5], [706, 4.2], [896, 3.8], [924, 5]], suht: 1 }],
+    bends: [[30, 62, 19, 'mutka'], [94, 62, -24, 'mutka'], [160, 66, 26, 'mutka'], [230, 66, -22, 'mutka'], [300, 62, 18, 'mutka'], [366, 100, -40, 'gully'], [468, 98, 36, 'gully'], [676, 62, -17, 'mutka'], [742, 66, 22, 'mutka'], [858, 64, -22, 'mutka'], [928, 64, 24, 'mutka'], [996, 66, -24, 'mutka'], [1066, 66, 26, 'mutka'], [1150, 70, -26, 'mutka'], [1226, 70, 24, 'mutka'], [1304, 66, -20, 'mutka']],
+    jaa: { koko: [34, 156], laikut: [14, 1490] }, kukkalumi: [20, 190, 690, 960],
+    kyla: { a: 700, b: 934, torni: [792, -1], katot: [700, 928] },
+    temppelivuori: { a: 950, b: 1330, tornit: [[1062, -46, 13, 34, 5, 1], [1108, 58, 15, 46, 3, 1.05], [1150, -92, 19, 62, 5, 1.25], [1188, 108, 20, 74, 5, 1.2], [1230, -44, 10, 24, 0, 1], [1262, 50, 11, 30, 3, .8], [1330, -120, 24, 92, 5, 1.5], [1390, 150, 26, 100, 3, 1.6]], sillat: [[0, 2], [1, 3]], portaat: [[1, 1000, 1046], [-1, 1066, 1112]] },
+    metsa: [[-10, 345, 1], [330, 370, .5], [560, 700, .9], [700, 934, .45], [934, 1010, .8], [1000, 1330, .3], [1320, 1500, .75]], mannyt: [[300, 620, .3], [940, 1340, .75], [1340, 1450, .3]], terat: [[-40, 330, 1], [360, 680, .35], [680, 960, .8], [960, 1500, .5]],
+    wid: [[0, 12], [30, 11], [90, 10.5], [136, 11], [166, 12], [300, 12.5], [338, 22], [372, 20], [548, 20], [584, 26], [640, 24], [676, 14], [700, 9.5], [770, 9], [792, 11.5], [820, 9.5], [930, 9.5], [960, 12], [1000, 12], [1060, 13], [1110, 14], [1260, 15], [1360, 16], [1420, 23], [1450, 21], [1500, 15]],
     loppu: { tyyppi: 'tori', talo: 'linnake', X: -26, d0: -40, L: 108, hissi: 58, portti: 50, mokki: [13, 82, -.1] },
     name: 'Kirsikkapuisto', fi: 'Porttien tunneli, bambusola ja linna tulivuoren juurella', en: 'A tunnel of gates, a bamboo gorge and a castle below the volcano', time: 'aamu', len: 1450,
     sl: [[-400, -.55], [-70, -.4], [-26, 0], [0, .04], [14, .27], [80, .24], [140, .2], [230, .24], [300, .22], [340, .32], [372, .26], [470, .31], [548, .22], [580, .11], [640, .1], [664, .26], [740, .27], [800, .18], [900, .18], [960, .28], [1010, .2], [1110, .26], [1200, .25], [1300, .28], [1370, .15], [1420, .05], [1450, .02], [1600, .02], [1660, .3], [2100, .18], [2700, .02], [20000, 0]],
-    look: { trees: .4, crown: 0, birch: .4, rocks: .5, lift: 1, hut: 0, cross: [[336, 1], [1150, -1]], japan: 1, rock: ['#242020', '#62564f'] },
+    look: { trees: .4, crown: 0, birch: .4, rocks: .5, lift: 1, hut: 0, cross: [[336, 1], [1150, -1]], japan: 1, rock: ['#2b2a30', '#6a6a74'] },
     land: tulivuori,
-    build({ kicker, rail, cannon, gapRail, long, quarter, cx, pillow, reili, ryoppy, tolppa, siirtymat, punos, vulkaani, selka, silta, stairs }) {
+    build({ kicker, rail, cannon, gapRail, long, quarter, cx, pillow, reili, ryoppy, tolppa, siirtymat, punos, vulkaani, selka, silta, stairs, katto, kattorinne, profile, hx }) {
       const X = (o, d) => cx(d) + o, K = (o, d, ...a) => kicker(X(o, d), d, ...a), T = (k, o, d, ...a) => rail(k, X(o, d), d, ...a), C = (o, d, ...a) => cannon(X(o, d), d, ...a), G = (k, o, d, ...a) => gapRail(k, X(o, d), d, ...a), at = (f, o, d, ...a) => f(X(o, d), d, ...a);
       // 1 Harju
-      T('box', -10, 46, saw(11, .5, 1), 'Teehuone', 1); T('tube', 1, 50, arc(10, .4, 1.1), 'Kaarisilta', 3); at(tolppa, 12, 56, 8, 2.4, 'Bamburuoko', 0);
-      K(-8, 112, 8, 20, 'Lyhty', 10, 'tyrkky'); K(8, 118, 10, 21, 'Kurki', 10); at(reili, 0, 92, 24, u => [.65 + .4 * Math.sin(Math.PI * 2 * u) ** 2], 'Harjun kaide', 2);
+      T('tube', 5.5, 44, arc(10, .4, 1.1), 'Kaarisilta', 3); K(-4, 84, 8, 20, 'Terälehti', 8, 'tyrkky'); at(reili, 5, 92, 30, u => [.65 + .4 * Math.sin(Math.PI * 2 * u) ** 2], 'Harjun kaide', 2);
       // 2 Porttien tunneli: pitkät reilit porttien alla
       at(reili, -4.5, 172, 52, u => [.7 + .35 * Math.sin(Math.PI * 3 * u) ** 2], 'Tuhat porttia', 3); at(reili, 5, 196, 40, u => [.7 + .3 * u], 'Kettureili', 0, { half: .17 }); at(selka, -3, 246, 40, 1.2, 1.2, 1, 'Kettupolku'); at(reili, 5, 258, 30, u => [.65 + .7 * Math.sin(Math.PI * u)], 'Porttikaari', 1);
       // 3 Bambusola
@@ -254,16 +258,18 @@ const H = (i, o, d) => haara(i, d) + o, M = (i, k, o, d, L, f, ...a) => rail(k, 
       // 4 Temppelin piha ja jyrkänne
       T('box', -15, 586, line(9, .45, .55), 'Kivikäytävä', 1); T('tube', 15, 584, arc(9, .5, 1.2), 'Suitsuke', 2);
  C(18, 632, 18, 5, 2.6, 'Gongi', 1, [3.4, 15, 34]);
-      // 5 Kirsikkalaakso ja joki
-      at(vulkaani, -13, 752, 8, 2.5, 'Kuuma lähde'); K(8, 762, 10, 22, 'Terälehti', 10, 'nousu'); T('tube', -2, 744, arc(12, .5, 1.2), 'Oksareili', 4);
-      K(-1, 806, 12, 22, 'Joen yli', 11, 'kuilu'); at(reili, 12, 796, 40, u => [.7 + .5 * Math.sin(Math.PI * 3 * u) ** 2], 'Lyhtyreili', 3); at(reili, -12, 812, 34, u => [.7 + .8 * Math.sin(Math.PI * u)], 'Kirsikkakaari', 4);
-      stairs(X(0, 888), 888, 2.6, 6, 12, 'Pyhäkön portaat', [-8, 0, 8], [1, 3, 1], 22);
+      // 5 Lyhtykylä: kuja tai kattojen yli
+      { const P = profile, x0 = d => X(14.6, d), k = (d, L, ya, yb, w, side, n) => { (side ? kattorinne : katto)(x0(d + L), d, L, ya, yb, w, side, n, (x0(d + L) - x0(d)) / L); return d + L + 3.2; };
+        let d = k(708, 33, P(708) + .1, P(741) + 6.6, 6, 4, 'Kattorinne'); d -= .5; [21, 23, 20, 24, 21].forEach((L, i) => d = k(d, L, P(d) + 5.4, P(d + L) + 6.4, 7.6, 0, 'Katto ' + (i + 1))); k(d, 30, P(d) + 4.6, P(d + 30) + .1, 7.6, 4, 'Alas kujalle'); }
+      K(2.5, 752, 9, 20, 'Lyhtyhyppy', 8, 'nousu'); at(reili, -5, 712, 34, u => [.6 + .5 * Math.sin(Math.PI * u)], 'Oksareili', 4);
+      K(-2.5, 814, 10, 21, 'Juhlahyppy', 8, 'tyrkky'); at(reili, 5, 786, 40, u => [.7 + .5 * Math.sin(Math.PI * 3 * u) ** 2], 'Lyhtyreili', 3); at(reili, -5, 850, 30, u => [.7 + .8 * Math.sin(Math.PI * u)], 'Kirsikkakaari', 4);
+      stairs(X(0, 888), 888, 2.6, 6, 12, 'Pyhäkön portaat', [-5, 0, 5], [1, 3, 1], 22);
       // 6 Tulivuoren hyppyrit
-      T('tube', -14, 1002, hook(14, .55, 1.6), 'Käärme', 2); K(6, 1010, 11, 22, 'Tuhka', 11, 'hip'); long(X(-20, 1064), 1064, 56, 9, 'Laavavirta', 'aalto'); C(20, 1050, 22, 6.4, 3, 'Laavatykki', 0, [4.6, 20, 46]);
-      K(0, 1126, 25, 30, 'Tulivuori XL', 17, 'iso'); T('tube', 22, 1112, sweep(18, .5, -1.8), 'Pitkä bambu', 2); at(ryoppy, -20, 1150, 2.8, 32, 'Tuhkaryöppy', 1);
-      K(-6, 1234, 16, 26, 'Kaksi kurkea', 12, 'kaksois'); at(reili, 16, 1216, 34, u => [.75 + .5 * Math.sin(Math.PI * 3 * u) ** 2], 'Aaltokaide', 0); at(vulkaani, 16, 1282, 7.5, 2.4, 'Pikkukraateri');
+      T('tube', -6, 984, arc(12, .5, 1.3), 'Käärme', 2); K(4, 1012, 11, 22, 'Sumuhyppy', 9, 'nousu'); at(reili, -6, 1044, 34, u => [.7 + .5 * Math.sin(Math.PI * u)], 'Temppelikaide', 1);
+      K(-3, 1126, 16, 26, 'Pagodihyppy', 11, 'iso'); at(reili, 7.5, 1078, 30, u => [.65 + .45 * Math.sin(Math.PI * 2 * u) ** 2], 'Pitkä bambu', 2);
+      K(-6, 1234, 16, 26, 'Kaksi kurkea', 12, 'kaksois'); at(reili, 10.5, 1212, 34, u => [.75 + .5 * Math.sin(Math.PI * 3 * u) ** 2], 'Aaltokaide', 0); at(vulkaani, 10, 1284, 7.5, 2.4, 'Pikkukraateri');
       // 7 Linnan alla
-      K(-1, 1340, 19, 28, 'Kirsikankukka', 15, 'iso'); T('tube', 17, 1326, arc(11, .5, 1.2), 'Linnan kaari', 1); at(punos, -17, 1314, 24, 'Kimonovyö'); T('box', -13, 1388, line(9, .45, .55), 'Tatami', 1);
+      K(-1, 1340, 19, 28, 'Kirsikankukka', 15, 'iso'); T('tube', 11.5, 1322, arc(11, .5, 1.2), 'Linnan kaari', 1); at(punos, -12, 1296, 24, 'Kimonovyö'); T('box', -13, 1388, line(9, .45, .55), 'Tatami', 1);
     } },
 
   { id: 'vuono', tun: [], cut: [[539, 630]], bends: [[99, 86, 30, 'drop', .1, 15, 6], [320, 90, -36, 'split', .45, 13, 7.5], [538, 92, 36, 'drop', .1, 18, 9], [843, 88, -30, 'split', .5, 14, 7]], name: 'Majakkaranta', fi: 'Meren yllä: majakka, kalliot ja jättihyppyrit', en: 'Above the sea: lighthouse, cliffs, giant jumps', time: 'ilta', len: 1480,

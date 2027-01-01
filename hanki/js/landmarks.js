@@ -202,7 +202,7 @@ export function makeLandmarks(ctx) {
     for (let k = 0; k <= 4; k++) for (const e of [-1, 1]) { const d = f.d0 + 1 + k * (f.Lk - 1.4) / 4, x = f.x + e * (f.w / 2 + .35); sticks.push(cyl(.03, .03, 1.5, x, Y(x, d) + .6, -d, 6)); }
     if (OPASTEET) board(tag('RAILOHYPPY', 'VAUHTIA', 1), f.x + 7.5, f.d0 - 34, 2.6, 2.2, .3); }
   if (W.BIG) { // vuoren reuna: varoituskyltit, liputettu reuna ja lohkareet jyrkänteen harjalla
-    const B = W.BIG, H = Math.round((Y(W.cx(B.d), B.d) - Y(W.cx(B.d + 70), B.d + 70)) / 10) * 10; for (const s of [-1, 1]) { board(tag('JYRKÄNNE ' + H + ' M', 'HYPPÄÄ PITKÄLLE', 0), W.cx(B.d - 78) + s * 13, B.d - 78, 6, 2, 1.6, 0, true); if (OPASTEET) board(tag('REUNA', 'EI PALUUTA', 0), W.cx(B.d - 24) + s * 17, B.d - 24, 4.2, 1.4, 1.2, 0, true); }
+    const B = W.BIG, H = Math.round((Y(W.cx(B.d), B.d) - Y(W.cx(B.d + 70), B.d + 70)) / 10) * 10; if (!W.MAP.kyla) for (const s of [-1, 1]) { board(tag('JYRKÄNNE ' + H + ' M', 'HYPPÄÄ PITKÄLLE', 0), W.cx(B.d - 78) + s * 13, B.d - 78, 6, 2, 1.6, 0, true); if (OPASTEET) board(tag('REUNA', 'EI PALUUTA', 0), W.cx(B.d - 24) + s * 17, B.d - 24, 4.2, 1.4, 1.2, 0, true); }
     for (let k = -7; k <= 7; k++) { if (Math.abs(k) < 1) continue; const x = W.cx(B.d) + k * 3.1, d = B.d - 1.6; sticks.push(cyl(.025, .025, 1.7, x, Y(x, d) + .7, -d, 6)); }
     for (let i = 0; i < 26; i++) { const s = i % 2 ? 1 : -1, r = 1.3 + (i * 7 % 5) * .55, d = B.d - 5 + (i * 13 % 17), x = W.cx(d) + s * (W.hw(d) + 1 + (i * 5 % 9) * 1.3); rocks.push(rockGeo(700 + i % 9, q.low).scale(r, r * 1.35, r).rotateY(i * 1.9).translate(x, Y(x, d) + .1, -d)); W.addObstacle({ x, d, y: Y(x, d), r: r * .8, h: r }); } }
   if (rocks.length) { mesh(mergeGeo(rocks), rockM); mesh(mergeGeo(sticks), steel('#ff5a1f', .6, 0)); }

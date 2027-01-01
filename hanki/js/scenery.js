@@ -1,3 +1,7 @@
+import { makeLyhtykyla, makeTorot } from './lyhtykyla.js';
+import { makeTemppelivuori } from './temppelivuori.js';
+import { suunnitteleReuna, makeReuna } from './reuna.js';
+import { makeSakura, makeTerat } from './sakura.js';
 // Mappien omat maisemat: kaupunki, hirsikylä ja jäätikkö, portit ja kirsikkapuut, meri ja kalastajakylä.
 import * as THREE from 'three';
 import * as W from './world.js';
@@ -48,14 +52,10 @@ export function makeScenery(ctx) {
   if (W.RATA) makeRata(ctx, { H, glow });
 
   if (C.japan) { // --- Kirsikkavuori: portit, lyhdyt, pagodi, kirsikkapuut ---
-    makeJapani(ctx, { glow, busy });
-    // kirsikkapuut
-    const bt = kukkaKuva(), KP = kirsikkapuu(q.low ? 4 : 3), bg = KP.kukat(q.low ? 2 : 1, q.low ? 1.35 : 1);
-    const bm = std({ map: bt, alphaTest: .4, side: THREE.DoubleSide, roughness: .9 }, { key: 'cherry', fColor: '{ vec3 fq = normalize(cross(dFdx(vWP), dFdy(vWP))); if (abs(dot(fq, normalize(cameraPosition - vWP))) < .22) discard; }', fNormal: 'normal = normalize((viewMatrix * vec4(normalize(vWN), 0.)).xyz);', fEmis: nightE + shade + 'totalEmissiveRadiance += diffuseColor.rgb * .1 * (1. - uNight);' }), tm = std({ color: '#6a4a40', roughness: .95 }, { key: 'kirsrunko', ph: { t: 'kuori', k: .9, c: .4, n: 1.4 }, fColor: 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.92, .95, 1.), smoothstep(.45, .8, normalize(vWN).y) * .85);', fEmis: nightE + shade }), spots = []; for (let i = 0; i < 74; i++) { const s = R() < .5 ? -1 : 1; const d = 20 + (i + R()) / 74 * (W.LEN - 20), x = X(s * (W.HALF + 5 + Math.pow(R(), 1.6) * 22), d); if (!busy(x, d, 3)) spots.push({ x, d, s: .9 + R() * .75 }); }
-    for (const [g, m, cast] of [[bg, bm, true], [KP.puu, tm, true]]) { const o = inst(g, m, spots.length, cast), D = new THREE.Object3D(); spots.forEach((p, i) => { D.position.set(p.x, Y(p.x, p.d) - .1, -p.d); D.rotation.set(0, p.d * 1.7, 0); D.scale.setScalar(p.s); D.updateMatrix(); o.setMatrixAt(i, D.matrix); }); if (!q.bare) { if (g === bg) o.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: bt, alphaTest: .4, side: THREE.DoubleSide }); const J = new Jako(o, inst, g === bg ? [KP.kukat(2, 1.35), KP.kukat(5, 2.05)] : [.02, .06], [32, 90], q.cull); upd.push((t, dt, p) => J.update(p)); } if (g === bg) { o.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: bt, alphaTest: .4, side: THREE.DoubleSide }); spots.forEach(p => W.addObstacle({ x: p.x, d: p.d, y: Y(p.x, p.d), r: .3, h: 4 * p.s })); } }
-    // terälehdet leijuvat tuulessa laskijan ympärillä
-    const n = q.low ? 120 : 260, pg = new THREE.PlaneGeometry(.07, .05), pm = std({ color: '#f2a7bd', side: THREE.DoubleSide, roughness: .9 }, { key: 'pl2', fEmis: 'totalEmissiveRadiance += diffuseColor.rgb * .12;' }), petals = inst(pg, pm, n, false), D = new THREE.Object3D(), seeds = [...Array(n)].map(() => [R() * 40, R() * 12, R() * 40, R() * 6]); petals.receiveShadow = false;
-    upd.push((t, dt, p) => { const base = p.y ?? 0; seeds.forEach(([a, b, c, f], i) => { const w = (v, m) => ((v % m) + m) % m; const x = w(a + t * 1.1 - p.x, 40) - 20, y = w(b - t * .55 - base, 12) - 3, z = w(c + t * .5 - p.z, 40) - 20; D.position.set(p.x + x + Math.sin(t * 1.3 + f) * .4, base + y, p.z + z); D.rotation.set(t * 1.6 + f, t + f * 2, f); D.updateMatrix(); petals.setMatrixAt(i, D.matrix); }); petals.instanceMatrix.needsUpdate = true; });
+    makeJapani(ctx, { glow, busy }); const kylapuut = makeLyhtykyla(ctx, { glow, busy }) || []; makeTemppelivuori(ctx, { glow, busy }); makeTorot(ctx, { glow, busy });
+    // suuret kirsikkapuut kaartuvat rinteen ylle, takarivit täyttävät laakson (sakura.js)
+    const RS = suunnitteleReuna({ busy, low: q.low || q.bare }), KP = [...kylapuut, ...RS.puut]; makeReuna(ctx, { glow }, RS);
+    makeSakura({ group, q, upd, em: nightE + shade }, KP); makeTerat({ group, q, upd }, W.MAP.terat || [[0, W.LEN, 1]]);
   }
 
   if (C.sea) { // --- Musta vuono: meri, jäälautat, punaiset mökit, majakka, veneet ---
