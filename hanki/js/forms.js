@@ -24,6 +24,17 @@ export function katulyhty(x, y, z, k = 1, seg = 6) {
   for (let a = 0; a < seg; a++) { const t = a * 2 * PI / seg, c = Math.cos(t), n = Math.sin(t); i.push(pipe(V(c * .122, .05, n * .122), V(c * .232, .52, n * .232), .013, 6)); } i.push(new THREE.TorusGeometry(.18, .009, 5, seg).rotateX(PI / 2).translate(0, .29, 0));
   const glass = new THREE.CylinderGeometry(.222, .114, .45, seg, 1, true).translate(0, .285, 0), snow = L([[.275, .535], [.27, .6], [.2, .68], [.13, .76], [.06, .8]], 20), T = g => g.scale(k, k, k).translate(x, y, z); return { iron: T(mergeGeo(i)), glass: T(glass), snow: T(snow) };
 }
+// kaupungin korkea valomasto: kivijalusta, valurautainen uritettu runko, kiehkuravarsi ja iso lyhty rinteen puolella
+export function kaupunkiMasto(h, ix) {
+  const Lt = (p, n) => new THREE.LatheGeometry(p.map(q => new THREE.Vector2(...q)), n), H = h - .7;
+  const kivi = [Lt([[.44, -.7], [.44, .16], [.4, .22], [.34, .26], [.34, .78], [.38, .82], [.4, .9], [.38, .97], [.2, 1], [0, 1]], 8).rotateY(PI / 8).toNonIndexed()]; kivi[0].computeVertexNormals();
+  const u = Lt([[.105, 1.72], [.075, H - .9]], 40), a = u.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i), z = a.getZ(i), k = 1 - .13 * Math.max(0, Math.cos(Math.atan2(z, x) * 10)); a.setXYZ(i, x * k, a.getY(i), z * k); } u.computeVertexNormals();
+  const pole = [Lt([[.25, .98], [.25, 1.05], [.19, 1.1], [.16, 1.2], [.2, 1.32], [.15, 1.45], [.11, 1.5], [.14, 1.56], [.14, 1.62], [.1, 1.68], [.1, 1.74]], 20), u, Lt([[.075, H - .92], [.12, H - .88], [.12, H - .8], [.08, H - .74], [.07, H - .1], [.11, H - .04], [.11, H + .02], [.06, H + .08], [.09, H + .18], [.07, H + .27], [.02, H + .36], [.012, H + .62], [0, H + .66]], 18), Lt([[.08, 4.3], [.125, 4.36], [.125, 4.46], [.08, 4.52]], 18)];
+  const C = p => new THREE.CatmullRomCurve3(p.map(([x, y]) => V(ix * x, y, 0)));
+  pole.push(new THREE.TubeGeometry(C([[.05, H - .75], [.3, H - .28], [.75, H + .02], [1.12, H - .1], [1.2, H - .34]]), 26, .035, 8), new THREE.TubeGeometry(C([[.06, H - .15], [.4, H - .02], [.62, H - .2], [.52, H - .4], [.36, H - .34], [.38, H - .2]]), 26, .022, 6), new THREE.TubeGeometry(C([[-.05, H - .5], [-.3, H - .25], [-.42, H - .45], [-.3, H - .58], [-.2, H - .48]]), 22, .022, 6));
+  const l = katulyhty(ix * 1.2, H - 1.84, 0, 1.5, 6); pole.push(l.iron);
+  return { kivi, pole, lens: [l.glass], snow: [l.snow, new THREE.SphereGeometry(.37, 18, 7, 0, 6.2832, 0, PI / 2).scale(1, .3, 1).translate(0, .96, 0)] };
+}
 // merikontti: poimutettu pelti joka sivulla, kulmavalut, palkit, ovet lukkotankoineen (e = ovien puoli z-suunnassa, 0 = ei ovia)
 export function container(w, h, l, x, y, z, doors = 1, skip = []) {
   const s = [], f = [], T = g => g.translate(x, y, z), i = .06; if (!skip.includes('x')) s.push(sheets(l - .2, h - .24, .045, false, .28).rotateY(PI / 2).translate(w / 2 - i, 0, 0)); if (!skip.includes('-x')) s.push(sheets(l - .2, h - .24, .045, false, .28).rotateY(-PI / 2).translate(-w / 2 + i, 0, 0));

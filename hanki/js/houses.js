@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import * as W from './world.js';
 import { std, U } from './shared.js';
+import { HUONE, uH } from './huoneet.js';
 import { rng, clamp, lerp, noise } from './util.js';
 import { RED } from './park.js';
 import { relief, logEnds, berm, icicle } from './relief.js';
@@ -25,9 +26,10 @@ const FAC = {
 };
 export function makeHouses({ mesh, inst, steel, black, snowCap, upd, nightE, shade, q, mergeGeo, box, cyl, logo, group }) {
   const R = rng(4242), mats = {}, buckets = new Map(), V = (x, y, z) => new THREE.Vector3(x, y, z);
-  const wallM = (kind, color) => mats[kind + color] ||= std({ color, roughness: .88 }, { ...uvp, key: 'wall-' + kind, fHead: 'varying vec2 vM; float hg;' + BUMP, fColor: `{ hg = 0.; ${FAC[kind]}
+  const KAU = W.MAP.id === 'betoni', RAP = `{ float a = texture2D(uNoise, vM * .19 + 3.1).r, b = texture2D(uNoise, vM * .9).r, e = a * .72 + b * .28; float auki = smoothstep(.655, .67, e) * smoothstep(12., 1., vM.y); vec2 q = vec2(vM.x / .26 + .5 * mod(floor(vM.y / .085), 2.), vM.y / .085), f = fract(q); float s = step(.06, f.x) * step(.16, f.y); vec3 t = mix(vec3(.42, .4, .37), mix(vec3(.45, .2, .13), vec3(.58, .31, .2), h1(floor(q))), s); c = mix(c * (.8 + .35 * a), t, auki); c *= 1. - .3 * smoothstep(.62, .655, e) * (1. - auki); hg = mix(texture2D(uNoise, vM * 2.6).r * .012 + b * .02 + .03, s * .008, auki); }`;
+  const wallM = (kind, color) => mats[kind + color] ||= std({ color, roughness: .88 }, { ...uvp, key: 'wall-' + kind + (KAU ? 'K' : ''), fHead: 'varying vec2 vM; float hg;' + BUMP, fColor: `{ hg = 0.; ${FAC[kind]} ${KAU && kind === 'plaster' ? RAP : ''}
       float gr = smoothstep(2.6, 0., vM.y) , dr = texture2D(uNoise, vec2(vM.x * .9, vM.y * .045)).r; c *= 1. - .34 * gr; c *= .8 + .36 * dr; c = mix(c, vec3(.86, .89, .94), smoothstep(.16, .0, vM.y + (texture2D(uNoise, vM * 1.9).r - .5) * .3) * .6); diffuseColor.rgb = c; }`,
-    fNormal: 'normal = normalize((viewMatrix * vec4(bumpN(normalize(vWN), hg, 1.), 0.)).xyz);', fEmis: nightE + shade });
+    fNormal: 'normal = normalize((viewMatrix * vec4(bumpN(normalize(vWN), hg, 1.), 0.)).xyz);', fEmis: nightE + shade + (KAU ? 'totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .56, .25) * (.62 * exp(-max(vM.y, 0.) / 5.) + .07) * uNight;' : '') });
   const add = (m, g) => { (buckets.get(m) || buckets.set(m, []).get(m)).push(g); };
   // laatikko, jonka uv on metreinä maasta mitattuna
   function wallBox(w, h, l) { const g = new THREE.BoxGeometry(w, h, l), uv = g.attributes.uv, p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < uv.count; i++) uv.setXY(i, Math.abs(n.getX(i)) > .5 ? p.getZ(i) + 50 : p.getX(i) + 90, p.getY(i) + h / 2); return g; }
@@ -41,14 +43,14 @@ export function makeHouses({ mesh, inst, steel, black, snowCap, upd, nightE, sha
   const glassM = std({ color: '#0b1014', roughness: .07, metalness: .0, envMapIntensity: 1.5 }, { key: 'room' + (W.MAP.id === 'betoni' ? 'K' : ''), vHead: 'varying vec2 vQ; varying vec3 vT, vNn, vH; varying vec2 vSz;', vPos: `vQ = uv - .5;
       #ifdef USE_INSTANCING
         vT = normalize(instanceMatrix[0].xyz); vNn = normalize(instanceMatrix[2].xyz); vSz = vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz)); vec3 o = instanceMatrix[3].xyz; vH = fract(sin(vec3(dot(o, vec3(12.98, 78.2, 37.7)), dot(o, vec3(39.3, 11.1, 83.1)), dot(o, vec3(73.1, 52.2, 9.1)))) * 4375.85);
-      #endif`, fHead: 'varying vec2 vQ; varying vec3 vT, vNn, vH; varying vec2 vSz;',
+      #endif`, fHead: 'varying vec2 vQ; varying vec3 vT, vNn, vH; varying vec2 vSz;' + (W.MAP.id === 'betoni' ? HUONE : ''), uniforms: W.MAP.id === 'betoni' ? uH : {},
     fEmis: `{ vec3 v = normalize(vWP - cameraPosition); vec3 rd = vec3(dot(v, vT), v.y, max(-dot(v, vNn), .02)); vec3 ro = vec3(vQ * vSz + vec2(0., .1), 0.); vec3 bx = vec3(1.9, 1.35, 3.6);
       vec2 sg = vec2(rd.x < 0. ? -1. : 1., rd.y < 0. ? -1. : 1.); vec3 t3 = vec3((sg * bx.xy - ro.xy) / (sg * max(abs(rd.xy), .001)), bx.z / rd.z); float t = min(t3.x, min(t3.y, t3.z)); vec3 p = ro + rd * t;
       vec3 wall = mix(vec3(.75, .68, .58), mix(vec3(.52, .6, .62), vec3(.72, .5, .4), step(.5, vH.y)), step(.55, vH.x)); vec3 c = wall; if (t == t3.y) c = rd.y < 0. ? vec3(.38, .24, .14) : vec3(.86);
       if (t == t3.z) { vec2 pic = abs(p.xy - vec2(vH.x * 1.6 - .8, .3)); c = mix(c, vec3(vH.z, .3 + vH.y * .4, .35), step(pic.x, .42) * step(pic.y, .3)); c = mix(c, vec3(.2, .15, .12), step(p.y, -.5) * step(abs(p.x + .4 - vH.y), .8)); }
       float tm = 1.9 / rd.z; vec3 pm = ro + rd * tm; if (tm < t) { float so = step(pm.y, -.62) * step(abs(pm.x - vH.z + .5), .75) + step(length((pm.xy - vec2(.9 - vH.x * 1.8, -.55)) * vec2(1.6, .62)), .34) * step(.7, vH.z); c = mix(c, vec3(.13, .1, .1) + vH * .12, clamp(so, 0., 1.)); }
       vec3 L = vec3(0., 1.05, 1.7) - p; float li = 1.4 / (.7 + dot(L, L)) + .16; float lamp = smoothstep(.2, .1, length((ro + rd * ((1.7) / rd.z)).xy - vec2(vH.x - .5, .82))) * step(1.7 / rd.z, t);
-      float on = step(1. - mix(${W.MAP.id === 'betoni' ? '.68, .62' : '.12, .52'}, uNight), vH.y * .55 + vH.z * .45 + .06); vec3 tint = mix(vec3(1., .72, .42), mix(vec3(1., .9, .76), vec3(.55, .7, 1.), step(.86, vH.x)), step(.6, vH.x)); vec3 inl = c * li * tint * on + tint * lamp * on * 2.5; vec3 day = c * vec3(.5, .56, .64) * (.24 * exp(-p.z * .45)) * (1. - uNight);
+      float on = step(1. - mix(${W.MAP.id === 'betoni' ? '.68, .62' : '.12, .52'}, uNight), vH.y * .55 + vH.z * .45 + .06); vec3 tint = mix(vec3(1., .72, .42), mix(vec3(1., .9, .76), vec3(.55, .7, 1.), step(.86, vH.x)), step(.6, vH.x)); ${W.MAP.id === 'betoni' ? 'vec3 pf; c = huone(1, floor(vH.x * 15.99), vec3(vQ * vSz + vec2(0., 1.55), 0.), rd, vec3(1.9, 2.8, 4.), length(fwidth(vQ * vSz)), pf); vec3 inl = c * tint * on * 1.15 * (.45 + .9 * vH.z);' : 'vec3 inl = c * li * tint * on + tint * lamp * on * 2.5;'} vec3 day = c * vec3(.5, .56, .64) * (.24 * exp(-p.z * .45)) * (1. - uNight);
       float cu = vH.z > .35 ? smoothstep(.012, -.012, .5 - abs(vQ.x) - (.06 + vH.x * .24)) : 0.; float fold = .75 + .25 * sin(vQ.x * vSz.x * 48.); vec3 cc = mix(vec3(.8, .77, .7), vec3(.55, .32, .28), step(.75, vH.y)) * fold; vec3 cl = cc * (tint * on * .42 + vec3(.22, .24, .27) * (1. - uNight));
       if (vH.x > .88) { float bl = step(vH.y * 1. - .5, vQ.y); cu = max(cu, bl); cl = mix(cl, vec3(.8) * (.6 + .4 * step(.5, fract(vQ.y * 22.))) * (tint * on * .4 + .2 * (1. - uNight)), bl); }
       vec3 res = mix(inl + day, cl, cu); totalEmissiveRadiance += res * mix(${W.MAP.id === 'betoni' ? '2., 1.5' : '.6, .95'}, uNight); }` });

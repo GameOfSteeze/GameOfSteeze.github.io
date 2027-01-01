@@ -7,7 +7,7 @@ import { berm } from './relief.js';
 import * as THREE from 'three';
 import { Lod, lighter, weld } from './lod.js'; import { Niput } from './nippu.js';
 import * as W from './world.js';
-import { std, canvasTex, U, ROCK_FN } from './shared.js';
+import { std, canvasTex, U, ROCK_FN, OPASTEET } from './shared.js';
 import { makeScenery } from './scenery.js';
 import { makePark, RED } from './park.js';
 import { marks, makeLandmarks } from './landmarks.js';
@@ -18,7 +18,7 @@ import { LOGO } from './logo.js';
 import { BOUGH } from './tex.js'; import { kuusi, TASOT } from './kuusi.js';
 import { maaliportti } from './kaupunki.js';
 import { huippu, varattu, lyhtyVieressa } from './huippu.js';
-import { signFrame, woodSign, floodPole, mound, picnic } from './forms.js';
+import { signFrame, woodSign, floodPole, kaupunkiMasto, mound, picnic } from './forms.js';
 import { rng, noise, ridged, fbm, clamp, lerp, smooth } from './util.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -88,7 +88,7 @@ export function makeProps(scene, renderer, q) {
   crisp(q.low && !q.soft); const C = W.MAP.look, group = new THREE.Group(); scene.add(group); const upd = []; U.uFill.value = C.city ? .055 : C.stadium ? .2 : 0; U.uRkA.value.set(C.rock[0]); U.uRkB.value.set(C.rock[1]); const R = rng(2024), dummy = new THREE.Object3D();
   const nightE = `if (uNight > .01) { ${LAMP} totalEmissiveRadiance += diffuseColor.rgb * lp * uNight * .55; }`, shade = 'totalEmissiveRadiance += diffuseColor.rgb * uShade * .07 * (1. - uNight);';
   const steel = (c, r = .5, m = .4) => std({ color: c, roughness: r, metalness: m }, { key: 'st', fEmis: nightE + shade });
-  const snowCap = std({ color: '#dfe5ee', roughness: .85 }, { key: 'cap', fColor: 'diffuseColor.rgb *= .95 + .1 * texture2D(uNoise, vWP.xz * .4 + vWP.y * .3).r;', fNormal: 'vec3 cn = texture2D(uNoise, vWP.xz * .5 + vWP.yy * .37).gba - .5; normal = normalize(normal + (viewMatrix * vec4(cn.x, 0., cn.y, 0.)).xyz * .3);', fEmis: nightE, fOut: 'outgoingLight += uShade * .05 * (1. - uNight);' });
+  const snowCap = std({ color: '#dfe5ee', roughness: .85 }, { key: W.MAP.id === 'betoni' ? 'capK' : 'cap', fColor: 'diffuseColor.rgb *= .95 + .1 * texture2D(uNoise, vWP.xz * .4 + vWP.y * .3).r;', fNormal: 'vec3 cn = texture2D(uNoise, vWP.xz * .5 + vWP.yy * .37).gba - .5; normal = normalize(normal + (viewMatrix * vec4(cn.x, 0., cn.y, 0.)).xyz * .3);', fEmis: nightE, fOut: 'outgoingLight += uShade * .05 * (1. - uNight);' + (W.MAP.id === 'betoni' ? ' { float cl = dot(outgoingLight, vec3(.3, .5, .2)), cn = texture2D(uNoise, vWP.xy * .33 + vWP.z * .21).r; outgoingLight = mix(vec3(cl) * vec3(.8, .92, 1.3), outgoingLight, mix(1., .42, uNight)) * mix(1., 1.12 + .5 * (cn - .5), uNight); }' : '') });
   const mesh = (g, m, cast = true) => { if (typeof m === 'function') m = m('#8f969c'); const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = true; group.add(o); return o; };
   const inst = (g, m, n, cast = true) => { const o = new THREE.InstancedMesh(g, m, Math.max(1, n)); o.count = n; o.castShadow = cast; o.receiveShadow = true; o.frustumCulled = false; group.add(o); return o; };
 
@@ -190,12 +190,12 @@ export function makeProps(scene, renderer, q) {
   // --- Reilit, boksit ja hissit ---
   const black = steel('#1b1d20', .4, .55), galv = steel('#8b9298', .42, .6), logo = LOGO();
   // --- Valopylväät ---
-  const pole = [], pads = [], heads = [], lampM = std({ color: '#d8dce0', emissive: '#ffb548', emissiveIntensity: 0, roughness: .3 }, { key: 'lamp' }), lampG = [], glowP = [], straps = [], piles = []; let i0 = 1;
-  for (const l of W.lamps) { const y = W.height(l.x, l.d), h = 10.5; l.y = y; const ix = -l.side, F = floodPole(h, ix), T = g => g.translate(l.x, y, -l.d); pole.push(...F.pole.map(T)); heads.push(...F.head.map(T)); lampG.push(...F.lens.map(T)); pads.push(cyl(.25, .27, 2, l.x, y + 1.12, -l.d, 24), new THREE.SphereGeometry(.25, 24, 8, 0, 6.2832, 0, Math.PI / 2).scale(1, .35, 1).translate(l.x, y + 2.12, -l.d)); for (const k of [.55, 1.05, 1.6]) straps.push(new THREE.TorusGeometry(.262, .012, 6, 28).rotateX(Math.PI / 2).scale(1, 2.6, 1).translate(l.x, y + k, -l.d)); piles.push(mound(.62, .26, i0++).translate(l.x, y - .04, -l.d));
+  const pole = [], pads = [], heads = [], lampM = std({ color: '#d8dce0', emissive: '#ffb548', emissiveIntensity: 0, roughness: .3 }, { key: 'lamp' }), lampG = [], glowP = [], straps = [], piles = [], KAUP = W.MAP.id === 'betoni'; let i0 = 1;
+  for (const l of W.lamps) { const y = W.height(l.x, l.d), h = 10.5; l.y = y; const ix = -l.side, T = g => g.translate(l.x, y, -l.d); if (KAUP) { const F = kaupunkiMasto(h, ix); pole.push(...F.pole.map(T)); lampG.push(...F.lens.map(T)); pads.push(...F.kivi.map(T)); piles.push(mound(.75, .24, i0++).translate(l.x, y - .04, -l.d), ...F.snow.map(T)); glowP.push(l.x + ix * 1.2, y + h - 2.1, -l.d); W.addObstacle({ x: l.x, d: l.d, y, r: .36, h: 10 }); continue; } const F = floodPole(h, ix); pole.push(...F.pole.map(T)); heads.push(...F.head.map(T)); lampG.push(...F.lens.map(T)); pads.push(cyl(.25, .27, 2, l.x, y + 1.12, -l.d, 24), new THREE.SphereGeometry(.25, 24, 8, 0, 6.2832, 0, Math.PI / 2).scale(1, .35, 1).translate(l.x, y + 2.12, -l.d)); for (const k of [.55, 1.05, 1.6]) straps.push(new THREE.TorusGeometry(.262, .012, 6, 28).rotateX(Math.PI / 2).scale(1, 2.6, 1).translate(l.x, y + k, -l.d)); piles.push(mound(.62, .26, i0++).translate(l.x, y - .04, -l.d));
     glowP.push(l.x + ix * .6, y + h - .4, -l.d); W.addObstacle({ x: l.x, d: l.d, y, r: .28, h: 10 }); }
-  mesh(mergeGeo(pole), steel('#474b50', .6, .5)); mesh(mergeGeo(pads), std({ color: '#c80d15', roughness: .75 }, { key: 'pad', fColor: 'float st = step(.5, fract((vWP.y + vWP.x * .0) * .9 + .1)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.85, .85, .84), st * .92);', fEmis: nightE + shade })); mesh(mergeGeo(heads), black); mesh(mergeGeo(straps), black, false); mesh(mergeGeo(piles), snowCap, false); mesh(mergeGeo(lampG), lampM, false);
+  mesh(mergeGeo(pole), KAUP ? steel('#262c31', .45, .6) : steel('#474b50', .6, .5)); mesh(mergeGeo(pads), KAUP ? std({ color: '#a59f96', roughness: .9 }, { key: 'mastokivi', ph: { t: 'kivi', k: 1, c: .8, n: 1, s: .8 }, fEmis: nightE + shade }) : std({ color: '#c80d15', roughness: .75 }, { key: 'pad', fColor: 'float st = step(.5, fract((vWP.y + vWP.x * .0) * .9 + .1)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.85, .85, .84), st * .92);', fEmis: nightE + shade })); if (heads.length) { mesh(mergeGeo(heads), black); mesh(mergeGeo(straps), black, false); } mesh(mergeGeo(piles), snowCap, false); mesh(mergeGeo(lampG), lampM, false);
   const gt = canvasTex(128, 128, (c, w) => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,240,214,1)'); g.addColorStop(.12, 'rgba(255,226,180,.45)'); g.addColorStop(.4, 'rgba(255,214,160,.1)'); g.addColorStop(1, 'rgba(255,210,150,0)'); c.fillStyle = g; c.fillRect(0, 0, w, w); });
-  const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(glowP, 3)); const glow = new THREE.Points(gg, new THREE.PointsMaterial({ map: gt, size: 9, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: '#ffb046' })); glow.frustumCulled = false; group.add(glow);
+  const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(glowP, 3)); const glow = new THREE.Points(gg, new THREE.PointsMaterial({ map: gt, size: KAUP ? 4.5 : 9, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: '#ffb046' })); glow.frustumCulled = false; group.add(glow);
   const spots = [0, 1].map(() => { const s = new THREE.PointLight('#ffd9a8', 0, 38, 1.8); group.add(s); return s; });
   // --- Suojaverkot ---
   const net = canvasTex(64, 64, (c, w) => { c.clearRect(0, 0, w, w); c.strokeStyle = '#c80d15'; c.lineWidth = 5; for (let i = 0; i <= 64; i += 16) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, 64); c.moveTo(0, i); c.lineTo(64, i); c.stroke(); } }, { repeat: true }); const nm = std({ map: net, side: THREE.DoubleSide, alphaTest: .35, roughness: .9 }, { key: 'net', fEmis: nightE + shade }), NETS = [], NG = new Geo(), sticks = [], hooks = [], netS = [];
@@ -215,10 +215,10 @@ export function makeProps(scene, renderer, q) {
   const park = makePark({ mesh, inst, steel, black, upd, nightE, shade, q, mergeGeo, box, cyl, logo, snowCap, board, sign });
   // Loojis-taulut rinteen varrella, lähdössä ja maalissa
   const lsign = k => { const t = logo[k], im = t.image, w = im.width + 120, h = im.height + 110; return canvasTex(w, h, c => { c.fillStyle = RED; c.fillRect(0, 0, w, h); c.drawImage(im, 60, 55); }); }, LA = lsign('a'), LB = lsign('b');
-  board(((T, w, h, bg, fg, s) => PUU ? puu(T, w, h, fg, s) : sign(T, w, h, bg, fg, s))(W.MAP.name.toUpperCase().replace(' ', '\n'), 768, 330, '#c80d15', '#fff6e0', Math.min(118, 1120 / Math.max(...W.MAP.name.split(' ').map(s => s.length)))), -13, 33, 6.4, 2.75, 1, .25); board(LA, 13, 33, 6, 1.8, 1.2, -.25); if (!W.MAP.uusi) board(LB, 0, W.LEN - 26, 7, 3.2, 7.2);
-  if (!C.forest) for (let d = 150, i = 0; d < W.LEN - 60; d += 155, i++) { const e = i % 2 ? 1 : -1; board(i % 2 ? LA : LB, e * (W.HALF - 1.5), d, 5, i % 2 ? 1.5 : 2.3, .7, e * -.55); }
-  { const f = W.features.find(f => f.cable); if (f && W.LIFTS[W.MAP.id] === 'ilmarata') for (const a of [100, 58]) if (f.d0 - a > 20) board(PUU ? puu('ILMARATA →', 768, 160, '#ffc814', 118) : sign('ILMARATA →', 768, 160, '#17181a', '#ffc814', 118), W.HALF - 3, f.d0 - a, 5, 1.1, 1.1, -.3); }   // vaijerikyltit poistettu (Lauri 31.12.)
-  if (W.MAP.id === 'kaira') board(puu('LOOJIS XL', 768, 160, '#fff6e0', 120), W.cx(1096) - W.hw(1096) - 3, 1096, 5, 1.1, 1, .3);
+  if (OPASTEET) board(((T, w, h, bg, fg, s) => PUU ? puu(T, w, h, fg, s) : sign(T, w, h, bg, fg, s))(W.MAP.name.toUpperCase().replace(' ', '\n'), 768, 330, '#c80d15', '#fff6e0', Math.min(118, 1120 / Math.max(...W.MAP.name.split(' ').map(s => s.length)))), -13, 33, 6.4, 2.75, 1, .25); if (OPASTEET) board(LA, 13, 33, 6, 1.8, 1.2, -.25); if (OPASTEET && !W.MAP.uusi) board(LB, 0, W.LEN - 26, 7, 3.2, 7.2);
+  if (OPASTEET && !C.forest) for (let d = 150, i = 0; d < W.LEN - 60; d += 155, i++) { const e = i % 2 ? 1 : -1; board(i % 2 ? LA : LB, e * (W.HALF - 1.5), d, 5, i % 2 ? 1.5 : 2.3, .7, e * -.55); }
+  { const f = W.features.find(f => f.cable); if (OPASTEET && f && W.LIFTS[W.MAP.id] === 'ilmarata') for (const a of [100, 58]) if (f.d0 - a > 20) board(PUU ? puu('ILMARATA →', 768, 160, '#ffc814', 118) : sign('ILMARATA →', 768, 160, '#17181a', '#ffc814', 118), W.HALF - 3, f.d0 - a, 5, 1.1, 1.1, -.3); }   // vaijerikyltit poistettu (Lauri 31.12.)
+  if (OPASTEET && W.MAP.id === 'kaira') board(puu('LOOJIS XL', 768, 160, '#fff6e0', 120), W.cx(1096) - W.hw(1096) - 3, 1096, 5, 1.1, 1, .3);
   if (C.japan) ; else if (W.MAP.uusi) maaliportti({ mesh, steel, snowCap, std, group, sign, W }, W.LEN - 26); else board(sign('MAALI', 1024, 150, '#c80d15', '#ffffff', 120), 0, W.LEN - 26, 18, 2.2, 5);
   { const P = new Placed(group, q.low), L = []; for (const [i, d] of [6, 9.5].entries()) { const y = W.height(19, d); L.push({ x: 19, y: y - .04, z: -d, ry: i ? 1.69 : 1.51 }); W.addObstacle({ x: 19, d, y, r: 1.1, h: .9 }); } P.add('wooden_picnic_table', L, { snow: q.bare ? 0 : 1, em: nightE + shade }); upd.push((t, dt, p) => p && P.update(p)); }
   huippu({ group, mesh, mergeGeo, snowCap, upd, nightE, shade, q });
@@ -252,5 +252,7 @@ export function makeProps(scene, renderer, q) {
   goodsOutside({ group, q, upd, busy, em: nightE + shade, snowCap, mesh });
   const lod = q.bare ? null : new Lod(group, q); let niput = null;
   const railo = makeRailo({ scene, q, nightE, shade });
+  // kaupungissa pikkuosat eivät piirrä omaa varjoa: katon lumi ja seinät antavat saman varjon
+  if (KAUP) group.traverse(o => { const c = o.isMesh && [o.material].flat()[0].customProgramCacheKey?.(); if (c && /^(satupare|satulista|kaukarmi|metro|torilamppu)/.test(c)) o.castShadow = false; });
   return { group, lod, railo, niputa() { niput ||= new Niput(group); }, sync() { (niput ||= new Niput(group)).sync(); }, get niput() { return niput; }, latvat, fell, regrow, brush, netHit, mend, dispose() { railo?.dispose(); scene.remove(group); lod?.dispose(); rts.forEach(t => t.dispose()); kinds.forEach(k => k.tex.dispose()); group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); for (const m of [o.material].flat()) if (m) { m.map?.dispose?.(); m.emissiveMap?.dispose?.(); m.dispose?.(); } }); }, kam(c) { ctx0.kam = c; }, update(t, dt, p) { for (const f of upd) f(t, dt, p); const n = U.uNight.value; lampM.emissiveIntensity = n ? 5 : .15; glow.visible = n > 0; const near = W.lamps.map(l => [Math.abs(l.d + p.z), l]).sort((a, b) => a[0] - b[0]); spots.forEach((s, i) => { const l = near[i][1]; s.position.set(l.x - l.side * 4, l.y + 9.6, -l.d); s.intensity = n * 130; }); } };
 }
