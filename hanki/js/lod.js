@@ -1,6 +1,7 @@
 // Kaukaisten mallien kevennys. Isot yhdistetyt mallit pilkotaan paloiksi, jotta ruudun ulkopuolella oleva osa jää piirtämättä,
 // ja jokainen pala saa kevyempiä versioita, joiden ero alkuperäiseen on alle pikselin sillä etäisyydellä, jolla ne näytetään.
 import * as THREE from 'three';
+import { Sarja } from './haive.js';
 const ERR = [.018, .06, .17], DIST = [38, 110, 300];   // suurin sallittu muodon virhe metreinä ja etäisyys, josta alkaen versio on käytössä
 const C0 = new THREE.Vector3(); let work = null, seq = 0; const wait = new Map();
 const worker = () => { if (work === false) return null; if (!work) try { work = new Worker(new URL('./lodwork.js', import.meta.url), { type: 'module' }); work.onmessage = e => { const f = wait.get(e.data.id); wait.delete(e.data.id); if (e.data.out) f?.(e.data.out); }; work.onerror = () => { work = false; wait.clear(); }; } catch { work = false; } return work || null; };
@@ -30,7 +31,7 @@ export class Lod {
     const bb = new THREE.Box3(), v = new THREE.Vector3(), T = P.count > 65535 ? Uint32Array : Uint16Array; for (const e of L) { const s = share(g, new T(e.t)); bb.makeEmpty(); for (const i of e.t) bb.expandByPoint(v.fromBufferAttribute(P, i)); s.boundingBox = bb.clone(); s.boundingSphere = bb.getBoundingSphere(new THREE.Sphere()); const m = new THREE.Mesh(s, o.material); m.castShadow = o.castShadow; m.receiveShadow = o.receiveShadow; m.renderOrder = o.renderOrder; m.customDepthMaterial = o.customDepthMaterial; m.matrixAutoUpdate = false; m.layers.mask = o.layers.mask; o.add(m); m.updateMatrixWorld(true); if (!wide) this.put(m, s); }
     o.geometry = new THREE.BufferGeometry(); o.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); o.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, -1e6, 0), 0); o.geometry.boundingBox = new THREE.Box3(new THREE.Vector3(0, -1e6, 0), new THREE.Vector3(0, -1e6, 0)); o.castShadow = o.receiveShadow = false; o.userData.lod = true;
   }
-  put(m, g) { if (!g.boundingSphere) g.computeBoundingSphere(); const e = { m, G: [g], c: g.boundingSphere.center, r: g.boundingSphere.radius * m.matrixWorld.getMaxScaleOnAxis(), l: 0, i: g.index }; this.L.push(e); const s = m.matrixWorld.getMaxScaleOnAxis() || 1; simplify(g, lv(1 / s), O => { if (this.dead) return; let n = g.index.count; for (const I of O) { if (I.length < n * .82 && I.length > 0) { e.G.push(share(g, I)); n = I.length; } else e.G.push(e.G[e.G.length - 1]); } }); }
+  put(m, g) { if (!g.boundingSphere) g.computeBoundingSphere(); const e = { m, G: [g], c: g.boundingSphere.center, r: g.boundingSphere.radius * m.matrixWorld.getMaxScaleOnAxis(), l: 0, i: g.index }; this.L.push(e); const s = m.matrixWorld.getMaxScaleOnAxis() || 1; simplify(g, lv(1 / s), O => { if (this.dead) return; let n = g.index.count; const hehku = /lamp|lit|glow|valo|neon|tuli|helmi/.test(m.material.customProgramCacheKey?.() || ''); for (const I of O) { if (hehku && e.G.length > 1) { e.G.push(e.G[1]); continue; }   /* valopisteitä ei karsita: sammuva piste näkyy kaukaa */ if (I.length < n * .82 && I.length > 0) { e.G.push(share(g, I)); n = I.length; } else e.G.push(e.G[e.G.length - 1]); } }); }
   update(p, zoom = 1) { const k = this.k * zoom; for (const e of this.L) { if (e.G.length < 2) continue; const m = e.m; if (e.G[0].index !== e.i) { if (e.l) { m.geometry = e.G[0]; e.l = 0; } continue; } if (m.geometry !== e.G[e.l]) continue; C0.copy(e.c).applyMatrix4(m.matrixWorld); const d = (C0.distanceTo(p) - e.r) * k, h = 1.07; let l = 0; while (l < 3 && d > DIST[l] * (e.l > l ? 1 / h : h)) l++; if (l !== e.l) { e.l = l; m.geometry = e.G[l]; } } }
   // räjäytys ja kopiointi tarvitsevat täydet mallit
   full() { for (const e of this.L) if (e.l) { e.m.geometry = e.G[0]; e.l = 0; } }
@@ -51,13 +52,10 @@ export function bodyLod(meshes, d) {
 // Monistettu malli (tuolit, liput, bambu): jokainen kappale piirretään etäisyyden mukaan täytenä tai kevyenä. G = valmiit kevyet mallit tai virheet metreinä
 export class Jako {
   constructor(o, inst, G, D, max = 1e9) {
-    this.o = o; this.D = D; this.max = max; this.n = o.count; this.src = new Float32Array(o.instanceMatrix.array); this.F = [o]; this.at = null; const add = L => { if (!o.parent?.parent) return; L.forEach((g, i) => { const f = inst(g, o.material, this.n, o.castShadow && !i); f.count = 0; f.customDepthMaterial = o.customDepthMaterial; f.renderOrder = o.renderOrder; this.F.push(f); }); this.at = null; };
+    this.n = o.count; this.L = Array.from({ length: this.n }, (_, i) => { const M = new THREE.Matrix4().fromArray(o.instanceMatrix.array, i * 16); return { x: M.elements[12], z: M.elements[14], s: 1, M }; }); const m0 = o.material; this.S = new Sarja(this.L, [[o]], { R: [...D, max] });
+    const add = L => { if (!o.parent?.parent) return; L.forEach(g => { const f = inst(g, m0, this.n, o.castShadow); f.count = 0; f.customDepthMaterial = o.customDepthMaterial; f.renderOrder = o.renderOrder; this.S.lisaa([f]); }); };
     if (typeof G[0] !== 'number') queueMicrotask(() => add(G)); else { let g = o.geometry; if (!g.index) { const w = weld(g); g.dispose(); g = o.geometry = w; } queueMicrotask(() => lighter(g, G, add)); }
   }
-  set(i, m) { m.toArray(this.src, i * 16); this.live = true; }
-  update(p) {
-    if (!p) return; const a = this.at; if (!this.live && a && Math.hypot(p.x - a.x, p.y - a.y, p.z - a.z) < 3) return; this.at = { x: p.x, y: p.y, z: p.z }; const F = this.F, S = this.src, D = this.D, c = [0, 0, 0, 0];
-    for (let i = 0; i < this.n; i++) { const k = i * 16, d = Math.hypot(S[k + 12] - p.x, S[k + 13] - p.y, S[k + 14] - p.z); if (d > this.max) continue; let l = 0; while (l < F.length - 1 && d > D[l]) l++; const T = F[l].instanceMatrix.array, j = c[l]++ * 16; for (let q = 0; q < 16; q++) T[j + q] = S[k + q]; }
-    F.forEach((f, l) => { f.count = c[l]; f.visible = c[l] > 0; f.instanceMatrix.needsUpdate = true; });
-  }
+  set(i, m) { const e = this.L[i]; e.M.copy(m); e.x = m.elements[12]; e.z = m.elements[14]; this.S.elava = true; }
+  update(p) { if (p) this.S.update(p); }
 }

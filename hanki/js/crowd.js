@@ -1,5 +1,6 @@
 // Yleisö: oikeita laskijan vartaloita (people/yleiso.bin), joiden asennot liukuvat kahden kuvan välillä. Lähellä tarkka malli, kaukana kevyt.
 import * as THREE from 'three';
+import { haivyta } from './haive.js';
 import { std } from './shared.js';
 const V = new THREE.Vector3(), O = new THREE.Object3D();
 // asu, asento, osuus porukasta, liike: tahti, terävyys
@@ -31,11 +32,11 @@ export class Crowd {
     this.near = q.bare ? 0 : q.low ? 9 : q.px >= 1 ? 34 : 20; this.t = 0; this.c = new THREE.Vector3(1e9); if (!L.length) return;
     load().then(D => {
       const sets = MIX.map(m => ({ m, L: [] })); for (const p of L) { let k = 0, u = p.r; while (k < MIX.length - 1 && (u -= MIX[k][2]) > 0) k++; O.position.set(p.x, p.y, p.z); O.rotation.set(0, p.yaw, 0); O.scale.setScalar(.93 + (p.r * 91 % 1) * .13); O.updateMatrix(); sets[k].L.push({ ...p, M: O.matrix.clone(), s: (p.r * 377.7) % 1 }); }
-      this.S = sets.filter(s => s.L.length).map(({ m, L }) => ({ L, O: (this.near ? [0, 1] : [1]).map(l => { const g = geo(D, m[0], m[1], l), s = new THREE.InstancedBufferAttribute(new Float32Array(L.length), 1); g.setAttribute('seed', s); const o = new THREE.InstancedMesh(g, material(m[3], l ? 0 : 1, m[1]), L.length); o.frustumCulled = false; o.receiveShadow = true; o.castShadow = !l && !q.low; o.userData.l = l; o.count = 0; group.add(o); return o; }) })); this.c.set(1e9, 0, 0);
+      this.S = sets.filter(s => s.L.length).map(({ m, L }) => ({ L, O: (this.near ? [0, 1] : [1]).map(l => { const g = geo(D, m[0], m[1], l), s = new THREE.InstancedBufferAttribute(new Float32Array(L.length), 1); g.setAttribute('seed', s); const m0 = material(m[3], l ? 0 : 1, m[1]), N = this.near, o = new THREE.InstancedMesh(g, q.bare ? m0 : haivyta(m0, new THREE.Vector4(...(l && N ? [N * .83, N * 1.17] : [0, 0]), ...(l ? [230, 300] : [N * .83, N * 1.17])), new THREE.Vector4(1, 0, 0, 0)), L.length); o.frustumCulled = false; o.receiveShadow = true; o.castShadow = !q.low; this.kova = !!q.bare; o.userData.l = l; o.count = 0; group.add(o); return o; }) })); this.c.set(1e9, 0, 0);
     }).catch(e => console.warn(e));
   }
   update(dt, cam) {
-    if (!this.S || (this.t -= dt) > 0) return; this.t = .3; if (this.c.distanceToSquared(cam) < 4) return; this.c.copy(cam); const R = this.near * this.near;
-    for (const { L, O } of this.S) { const n = O.map(() => 0); for (const p of L) { const d = V.set(p.x, p.y, p.z).distanceToSquared(cam); if (d > 90000) continue; const k = O.length > 1 && d > R ? 1 : 0, o = O[k]; o.setMatrixAt(n[k], p.M); o.geometry.attributes.seed.array[n[k]++] = p.s; } O.forEach((o, i) => { o.count = n[i]; o.visible = n[i] > 0; o.instanceMatrix.needsUpdate = true; o.geometry.attributes.seed.needsUpdate = true; }); }
+    if (!this.S || (this.t -= dt) > 0) return; this.t = .06; if (this.c.distanceToSquared(cam) < 4) return; this.c.copy(cam); const N = this.near, m = this.kova ? 0 : 5.5, cz = this.kova ? 0 : 8, put = (o, n, k, p) => { o.setMatrixAt(n[k], p.M); o.geometry.attributes.seed.array[n[k]++] = p.s; };
+    for (const { L, O } of this.S) { const n = O.map(() => 0); for (const p of L) { const d = Math.hypot(p.x - cam.x, p.z - cam.z + cz); if (d > 300 + m) continue; if (O.length < 2) { put(O[0], n, 0, p); continue; } const a = this.kova ? N : N * 1.17, b = this.kova ? N : N * .83; if (d <= a + m) put(O[0], n, 0, p); if (d > b - m) put(O[1], n, 1, p); } O.forEach((o, i) => { o.count = n[i]; o.visible = n[i] > 0; o.instanceMatrix.needsUpdate = true; o.geometry.attributes.seed.needsUpdate = true; }); }
   }
 }

@@ -1,6 +1,6 @@
 // Valmiit skannatut ja mallinnetut esineet: Poly Haven (polyhaven.com, CC0). Pakkaus: hanki-tyokalut/mallit/pack.mjs
 import * as THREE from 'three';
-import { std } from './shared.js';
+import { std, isBare } from './shared.js'; import { Sarja } from './haive.js';
 const cache = {}, TL = new THREE.TextureLoader(), url = f => new URL('../tex/m/' + f, import.meta.url).href;
 const wait = []; // malli näytetään vasta, kun sen kuvat ovat perillä
 const tex = (f, srgb) => { let ok; wait.push(new Promise(r => ok = r)); const t = TL.load(url(f), ok, undefined, ok); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
@@ -21,7 +21,9 @@ export const modelsReady = () => Promise.all(Object.values(cache).map(m => m.rea
 export const loadModels = L => Promise.all(L.map(n => model(n).load()));
 // Monta kappaletta maailmaan: lähellä tarkka malli, kaukana kevyt, hyvin kaukana ei mitään
 export class Placed {
-  constructor(group, low) { this.group = group; this.low = low; this.L = []; this.t = 0; this.at = new THREE.Vector3(1e9, 0, 0); }
-  add(name, list, o = {}) { const E = { m: model(name), list: list.map(p => ({ p, M: new THREE.Matrix4().compose(new THREE.Vector3(p.x, p.y, p.z), p.q || new THREE.Quaternion().setFromEuler(new THREE.Euler(p.rx || 0, p.ry || 0, p.rz || 0, 'YXZ')), new THREE.Vector3(1, 1, 1).multiplyScalar(p.s || 1)) })), I: null, o }; if (!list.length) return; const go = () => { if (this.dead) return; E.I = E.m.lod.map((L, i) => L.map(g => { const m = new THREE.InstancedMesh(g, E.m.mat(g.userData.m, o.snow, o.lasi?.[g.userData.m] || o.em, o.tint, o.harmaa), E.list.length); m.count = 0; m.castShadow = !i || !this.low; m.receiveShadow = true; m.frustumCulled = false; m.userData.shared = 1; this.group.add(m); return m; })); this.L.push(E); this.at.x = 1e9; }; if (E.m.lod) go(); else E.m.load().then(v => v && go()); return E; }
-  update(p) { if (this.at.distanceToSquared(p) < 9) return; this.at.copy(p); for (const E of this.L) { const R = (E.o.r || 1) * Math.max(...E.m.size), a = (this.low ? 10 : 20 + R * 7) ** 2, b = (this.low ? 90 : 90 + R * 60) ** 2, n = [0, 0]; for (const e of E.list) { if (e.cut) continue; const d = (e.p.x - p.x) ** 2 + (e.p.z - p.z) ** 2, k = d < a ? 0 : d < b ? 1 : -1; if (k < 0) continue; for (const m of E.I[k]) m.setMatrixAt(n[k], e.M); n[k]++; } E.I.forEach((L, k) => L.forEach(m => { m.count = n[k]; m.visible = n[k] > 0; m.instanceMatrix.needsUpdate = true; })); } }
+  constructor(group, low) { this.group = group; this.low = low; this.L = []; }
+  add(name, list, o = {}) { const E = { m: model(name), list: list.map(p => ({ p, x: p.x, z: p.z, s: 1, M: new THREE.Matrix4().compose(new THREE.Vector3(p.x, p.y, p.z), p.q || new THREE.Quaternion().setFromEuler(new THREE.Euler(p.rx || 0, p.ry || 0, p.rz || 0, 'YXZ')), new THREE.Vector3(1, 1, 1).multiplyScalar(p.s || 1)) })), I: null, o }; if (!list.length) return;
+    const go = () => { if (this.dead) return; const R = (o.r || 1) * Math.max(...E.m.size), low = this.low; E.I = E.m.lod.map((L, i) => L.map(g => { const m = new THREE.InstancedMesh(g, E.m.mat(g.userData.m, o.snow, o.lasi?.[g.userData.m] || o.em, o.tint, o.harmaa), E.list.length); m.count = 0; m.castShadow = !i || !low; m.receiveShadow = true; m.frustumCulled = false; m.userData.shared = 1; this.group.add(m); return m; })); E.S = new Sarja(E.list, E.I, { R: [low ? 10 : 20 + R * 7, low ? 90 : 90 + R * 60], kova: isBare() }); this.L.push(E); };
+    if (E.m.lod) go(); else E.m.load().then(v => v && go()); return E; }
+  update(p) { for (const E of this.L) E.S.update(p); }
 }
